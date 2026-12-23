@@ -59,7 +59,10 @@ def find(pattern, seen=None, cls=None):
 def wait(pattern, seconds=60, cls=None):
     end = time.time() + seconds
     while time.time() < end:
-        hit = find(pattern, cls=cls)
+        try:
+            hit = find(pattern, cls=cls)
+        except subprocess.TimeoutExpired:
+            hit = None
         if hit:
             return hit
         time.sleep(1)
@@ -108,7 +111,10 @@ def step(name):
         except Exception as e:
             note, ok = str(e), False
             traceback.print_exc()
-            shot(f"echec-{f.__name__}")
+            try:
+                shot(f"echec-{f.__name__}")
+            except Exception:
+                print("pas de capture : le telephone ne repond pas", flush=True)
         line = f"{'OK   ' if ok else 'ECHEC'} {name} ({time.time()-t:.0f} s) {note}"
         results.append((ok, line))
         print(line, flush=True)
@@ -218,8 +224,9 @@ def password():
     sh("input keyevent 111"); time.sleep(1)
     shot("3-mot-de-passe")
     tap("^(Create|Restore) wallet$", scroll=True)
-    wait("^Receive$", 120)
-    time.sleep(8)
+    # Left alone at first: the password's key is slow to make, slower still translated.
+    time.sleep(45)
+    wait("^Receive$", 240)
     shot("4-solde")
 
 

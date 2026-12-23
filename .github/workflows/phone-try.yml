@@ -56,7 +56,13 @@ jobs:
       - name: Walk through the app
         run: |
           python3 -m pip install --quiet --break-system-packages mnemonic
-          python3 .github/phone/try.py "$APK" out
+          mkdir -p out
+          nohup adb logcat -v threadtime > full.log 2>&1 &
+          (while true; do echo "$(date -u +%T) $(free -m | awk '/Mem/{print "host used "$3" free "$7}') $(timeout 8 adb shell 'cat /proc/loadavg; grep -E "MemAvailable" /proc/meminfo; top -b -n1 -m4 -q -o %CPU,RES,ARGS | head -4' 2>&1 | tr '\n' ' ')"; sleep 10; done) > out/charge.txt 2>&1 &
+          python3 .github/phone/try.py "$APK" out && ok=0 || ok=1
+          tail -c 20000 emulator.log > out/emulateur.txt
+          grep -aE "abysswallet|FATAL|Fatal signal|DEBUG  |lowmemory|lmkd|Killing|ANR|chromium|Rust|ndk_translation" full.log | tail -n 400 > out/journal-continu.txt
+          exit $ok
 
       # The pictures again, small, in the log: it can be read where the
       # artifact's download is blocked.
