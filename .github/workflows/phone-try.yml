@@ -52,6 +52,25 @@ jobs:
       - name: Walk through the app
         run: python3 .github/phone/try.py "$APK" out
 
+      # The pictures again, small, in the log: it can be read where the
+      # artifact's download is blocked.
+      - name: Pictures and texts in the log
+        if: always()
+        run: |
+          python3 -m pip install --quiet --break-system-packages pillow
+          python3 - <<'PY'
+          import base64, io, pathlib
+          from PIL import Image
+          for p in sorted(pathlib.Path("out").glob("*")):
+              if p.suffix == ".png" and p.stat().st_size:
+                  im = Image.open(p).convert("RGB"); im.thumbnail((540, 1200)); b = io.BytesIO(); im.save(b, "JPEG", quality=70); data = b.getvalue()
+              else:
+                  data = p.read_bytes()[-60000:]
+              text = base64.b64encode(data).decode()
+              for i in range(0, len(text), 4000):
+                  print(f"@@{p.name}@@{text[i:i+4000]}")
+          PY
+
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
