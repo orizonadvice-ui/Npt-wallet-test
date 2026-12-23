@@ -274,7 +274,8 @@ def statistics():
     for button, amount, seen in (("^Set a budget$", "25", "0 of 25 NPT spent"), ("^Set a goal$", "100", "0 of 100 NPT")):
         tap(button, 20, scroll=True)
         time.sleep(1)
-        press(fields()[-1]); sh(f"input text {amount}"); sh("input keyevent ENTER")
+        # The amount has the focus as the sheet opens.
+        sh(f"input text {amount}"); sh("input keyevent ENTER")
         time.sleep(3)
         wait(seen, 30)
     shot("15-budget")

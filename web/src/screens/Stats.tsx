@@ -170,7 +170,7 @@ export function StatsView({ entries, heldNau, contacts, plan, onPlan, quote, now
                 ≈ {fiat(total.spentNau)} at today's price
               </Text>
             )}
-            {before && (
+            {before && period > periodAt(unit, oldest) && (
               <Text size="sm" c="dimmed">
                 {showNau(before.spentNau)} NPT in {periodLabel(stepPeriod(period, -1))}
               </Text>

@@ -31,15 +31,15 @@ function palette(selector: string): string {
   throw new Error(`no palette under ${selector}`);
 }
 
-const BOX = 80;
+const BOX = 100;
 const SIZE = 64;
 const CANVAS = 288;
 
 describe('the start screen and the Android launch screen', () => {
-  const mark = first(logo, /mark: \{\s*box: '0 0 80 80',\s*ratio: 1,\s*d: '([^']+)'/);
+  const mark = first(logo, /mark: \{\s*box: '0 0 100 100',\s*ratio: 1,\s*d: '([^']+)'/);
 
   it('draw the same mark', () => {
-    expect(first(page, /<svg class="vault-logo"[^>]*viewBox="0 0 80 80"[^>]*><path fill="currentColor" d="([^"]+)"/)).toBe(mark);
+    expect(first(page, /<svg class="vault-logo"[^>]*viewBox="0 0 100 100"[^>]*><path fill="currentColor" d="([^"]+)"/)).toBe(mark);
     expect(first(drawing, /android:pathData="([^"]+)"/)).toBe(mark);
   });
 
