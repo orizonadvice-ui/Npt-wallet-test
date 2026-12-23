@@ -657,8 +657,8 @@ function assertFileEnvelope(file: SealedExportFile): void {
  * password is checked here, before the person is asked for it.
  */
 export function parseBackupFile(text: string): ExportFile {
-  const notOne = 'This file is not a Abyss backup file.';
-  if (text.length > MAX_BACKUP_BYTES) throw new Error('This file is too large to be a Abyss backup file.');
+  const notOne = 'This file is not an Abyss backup file.';
+  if (text.length > MAX_BACKUP_BYTES) throw new Error('This file is too large to be an Abyss backup file.');
   let parsed: unknown;
   try {
     parsed = JSON.parse(text);

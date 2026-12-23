@@ -309,7 +309,7 @@ export function Onboarding() {
     setError(null);
     try {
       // Looked at before it is read, and checked before the password is used on it.
-      if (file.size > MAX_BACKUP_BYTES) throw new Error('This file is too large to be a Abyss backup file.');
+      if (file.size > MAX_BACKUP_BYTES) throw new Error('This file is too large to be an Abyss backup file.');
       const parsed = parseBackupFile(await file.text());
       await pauseSync();
       const record = await services.accounts.importFile(parsed, password, { fastRestore: fast });

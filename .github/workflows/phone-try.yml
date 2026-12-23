@@ -1,0 +1,60 @@
+# Installs the newest test APK (made by android-test.yml) on an Android
+# emulator and walks through the app; the pictures are on the run's page,
+# under Artifacts, for 14 days. The APK is for ARM phones: the emulator's
+# Android translates it, so this says nothing about speed.
+name: Try on an emulator
+
+on:
+  push:
+    branches: [phone-try]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: phone-try
+  cancel-in-progress: true
+
+jobs:
+  phone:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      IMAGE: system-images;android-34;google_apis;x86_64
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Newest test APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          run=$(gh run list -R "$GITHUB_REPOSITORY" -w android-test.yml -s success -L 1 --json databaseId -q '.[0].databaseId')
+          gh run download "$run" -R "$GITHUB_REPOSITORY" -D apk
+          echo "APK=$(find "$PWD/apk" -name '*.apk' | head -n 1)" | tee -a "$GITHUB_ENV"
+
+      - name: Start the emulator
+        run: |
+          set -euo pipefail
+          sudo chmod 666 /dev/kvm
+          sdk="$ANDROID_HOME/cmdline-tools/latest/bin"
+          yes | "$sdk/sdkmanager" --install emulator platform-tools "$IMAGE" > /dev/null 2>&1 || true
+          echo no | "$sdk/avdmanager" create avd -n phone -k "$IMAGE" -d pixel_6
+          echo "hw.keyboard=yes" >> "$HOME/.android/avd/phone.avd/config.ini" || true
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          nohup "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot \
+            -gpu swiftshader_indirect -memory 6144 -cores 4 > emulator.log 2>&1 &
+          timeout 600 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { tail -40 emulator.log; exit 1; }
+          sleep 20
+
+      - name: Walk through the app
+        run: python3 .github/phone/try.py "$APK" out
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: phone-try
+          path: out
+          retention-days: 14

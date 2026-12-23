@@ -1,0 +1,274 @@
+"""Walks through the app on an Android emulator, as a person would: first run,
+a new wallet, the receiving address, fingerprint unlock, a restart.
+
+It finds what to press by the texts Android exposes for accessibility. Each
+step leaves a picture and the screen's texts in out/. The wallet made here is
+thrown away with the emulator; its words are never printed.
+"""
+import re, subprocess, sys, time, traceback
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+APK, OUT = sys.argv[1], Path(sys.argv[2])
+APP = "org.abysswallet.test"
+PASSWORD = "essai-telephone-1"
+OUT.mkdir(parents=True, exist_ok=True)
+results = []
+
+
+def adb(*args, check=False, timeout=120):
+    p = subprocess.run(["adb", *args], capture_output=True, timeout=timeout)
+    if check and p.returncode:
+        raise RuntimeError(f"adb {args[0]}: {p.stderr.decode()[-300:]} {p.stdout.decode()[-300:]}")
+    return p.stdout
+
+
+def sh(cmd, **kw):
+    return adb("shell", cmd, **kw).decode(errors="replace")
+
+
+def nodes():
+    """(text, class, centre, bounds) for all that is on screen, in reading order."""
+    for _ in range(6):
+        sh("rm -f /sdcard/w.xml; uiautomator dump /sdcard/w.xml")
+        raw = adb("exec-out", "cat", "/sdcard/w.xml")
+        try:
+            tree = ET.fromstring(raw)
+            break
+        except ET.ParseError:
+            time.sleep(1)
+    else:
+        return []
+    found = []
+    for n in tree.iter("node"):
+        text = (n.get("text") or n.get("content-desc") or "").strip()
+        l, t, r, b = map(int, re.findall(r"-?\d+", n.get("bounds")))
+        if r > l and b > t:
+            found.append((text, n.get("class", ""), ((l + r) // 2, (t + b) // 2), (l, t, r, b)))
+    return found
+
+
+def find(pattern, seen=None, cls=None):
+    rx = re.compile(pattern)
+    hits = [n for n in (seen if seen is not None else nodes()) if rx.search(n[0]) and (cls is None or cls in n[1])]
+    # A button before the plain text inside or near it.
+    hits.sort(key=lambda n: "Button" not in n[1])
+    return hits[0] if hits else None
+
+
+def wait(pattern, seconds=60, cls=None):
+    end = time.time() + seconds
+    while time.time() < end:
+        hit = find(pattern, cls=cls)
+        if hit:
+            return hit
+        time.sleep(1)
+    raise RuntimeError(f"not on screen after {seconds} s: {pattern}")
+
+
+def press(node):
+    x, y = node[2]
+    sh(f"input tap {x} {y}")
+    time.sleep(1.2)
+
+
+def tap(pattern, seconds=60, scroll=False, cls=None):
+    if scroll:
+        for _ in range(12):
+            seen = nodes()
+            hit = find(pattern, seen, cls)
+            if hit and hit[3][3] < HEIGHT * 0.88:
+                break
+            sh(f"input swipe {WIDTH//2} {int(HEIGHT*.7)} {WIDTH//2} {int(HEIGHT*.4)} 400")
+            time.sleep(1)
+    press(wait(pattern, seconds, cls))
+
+
+def fields():
+    return [n for n in nodes() if "EditText" in n[1]]
+
+
+def shot(name, secret=False):
+    (OUT / f"{name}.png").write_bytes(adb("exec-out", "screencap", "-p"))
+    if not secret:
+        (OUT / f"{name}.txt").write_text("\n".join(n[0] for n in nodes() if n[0]))
+
+
+def touch():
+    adb("emu", "finger", "touch", "1")
+    time.sleep(.3)
+    adb("emu", "finger", "remove")
+
+
+def step(name):
+    def run(f):
+        t = time.time()
+        try:
+            note, ok = f() or "", True
+        except Exception as e:
+            note, ok = str(e), False
+            traceback.print_exc()
+            shot(f"echec-{f.__name__}")
+        line = f"{'OK   ' if ok else 'ECHEC'} {name} ({time.time()-t:.0f} s) {note}"
+        results.append((ok, line))
+        print(line, flush=True)
+    return run
+
+
+WIDTH, HEIGHT = map(int, re.findall(r"(\d+)x(\d+)", sh("wm size"))[-1])
+adb("logcat", "-c")
+
+
+@step("Installer l'app")
+def install():
+    adb("install", "-r", APK, check=True, timeout=300)
+    return "Android " + sh("getprop ro.build.version.release").strip() + ", " + sh("getprop ro.product.cpu.abilist").strip()
+
+
+@step("Enregistrer une empreinte sur le telephone")
+def enrol():
+    sh("locksettings set-pin 1234")
+    sh("am start -a android.settings.FINGERPRINT_ENROLL")
+    time.sleep(4)
+    for _ in range(40):
+        seen = nodes()
+        if find(r"(?i)fingerprint added|^done$", seen):
+            hit = find(r"(?i)^done$", seen)
+            if hit:
+                press(hit)
+            sh("input keyevent HOME")
+            return
+        if any("EditText" in n[1] for n in seen):
+            sh("input text 1234"); sh("input keyevent ENTER"); time.sleep(2); continue
+        hit = find(r"(?i)^(i agree|agree|more|next|start|continue|ok)$", seen)
+        if hit:
+            press(hit); continue
+        touch()
+        time.sleep(1)
+    raise RuntimeError("l'ecran d'enregistrement ne s'est pas termine")
+
+
+@step("Ouvrir l'app")
+def launch():
+    sh(f"monkey -p {APP} -c android.intent.category.LAUNCHER 1")
+    wait("Create a new wallet", 90)
+    time.sleep(2)
+    shot("1-accueil")
+
+
+@step("Creer un wallet : 18 mots, verification, mot de passe")
+def create():
+    tap("^Create a new wallet$")
+    tap("Show the words", 90)
+    time.sleep(1)
+    words = []
+    for _ in range(6):
+        texts = [n[0] for n in nodes()]
+        got = {}
+        for a, b in zip(texts, texts[1:]):
+            if a.isdigit() and 1 <= int(a) <= 18 and re.fullmatch("[a-z]+", b):
+                got[int(a)] = b
+        for t in texts:
+            m = re.fullmatch(r"(\d+)\.?\s+([a-z]+)", t)
+            if m:
+                got[int(m[1])] = m[2]
+        if len(got) == 18:
+            words = [got[i] for i in range(1, 19)]
+            break
+        time.sleep(1)
+    if not words:
+        raise RuntimeError(f"{len(got)} mots lus sur 18")
+    shot("2-mots-ecran-protege", secret=True)
+    tap("I have written them down", scroll=True)
+    wait("Check your seed phrase")
+    blanks = sorted({int(m[1]) for n in nodes() for m in [re.match(r"Word (\d+), empty", n[0])] if m})
+    if len(blanks) != 5:
+        raise RuntimeError(f"cases vides : {blanks}")
+    for i in blanks:
+        tap(f"^{words[i-1]}$", 10, cls="Button")
+    tap("^Continue$", 10)
+    wait("Password", 20)
+    boxes = fields()
+    press(boxes[0]); sh(f"input text {PASSWORD}")
+    press(fields()[1]); sh(f"input text {PASSWORD}")
+    sh("input keyevent 111"); time.sleep(1)
+    shot("3-mot-de-passe")
+    tap("^Create wallet$", scroll=True)
+    wait("^Receive$", 120)
+    time.sleep(8)
+    shot("4-solde")
+
+
+@step("Se connecter au noeud et lire la chaine")
+def sync():
+    time.sleep(40)
+    shot("5-synchro")
+    texts = " | ".join(n[0] for n in nodes() if n[0])
+    if re.search(r"(?i)offline|cannot reach|could not reach|no connection|not reached", texts):
+        raise RuntimeError(texts[:400])
+    return texts[:300]
+
+
+@step("Afficher une adresse de reception")
+def receive():
+    tap("^Receive$")
+    time.sleep(6)
+    shot("6-recevoir")
+    wait("(?i)^copy address|^copy", 30)
+    sh("input keyevent BACK"); time.sleep(1)
+
+
+@step("Activer l'empreinte dans l'app")
+def fingerprint_on():
+    tap("^Settings$")
+    time.sleep(2); shot("7-reglages")
+    if not find("(?i)set up fingerprint unlock"):
+        tap("^(Security|Unlocking|Lock and password).*", 15, scroll=True)
+    tap("(?i)set up fingerprint unlock", 20, scroll=True)
+    time.sleep(1)
+    if not fields():
+        raise RuntimeError("pas de champ mot de passe")
+    press(fields()[0]); sh(f"input text {PASSWORD}"); sh("input keyevent ENTER")
+    wait("Confirm it is you", 60)
+    shot("8-demande-empreinte")
+    touch()
+    wait("(?i)Fingerprint set up|Turn off fingerprint", 30)
+    shot("9-empreinte-active")
+
+
+@step("Fermer, rouvrir et deverrouiller avec l'empreinte")
+def fingerprint_unlock():
+    sh(f"am force-stop {APP}"); time.sleep(2)
+    sh(f"monkey -p {APP} -c android.intent.category.LAUNCHER 1")
+    wait("Confirm it is you", 60)
+    touch()
+    wait("^Receive$", 60)
+    shot("10-rouvert-empreinte")
+
+
+@step("Fermer, rouvrir et deverrouiller avec le mot de passe")
+def password_unlock():
+    sh(f"am force-stop {APP}"); time.sleep(2)
+    sh(f"monkey -p {APP} -c android.intent.category.LAUNCHER 1")
+    time.sleep(8)
+    hit = find("Use the password")
+    if hit:
+        press(hit)
+    wait("^Unlock$", 60)
+    shot("11-verrouille")
+    press(fields()[0]); sh(f"input text {PASSWORD}"); sh("input keyevent ENTER")
+    wait("^Receive$", 60)
+
+
+@step("Aucun plantage dans le journal d'Android")
+def crashes():
+    log = adb("logcat", "-d").decode(errors="replace")
+    pid_lines = [l for l in log.splitlines() if re.search(r"FATAL EXCEPTION|Fatal signal|ANR in", l) or (APP in l and "crash" in l.lower())]
+    (OUT / "journal.txt").write_text("\n".join(l for l in log.splitlines() if re.search(r"abyss|FATAL|Fatal signal|AndroidRuntime|DEBUG   :|chromium|RustStdout|Tauri", l)))
+    mine = [l for l in pid_lines if APP in l or "FATAL" in l or "Fatal signal" in l]
+    if mine:
+        raise RuntimeError(mine[0])
+
+
+(OUT / "resultat.txt").write_text("\n".join(l for _, l in results))
+sys.exit(0 if all(ok for ok, _ in results) else 1)

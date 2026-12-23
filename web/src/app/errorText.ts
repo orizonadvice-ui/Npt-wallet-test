@@ -16,7 +16,7 @@ const KNOWN: [RegExp, string][] = [
   [/^account not found$/, 'This wallet is no longer on this device.'],
   [/^contact not found$/, 'This contact is no longer saved.'],
   [/^a proof is already running$/, 'Another send is still being prepared. Wait for it to finish, then try again.'],
-  [/^not a Abyss backup file$/, 'This is not a Abyss backup file.'],
+  [/^not an Abyss backup file$/, 'This is not an Abyss backup file.'],
   [/^unsupported envelope version /, 'This wallet data is in a format this version of the app does not read. Update the app, then try again.'],
   [/^insufficient funds\b/, 'There is not enough in this wallet to spend for that amount and its fee.'],
   [/^node returned /, "The node's answer about your coins could not be used. Try again, or choose another node in Settings, Advanced."],

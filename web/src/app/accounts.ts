@@ -1049,7 +1049,7 @@ export class AccountService {
   async importFile(file: ExportFile, password: string, options: { fastRestore?: boolean } = {}): Promise<AccountRecord> {
     // Read before the first await: a lock that arrives at any point after this cancels what follows.
     const epoch = this.epoch;
-    if (file.format !== 'neptune-vault-backup') throw new Error('not a Abyss backup file');
+    if (file.format !== 'neptune-vault-backup') throw new Error('not an Abyss backup file');
     // Every version ever written stays readable; one this app does not know
     // is from a newer app, never a reason to guess at the contents.
     if (file.version !== 1 && file.version !== 2 && file.version !== 3) {
