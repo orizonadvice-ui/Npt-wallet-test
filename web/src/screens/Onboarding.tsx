@@ -583,9 +583,13 @@ export function Onboarding() {
             {/* Covered until asked for, so whoever is looking, or a recording
                 of the screen, gets nothing until the person is ready: the
                 cells hold dots meanwhile, not the words. */}
-            {/* No label of its own: Android's screen reader would say the label
-                in place of the words. */}
-            <div className="vault-words-cover-host" ref={wordsRef} tabIndex={-1}>
+            <div className="vault-words-cover-host">
+              {/* Takes the focus once the words show. Beside them, not around
+                  them: Android reads a focused block as one text, cut at 100
+                  characters, which left out the last words. */}
+              <div className="sr-only" ref={wordsRef} tabIndex={-1}>
+                {revealed ? 'Your seed phrase' : ''}
+              </div>
               <div inert={!revealed || undefined} aria-hidden={!revealed || undefined}>
                 <WordGrid words={revealed ? phrase : phrase.map(() => '••••••')} month={Date.now()} />
               </div>
