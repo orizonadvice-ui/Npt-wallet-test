@@ -175,7 +175,35 @@ def words_on_screen():
     return [got[i] for i in range(1, 19)] if len(got) == 18 else None
 
 
-made = {"by": None}
+made = {"by": None, "words": None, "address": None}
+
+
+def restore_from(words):
+    tap("^I already have a wallet$", 90)
+    tap("^With the seed phrase$", 20)
+    press(fields()[0])
+    for word in words:
+        sh(f"input text '{word}%s'")
+    time.sleep(1); sh("input keyevent 111"); time.sleep(1)
+    tap("^Continue with this seed phrase$", 20, scroll=True)
+
+
+def choose_password():
+    wait("(?i)password", 30)
+    press(fields()[0]); sh(f"input text {PASSWORD}")
+    press(fields()[1]); sh(f"input text {PASSWORD}")
+    sh("input keyevent 111"); time.sleep(1)
+    shot("3-mot-de-passe")
+    tap("^(Create|Restore) wallet$", scroll=True)
+    # Left alone at first: the password's key is slow to make, slower still translated.
+    time.sleep(45)
+    wait("^Receive$", 240)
+
+
+def address():
+    tap("^Receive$")
+    hit = wait(r"^nolgam\S+$", 60)
+    return hit[0]
 
 
 @step("Creer un wallet : montrer les 18 mots et les verifier")
@@ -196,7 +224,7 @@ def create():
         tap(f"^{words[i-1]}$", 10, cls="Button")
     shot("2b-verification", secret=True)
     tap("^Continue$", 10)
-    made["by"] = "creation"
+    made["by"], made["words"] = "creation", words
 
 
 @step("Restaurer un wallet avec 18 mots")
@@ -206,27 +234,14 @@ def restore():
     from mnemonic import Mnemonic
     sh(f"am force-stop {APP}"); time.sleep(2)
     sh(f"monkey -p {APP} -c android.intent.category.LAUNCHER 1")
-    tap("^I already have a wallet$", 60)
-    tap("^With the seed phrase$", 20)
-    press(fields()[0])
-    for word in Mnemonic("english").generate(192).split():
-        sh(f"input text '{word}%s'")
-    time.sleep(1); sh("input keyevent 111"); time.sleep(1)
-    tap("^Continue with this seed phrase$", 20, scroll=True)
+    made["words"] = Mnemonic("english").generate(192).split()
+    restore_from(made["words"])
     made["by"] = "restauration"
 
 
 @step("Choisir le mot de passe et arriver sur le solde")
 def password():
-    wait("(?i)password", 30)
-    press(fields()[0]); sh(f"input text {PASSWORD}")
-    press(fields()[1]); sh(f"input text {PASSWORD}")
-    sh("input keyevent 111"); time.sleep(1)
-    shot("3-mot-de-passe")
-    tap("^(Create|Restore) wallet$", scroll=True)
-    # Left alone at first: the password's key is slow to make, slower still translated.
-    time.sleep(45)
-    wait("^Receive$", 240)
+    choose_password()
     shot("4-solde")
 
 
@@ -242,10 +257,8 @@ def sync():
 
 @step("Afficher une adresse de reception")
 def receive():
-    tap("^Receive$")
-    time.sleep(6)
+    made["address"] = address()
     shot("6-recevoir")
-    wait("(?i)^copy address|^copy", 30)
     sh("input keyevent BACK"); time.sleep(1)
 
 
@@ -289,6 +302,20 @@ def password_unlock():
     shot("11-verrouille")
     press(fields()[0]); sh(f"input text {PASSWORD}"); sh("input keyevent ENTER")
     wait("^Receive$", 60)
+
+
+@step("Tout effacer, restaurer avec les 18 mots, retrouver la meme adresse")
+def same_address():
+    if not made["address"]:
+        raise RuntimeError("pas d'adresse a comparer")
+    sh(f"pm clear {APP}"); time.sleep(2)
+    sh(f"monkey -p {APP} -c android.intent.category.LAUNCHER 1")
+    restore_from(made["words"])
+    choose_password()
+    shot("13-restaure")
+    if address() != made["address"]:
+        raise RuntimeError("adresse differente")
+    return "wallet fait par " + made["by"]
 
 
 @step("Theme sombre")
