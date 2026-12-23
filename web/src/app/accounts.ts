@@ -302,7 +302,7 @@ export class AccountService {
     if (!record) throw new Error('account not found');
     const contentRaw = await extractContentKey(record.envelope, password, this.derive);
     try {
-      const enrolment = await this.passkeys.enrol(`Neptune Onyx (${record.network})`);
+      const enrolment = await this.passkeys.enrol(`Abyss (${record.network})`);
       const wrappedContentKey = await wrapContentKey(contentRaw, enrolment.secret);
       enrolment.secret.fill(0);
       const passkey = { credentialId: enrolment.credentialId, prfSalt: enrolment.prfSalt, wrappedContentKey };
@@ -1049,11 +1049,11 @@ export class AccountService {
   async importFile(file: ExportFile, password: string, options: { fastRestore?: boolean } = {}): Promise<AccountRecord> {
     // Read before the first await: a lock that arrives at any point after this cancels what follows.
     const epoch = this.epoch;
-    if (file.format !== 'neptune-vault-backup') throw new Error('not a Neptune Onyx backup file');
+    if (file.format !== 'neptune-vault-backup') throw new Error('not a Abyss backup file');
     // Every version ever written stays readable; one this app does not know
     // is from a newer app, never a reason to guess at the contents.
     if (file.version !== 1 && file.version !== 2 && file.version !== 3) {
-      throw new Error('This backup file was made by a newer version of Neptune Onyx. Update the app, then restore it.');
+      throw new Error('This backup file was made by a newer version of Abyss. Update the app, then restore it.');
     }
     if (file.version !== 3) assertEnvelope(file.envelope);
     // The file is someone's input: everything is looked at before any of

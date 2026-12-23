@@ -22,7 +22,7 @@ export function OpenElsewhere({ owner, onHere }: { owner: WindowOwner; onHere: (
   return (
     <Center mih="100dvh" p="md">
       <Stack align="center" gap="md" maw={420} ta="center">
-        <Title order={2}>Neptune Onyx is open in another window</Title>
+        <Title order={2}>Abyss is open in another window</Title>
         <Text size="sm" c="dimmed">
           Only one window can use it at a time, so they never overwrite each other. Using it here locks any wallet that is open in the other window.
         </Text>

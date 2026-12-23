@@ -1,7 +1,7 @@
-# Notre wallet : version de test
+# Abyss : version de test
 
 Basé sur [Neptune Onyx](https://github.com/codewordneptune/neptune-onyx)
-(licence Apache-2.0 ou MIT, à conserver). Nom provisoire : « NPT Wallet Test ».
+(licence Apache-2.0 ou MIT, à conserver). Sur le téléphone, la version de test s’appelle « Abyss Test ».
 
 > **Logiciel de test, jamais audité.** Un bug peut faire perdre des fonds.
 > Utilise un nouveau wallet, avec un tout petit montant.
@@ -47,4 +47,4 @@ d'installer la nouvelle, ce qui **efface le wallet** : note d'abord la phrase de
 - Ton propre nœud doit envoyer des en-têtes CORS. neptune-core ne le fait pas
   seul : il faut un serveur devant, par exemple Caddy.
 - Les liens ouverts depuis l'app passent par ton navigateur, donc sans Tor.
-- La multi-signature n'est pas faite. Le branding vient après les tests.
+- La multi-signature n'est pas faite. L’app est en anglais pour l’instant.

@@ -19,7 +19,7 @@ describe('errorText', () => {
     expect(errorText(new Error("This wallet's utxos cannot be read right now: wallet is locked"))).toBe('This wallet is locked. Unlock it and try again.');
     expect(errorText(new Error('account not found'))).toBe('This wallet is no longer on this device.');
     expect(errorText(new Error('a proof is already running'))).toMatch(/^Another send is still being prepared\./);
-    expect(errorText(new Error('not a Neptune Onyx backup file'))).toBe('This is not a Neptune Onyx backup file.');
+    expect(errorText(new Error('not a Abyss backup file'))).toBe('This is not a Abyss backup file.');
     expect(errorText(new Error('insufficient funds: 3 available, 5 needed'))).toMatch(/^There is not enough in this wallet/);
   });
 

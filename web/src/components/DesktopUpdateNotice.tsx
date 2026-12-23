@@ -19,7 +19,7 @@ import { useApp } from '../app/AppContext';
 import { LINKS } from '../app/links';
 import { headingNear } from './Notice';
 
-const RELEASES = 'https://api.github.com/repos/codewordneptune/neptune-onyx/releases?per_page=20';
+const RELEASES = 'https://api.github.com/repos/orizonadvice-ui/npt-wallet-test/releases?per_page=20';
 const TAG_PREFIX = 'desktop-v';
 /** Numbers and dots only: anything else is no version to offer, and stays out of the link. */
 const VERSION = /^\d+(\.\d+){0,3}$/;

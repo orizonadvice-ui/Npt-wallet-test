@@ -111,7 +111,7 @@ jobs:
           grep -q 'android.permission.USE_BIOMETRIC' "$manifest"
           # Fingerprint and Tor: src/device.rs is the other side.
           cp -r android-src/. gen/android/app/src/main/java/
-          test -f gen/android/app/src/main/java/org/nptwallet/device/DevicePlugin.kt
+          test -f gen/android/app/src/main/java/org/abysswallet/device/DevicePlugin.kt
           grep -q 'androidx.webkit:webkit' gen/android/app/build.gradle.kts
           cp -r icons/android/. gen/android/app/src/main/res/
           ls gen/android/app/src/main/res/mipmap-anydpi-v26
@@ -147,9 +147,9 @@ jobs:
             echo "::warning::Signed with a throwaway key: uninstall the older test build first, after saving its seed phrase."
             pass=$(openssl rand -hex 16)
             keytool -genkeypair -keystore "$RUNNER_TEMP/test.jks" -storepass "$pass" -keypass "$pass" \
-              -alias test -keyalg RSA -keysize 3072 -validity 30 -dname "CN=NPT Wallet test build"
+              -alias test -keyalg RSA -keysize 3072 -validity 30 -dname "CN=Abyss test build"
           fi
-          out="npt-wallet-test-${GITHUB_SHA::7}.apk"
+          out="abyss-test-${GITHUB_SHA::7}.apk"
           "$tools/zipalign" -f -p 4 "$apk" "$RUNNER_TEMP/aligned.apk"
           "$tools/apksigner" sign --ks "$RUNNER_TEMP/test.jks" --ks-key-alias test --ks-pass "pass:$pass" --out "$out" "$RUNNER_TEMP/aligned.apk"
           rm -f "$RUNNER_TEMP/test.jks"
@@ -158,7 +158,7 @@ jobs:
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: npt-wallet-test-${{ github.sha }}
-          path: npt-wallet-test-*.apk
+          name: abyss-test-${{ github.sha }}
+          path: abyss-test-*.apk
           if-no-files-found: error
           retention-days: 14

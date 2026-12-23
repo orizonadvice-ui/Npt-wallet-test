@@ -1,5 +1,5 @@
 //! What only Android can do for the wallet: a secret behind the fingerprint,
-//! and Tor. The Kotlin side is `android-src/org/nptwallet/device`. Elsewhere
+//! and Tor. The Kotlin side is `android-src/org/abysswallet/device`. Elsewhere
 //! every command says that it is not available.
 
 use serde::{Deserialize, Serialize};
@@ -46,7 +46,7 @@ pub fn init<R: Runtime>() -> TauriPlugin<R> {
             {
                 use tauri::Manager;
                 let handle =
-                    _api.register_android_plugin("org.nptwallet.device", "DevicePlugin")?;
+                    _api.register_android_plugin("org.abysswallet.device", "DevicePlugin")?;
                 _app.manage(Device(handle));
             }
             Ok(())

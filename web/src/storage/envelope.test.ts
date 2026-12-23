@@ -131,8 +131,8 @@ describe('what is checked before the password is used', () => {
 
   it('reads a backup file strictly', async () => {
     expect(() => parseBackupFile('x'.repeat(MAX_BACKUP_BYTES + 1))).toThrow(/too large/);
-    expect(() => parseBackupFile('not json')).toThrow(/not a Neptune Onyx backup/);
-    expect(() => parseBackupFile('null')).toThrow(/not a Neptune Onyx backup/);
+    expect(() => parseBackupFile('not json')).toThrow(/not a Abyss backup/);
+    expect(() => parseBackupFile('null')).toThrow(/not a Abyss backup/);
     expect(() => parseBackupFile(JSON.stringify({ format: 'neptune-vault-backup', version: 9 }))).toThrow(/newer version/);
     expect(() => parseBackupFile(JSON.stringify({ format: 'neptune-vault-backup', version: 2, envelope: {} }))).toThrow();
   });

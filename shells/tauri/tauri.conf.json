@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "NPT Wallet Test",
+  "productName": "Abyss Test",
   "version": "../../web/package.json",
-  "identifier": "org.nptwallet.test",
+  "identifier": "org.abysswallet.test",
   "build": {
     "frontendDist": "../../web/dist",
     "devUrl": "http://localhost:4400",
@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "Neptune Onyx",
+        "title": "Abyss",
         "width": 1180,
         "height": 760,
         "minWidth": 360,
@@ -38,7 +38,7 @@
     "category": "Finance",
     "shortDescription": "A Neptune Cash wallet",
     "longDescription": "A Neptune Cash wallet that keeps your keys on this device. Only the node you set learns about your wallet.",
-    "publisher": "Neptune Onyx",
-    "copyright": "Neptune Onyx contributors"
+    "publisher": "Abyss",
+    "copyright": "Abyss contributors"
   }
 }

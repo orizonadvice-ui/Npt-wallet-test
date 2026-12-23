@@ -309,7 +309,7 @@ export function Onboarding() {
     setError(null);
     try {
       // Looked at before it is read, and checked before the password is used on it.
-      if (file.size > MAX_BACKUP_BYTES) throw new Error('This file is too large to be a Neptune Onyx backup file.');
+      if (file.size > MAX_BACKUP_BYTES) throw new Error('This file is too large to be a Abyss backup file.');
       const parsed = parseBackupFile(await file.text());
       await pauseSync();
       const record = await services.accounts.importFile(parsed, password, { fastRestore: fast });
@@ -450,7 +450,7 @@ export function Onboarding() {
           <div className="vault-welcome-hero">
             <Logo kind="stone" size={64} />
             <Title order={2} tabIndex={-1} className="vault-step-title">
-              Neptune Onyx
+              Abyss
             </Title>
             <Text c="dimmed" maw={300}>
               A Neptune Cash wallet that keeps your keys on this device.

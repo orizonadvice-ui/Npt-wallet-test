@@ -18,7 +18,7 @@ export function updateWording(running: BuildInfo, waiting: BuildInfo | null): Up
   // what looks like a commit is used.
   const known = (c: string) => /^[0-9a-f]{7,40}$/.test(c);
   if (!waiting) {
-    return { headline: 'A new version of Neptune Onyx is ready', current: `You are on ${running.version} (${running.commit})`, compare: null };
+    return { headline: 'A new version of Abyss is ready', current: `You are on ${running.version} (${running.commit})`, compare: null };
   }
   const sameVersion = waiting.version === running.version;
   const compare = known(running.commit) && known(waiting.commit) && running.commit !== waiting.commit ? `${running.commit}...${waiting.commit}` : null;

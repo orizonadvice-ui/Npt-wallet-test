@@ -21,7 +21,7 @@ describe('the desktop update check', () => {
 
   it('offers the newest published desktop release, by its own tag page', () => {
     const found = newerRelease([release('desktop-v0.3.0'), release('desktop-v0.4.0'), release('desktop-v0.2.0')], '0.2.0');
-    expect(found).toEqual({ version: '0.4.0', url: 'https://github.com/codewordneptune/neptune-onyx/releases/tag/desktop-v0.4.0' });
+    expect(found).toEqual({ version: '0.4.0', url: 'https://github.com/orizonadvice-ui/npt-wallet-test/releases/tag/desktop-v0.4.0' });
   });
 
   it('ignores drafts, pre-releases, other tags and older versions', () => {

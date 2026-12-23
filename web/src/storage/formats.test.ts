@@ -208,7 +208,7 @@ describe('backup files', () => {
     const newer = { ...fixture('backup-v2.json'), version: 99 } as unknown as ExportFile;
     await expect(service.importFile(newer, PASSWORD)).rejects.toThrow(/newer version/);
     const other = { ...fixture('backup-v2.json'), format: 'something-else' } as unknown as ExportFile;
-    await expect(service.importFile(other, PASSWORD)).rejects.toThrow(/not a Neptune Onyx backup/);
+    await expect(service.importFile(other, PASSWORD)).rejects.toThrow(/not a Abyss backup/);
   });
 });
 

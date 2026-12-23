@@ -55,7 +55,7 @@ function Root() {
     );
   }, [where, owner]);
   if (where === 'elsewhere') return <OpenElsewhere owner={owner} onHere={() => setWhere('here')} />;
-  if (failure) return <FailureScreen title="Neptune Onyx could not start" said={failure.said} error={failure.error} />;
+  if (failure) return <FailureScreen title="Abyss could not start" said={failure.said} error={failure.error} />;
   if (!services) return <Starting />;
   return (
     <AppProvider services={services}>

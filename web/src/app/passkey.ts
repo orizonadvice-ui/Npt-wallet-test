@@ -62,7 +62,7 @@ export class WebAuthnPasskeys implements PasskeyProvider {
     const userId = crypto.getRandomValues(new Uint8Array(16));
     const created = (await navigator.credentials.create({
       publicKey: {
-        rp: { name: 'Neptune Onyx', id: location.hostname },
+        rp: { name: 'Abyss', id: location.hostname },
         user: { id: ab(userId), name: userName, displayName: userName },
         challenge: ab(crypto.getRandomValues(new Uint8Array(32))),
         pubKeyCredParams: [

@@ -657,8 +657,8 @@ function assertFileEnvelope(file: SealedExportFile): void {
  * password is checked here, before the person is asked for it.
  */
 export function parseBackupFile(text: string): ExportFile {
-  const notOne = 'This file is not a Neptune Onyx backup file.';
-  if (text.length > MAX_BACKUP_BYTES) throw new Error('This file is too large to be a Neptune Onyx backup file.');
+  const notOne = 'This file is not a Abyss backup file.';
+  if (text.length > MAX_BACKUP_BYTES) throw new Error('This file is too large to be a Abyss backup file.');
   let parsed: unknown;
   try {
     parsed = JSON.parse(text);
@@ -670,7 +670,7 @@ export function parseBackupFile(text: string): ExportFile {
   // Every version ever written stays readable; one this app does not know
   // is from a newer app, never a reason to guess at the contents.
   if (file.version !== 1 && file.version !== 2 && file.version !== 3) {
-    throw new Error('This backup file was made by a newer version of Neptune Onyx. Update the app, then restore it.');
+    throw new Error('This backup file was made by a newer version of Abyss. Update the app, then restore it.');
   }
   if (file.version === 3) assertFileEnvelope(file as SealedExportFile);
   else assertEnvelope(file.envelope);

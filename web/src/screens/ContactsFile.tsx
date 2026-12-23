@@ -36,7 +36,7 @@ export function ExportContacts({ opened, onClose, account, contacts }: { opened:
     try {
       const text = contactsCsv(contacts);
       const slug = walletName(account).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-      const fileName = `neptune-onyx-${account.network}-${slug}-contacts-${csvDate(Date.now()).slice(0, 10)}.csv`;
+      const fileName = `abyss-${account.network}-${slug}-contacts-${csvDate(Date.now()).slice(0, 10)}.csv`;
       if (NATIVE) {
         const { saveFile } = await import('../backend/native/appClient');
         const where = await saveFile(fileName, text, services.accounts);
@@ -60,7 +60,7 @@ export function ExportContacts({ opened, onClose, account, contacts }: { opened:
     <Sheet opened={opened} onClose={onClose} title="Export contacts">
       <Stack>
         <Text size="sm">
-          A spreadsheet of this wallet's {contactsCount(contacts.length)}: one row for each, with its name and address. Open it in a spreadsheet app, or import it into Neptune Onyx on another device.
+          A spreadsheet of this wallet's {contactsCount(contacts.length)}: one row for each, with its name and address. Open it in a spreadsheet app, or import it into Abyss on another device.
         </Text>
         <Caution title="The file is not encrypted">Anyone who opens it sees who you pay. It holds no keys and cannot spend anything.</Caution>
         <Button leftSection={<IconDownload size={16} />} loading={busy} onClick={() => void save()}>
@@ -182,7 +182,7 @@ export function ImportContacts({ opened, onClose, account, onAdded }: { opened: 
             if (dropped && !busy) void take(dropped);
           }}
         >
-          <Text size="sm">Adds contacts from a spreadsheet file (CSV) with a name and an address in each row, as Neptune Onyx exports it.</Text>
+          <Text size="sm">Adds contacts from a spreadsheet file (CSV) with a name and an address in each row, as Abyss exports it.</Text>
           <Group align="center">
             <Button
               variant="default"

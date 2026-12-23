@@ -1,4 +1,4 @@
-package org.nptwallet.device
+package org.abysswallet.device
 
 import android.app.Activity
 import android.content.Context

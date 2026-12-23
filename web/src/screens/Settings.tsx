@@ -496,7 +496,7 @@ function SettingsSections({ section }: { section: SectionKey }) {
     const slug = walletName(account).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
     const today = new Date();
     const localDate = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
-    const fileName = `neptune-onyx-${account.network}-${slug}-${localDate}.json`;
+    const fileName = `abyss-${account.network}-${slug}-${localDate}.json`;
     const text = JSON.stringify(file, null, 2);
     if (NATIVE) {
       // The system's Save dialog: the person chooses where it goes, and hears where it went.
@@ -879,14 +879,14 @@ function SettingsSections({ section }: { section: SectionKey }) {
               <div className="vault-about-face">
                 <Logo kind="stone" size={48} />
                 <Text fz="xl" fw={600}>
-                  Neptune Onyx
+                  Abyss
                 </Text>
                 <Text size="sm" c="dimmed">
                   Version {__APP_VERSION__} ({__APP_COMMIT__}), built {formatDate(Date.parse(__APP_BUILT_AT__))}
                 </Text>
               </div>
               <Text size="sm" c="dimmed">
-                {NATIVE ? 'A Neptune Cash wallet' : 'A Neptune Cash wallet that runs in your browser'}. Your keys stay on this device, and only the node set in Advanced learns about your wallet.
+                {NATIVE ? 'A Neptune Cash wallet' : 'A Neptune Cash wallet that runs in your browser'}. Your keys stay on this device, and only the node set in Advanced learns about your wallet. Abyss is unofficial and based on Neptune Onyx.
               </Text>
             </Stack>
           </Paper>

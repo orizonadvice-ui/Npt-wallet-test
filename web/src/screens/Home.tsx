@@ -1635,7 +1635,7 @@ function ExportHistory({ opened, onClose, account, entries, rowOf, periods, list
       // Oldest first, as a ledger reads.
       const text = historyCsv([...chosen].reverse().map(rowOf));
       const slug = walletName(account).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-      const fileName = `neptune-onyx-${account.network}-${slug}-history-${csvDate(Date.now()).slice(0, 10)}.csv`;
+      const fileName = `abyss-${account.network}-${slug}-history-${csvDate(Date.now()).slice(0, 10)}.csv`;
       if (NATIVE) {
         const { saveFile } = await import('../backend/native/appClient');
         const where = await saveFile(fileName, text, services.accounts);
@@ -1823,7 +1823,7 @@ function RebuildNotice({ accountId, why }: { accountId: string; why: string }) {
   if (why.includes('written by a newer version')) {
     return (
       <Caution title="Update the app to see this wallet's history">
-        This wallet's history on this device was last written by a newer version of Neptune Onyx, which this version cannot read. {COINS_SAFE} Update the app, then open the wallet again.
+        This wallet's history on this device was last written by a newer version of Abyss, which this version cannot read. {COINS_SAFE} Update the app, then open the wallet again.
       </Caution>
     );
   }

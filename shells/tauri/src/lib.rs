@@ -354,7 +354,7 @@ fn app_error(message: impl Into<String>) -> BridgeError {
 /// History as a spreadsheet, or a backup.
 #[tauri::command]
 async fn app_save_file(app: tauri::AppHandle, suggested_name: String, contents: String) -> Result<Option<String>> {
-    let (kind, extension) = if suggested_name.ends_with(".csv") { ("Spreadsheet", "csv") } else { ("Neptune Onyx backup", "json") };
+    let (kind, extension) = if suggested_name.ends_with(".csv") { ("Spreadsheet", "csv") } else { ("Abyss backup", "json") };
     let chosen = app
         .dialog()
         .file()

@@ -166,8 +166,8 @@ export default defineConfig(({ mode }) => ({
         // The identity an installed copy keeps; the same as the one derived
         // from start_url before it was set, so existing installs stay theirs.
         id: '/',
-        name: 'Neptune Onyx',
-        short_name: 'Neptune Onyx',
+        name: 'Abyss',
+        short_name: 'Abyss',
         description: 'A Neptune Cash wallet that keeps your keys on this device.',
         categories: ['finance'],
         theme_color: '#111923',

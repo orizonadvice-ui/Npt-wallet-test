@@ -18,7 +18,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
   }
 
   componentDidCatch(error: Error, info: ErrorInfo): void {
-    console.error('Neptune Onyx crashed', error, info.componentStack);
+    console.error('Abyss crashed', error, info.componentStack);
   }
 
   render(): ReactNode {

@@ -591,7 +591,7 @@ function cameraProblem(e: unknown): CameraProblem {
     return {
       title: 'The camera is off for this app',
       text: NATIVE
-        ? "To scan, allow the camera for Neptune Onyx in the system's privacy settings, then try again."
+        ? "To scan, allow the camera for Abyss in the system's privacy settings, then try again."
         : installed
           ? "To scan, allow the camera for this app in the phone's settings, then try again."
           : "To scan, allow the camera in the browser's site settings (the icon left of the address), then try again.",

@@ -19,7 +19,7 @@ describe('updateWording', () => {
   });
   it('falls back to the plain wording when the waiting build is unknown', () => {
     const w = updateWording(running, null);
-    expect(w.headline).toBe('A new version of Neptune Onyx is ready');
+    expect(w.headline).toBe('A new version of Abyss is ready');
     expect(w.current).toBe('You are on 0.2.0 (6248f7d)');
     expect(w.compare).toBeNull();
   });

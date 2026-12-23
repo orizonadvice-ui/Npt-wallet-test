@@ -52,7 +52,7 @@ export function InstallNudge() {
   return (
     <NoticeLine
       about="installing the app"
-      title="Install Neptune Onyx on this device"
+      title="Install Abyss on this device"
       action={
         <UnstyledButton
           onClick={(e) => {

@@ -1,4 +1,4 @@
-// IndexedDB schema for Neptune Onyx.
+// IndexedDB schema for Abyss.
 //
 // Every store is keyed by account id and network so several accounts and
 // both networks can coexist. The wallet core's own types
@@ -323,7 +323,7 @@ export async function openVaultDb(): Promise<VaultDb> {
     // The browser refuses to open a database at a version below the one on
     // disk: a newer app wrote it. Say so rather than touch it.
     if ((e as { name?: string }).name === 'VersionError') {
-      throw new Error('This wallet\x27s data was written by a newer version of Neptune Onyx. Update the app.');
+      throw new Error('This wallet\x27s data was written by a newer version of Abyss. Update the app.');
     }
     throw e;
   }
@@ -354,7 +354,7 @@ function openVaultDbAt(version: number): Promise<VaultDb> {
     },
     blocked() {
       // Another tab or the installed app still holds the old version open.
-      alert('Neptune Onyx is open in another tab or window. Close it and reload this one.');
+      alert('Abyss is open in another tab or window. Close it and reload this one.');
     },
   });
 }
