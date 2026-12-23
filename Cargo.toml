@@ -1,0 +1,43 @@
+[workspace]
+resolver = "2"
+members = ["crates/vault-prover", "crates/vault-core", "crates/vault-qr", "crates/vault-bridge", "crates/vault-fixtures", "shells/tauri"]
+# Vendored crates are used through [patch.crates-io] below, not as members,
+# but they live inside the workspace tree and must be excluded explicitly so
+# `cargo test` can run inside them.
+exclude = ["crates/vendor/neptune-consensus", "crates/vendor/neptune-primitives", "crates/vendor/twenty-first", "crates/vendor/triton-vm", "crates/vendor/bfieldcodec_derive"]
+
+# Vendored copies of published crates with wasm32 gating, and a derive macro
+# that now emits the same code on every build.
+# See crates/vendor/VENDOR.md for the versions and the exact changes.
+[patch.crates-io]
+neptune-consensus = { path = "crates/vendor/neptune-consensus" }
+neptune-primitives = { path = "crates/vendor/neptune-primitives" }
+twenty-first = { path = "crates/vendor/twenty-first" }
+triton-vm = { path = "crates/vendor/triton-vm" }
+bfieldcodec_derive = { path = "crates/vendor/bfieldcodec_derive" }
+
+# Triton VM generates its constraint code in a build script, recursively and
+# deeply enough that an unoptimized build of it overflows the 1 MB stack a
+# Windows main thread gets. Optimizing build scripts and proc macros fixes
+# that, and makes them quicker besides; it does not affect the crates
+# themselves.
+[profile.dev.build-override]
+opt-level = 1
+
+# Dependencies optimised in debug builds too: unoptimised, Triton VM proves
+# about seven times slower, which turns a one-minute proof in `tauri dev`
+# into eight. The workspace's own crates stay unoptimised and debuggable.
+# The wasm packages and release builds use the release profile, unaffected.
+[profile.dev.package."*"]
+opt-level = 3
+
+[profile.release.build-override]
+opt-level = 1
+
+[profile.release]
+trim-paths = "all"
+opt-level = 3
+debug = false
+
+# Triton VM's phase profiler is compiled in through the vendored crate
+# (see crates/vendor/VENDOR.md); tick "phase profile" on the bench page.

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The launch screen in a dark system theme: the page and text colours of
+     the app's dark theme (v-page and v-text in web/src/global.css). -->
+<resources>
+    <color name="launch_ground">#111923</color>
+    <color name="launch_ink">#E4EBF4</color>
+</resources>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The window behind the page: what the launch screen shows, the mark on
+     the page colour, so nothing changes when the launch screen goes and
+     until the page has painted. Before Android 12 this is the launch
+     screen itself. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android"
+    android:opacity="opaque">
+    <item android:drawable="@color/launch_ground" />
+    <item
+        android:width="288dp"
+        android:height="288dp"
+        android:drawable="@drawable/launch_mark"
+        android:gravity="center" />
+</layer-list>

@@ -1,0 +1,4966 @@
+/* Design tokens, after useneptune.org's dark theme, and the few surfaces
+   Mantine does not cover. Everything below reads from these variables so
+   colours, sizes and radii stay consistent across screens. */
+
+/* Inter (SIL Open Font License, assets/fonts/Inter-LICENSE.txt) with both of
+   its axes, weight and optical size: the browser sets large figures in Inter's
+   Display design and small text in its Text design. One file per script
+   range, so a page in Latin loads the 73 KB one alone. */
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('./assets/fonts/inter-latin-ext-opsz-normal.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('./assets/fonts/inter-latin-opsz-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* Geist Mono (SIL Open Font License, assets/fonts/GeistMono-LICENSE.txt),
+   the monospace useneptune.org uses, for addresses and identifiers: the same
+   face on every device rather than each system's own. Latin only, 23 KB, as
+   an address needs nothing more. */
+@font-face {
+  font-family: 'Geist Mono Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('./assets/fonts/geist-mono-latin-wght-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* Spacing steps: 2, 4, 6, 8, 10, 12, 16, 20 and 24 px, which include the
+   component library's own (10, 12, 16, 20). Anything else is a structural
+   size (a bar's height, a target's 40 px), not spacing. */
+:root {
+  /* The phone's system bars and a camera cutout on each side: env() in a
+     browser, or the Android app's own measure (app/systemBars.ts), which
+     its web view needs before version 140, whichever is larger. */
+  --v-safe-top: max(env(safe-area-inset-top, 0px), var(--v-inset-top, 0px));
+  --v-safe-right: max(env(safe-area-inset-right, 0px), var(--v-inset-right, 0px));
+  --v-safe-bottom: max(env(safe-area-inset-bottom, 0px), var(--v-inset-bottom, 0px));
+  --v-safe-left: max(env(safe-area-inset-left, 0px), var(--v-inset-left, 0px));
+  --v-page: #111923;
+  --v-page-end: #0d131c;
+  /* Cards stand off the page by their fill: 1.13:1 on the page, 1.19:1 at
+     its foot, and 1.11:1, lighter, against the glow at its brightest. */
+  --v-surface: #1a2433;
+  --v-surface-2: #212c3b;
+  --v-field: #0f151d;
+  /* Read-only wells (the address, seed words, code): a field's colour in the
+     dark palette, a deeper tint in the light one, where fields are almost white. */
+  --v-well: #0f151d;
+  --v-text: #e4ebf4;
+  --v-text-2: #c9d4e2;
+  --v-muted: #9aa9bc;
+  --v-faint: #5f7390;
+  /* A large prompt such as the amount's "0": 3:1 where the page is. */
+  --v-prompt: var(--v-faint);
+  --v-accent: #3a8bf3;
+  --v-accent-text: #7db4f5;
+  /* The tile behind the side rail's current tab. The page's glow sits
+     behind the rail's first tabs, as light as a card there, so in the dark
+     palette the tile is lighter still: like the cards, it stands off by its
+     fill alone, as in the light palette it takes the cards' edge. */
+  --v-rail-tile: #2e3e56;
+  /* Lines (dividers, the edges of the header, tab bar and rail) apart from
+     fills: in the dark palette they share a colour, in the light one they
+     cannot, since a fill pale enough to sit behind text is too pale to draw
+     an edge. The edges below are the light palette's; dark needs none. */
+  --v-line: #212c3b;
+  --v-card-shadow: none;
+  --v-rail-tile-shadow: none;
+  /* What floats over the page (a dialog, the pull-to-refresh tile) casts a
+     shadow in the palette's own dark: black here, the text's blue-black in
+     the light palette. */
+  --v-dialog-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+  --v-float-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+  /* Muted text on the page's glow at its strongest: the rail's other tabs'
+     labels and the labels over Settings' groups. */
+  --v-muted-on-glow: var(--v-muted);
+  /* The state colours on the page rather than a card: as they are here, where
+     the page is the darker of the two. */
+  --v-ok-on-page: var(--v-ok-text);
+  --v-warn-on-page: var(--v-warn-text);
+  --v-danger-on-page: var(--v-danger-text);
+  /* A field's edge is the one exception: the field's fill is 1.2:1 off the
+     card, so an empty field was all but invisible. A quiet edge, 1.8:1 on
+     the card (#1a2433), marks it without outlining every form: the
+     field's darker fill and the label above do the rest, and under the
+     pointer the edge rises to 3.2:1. */
+  --v-field-border: #3e4d63;
+  --v-field-border-hover: var(--v-faint);
+  /* An unchecked box or radio has nothing but its edge to show it is
+     there, so that edge keeps 3:1: 3.2:1 on the card. */
+  --v-control-edge: var(--v-faint);
+  --v-light-button-ring: none;
+  --v-default-button-ring: none;
+  --v-segment-ring: none;
+  --v-accent-soft: rgba(58, 139, 243, 0.12);
+  /* A row held down: muted text keeps 4.9:1 on it. */
+  --v-row-press: rgba(58, 139, 243, 0.2);
+  /* History's tiles: money in green, money out a quiet fill. */
+  --v-tile-in: rgba(63, 185, 80, 0.16);
+  --v-tile-out: var(--v-surface-2);
+  /* A contact's colour (Avatar): teal, sky, violet, rose and indigo, none
+     of them the green, amber or red that carry meaning. */
+  --v-hue-0-bg: rgba(45, 212, 191, 0.16);
+  --v-hue-0-fg: #6ee7d6;
+  --v-hue-1-bg: rgba(56, 189, 248, 0.16);
+  --v-hue-1-fg: #7dd3fc;
+  --v-hue-2-bg: rgba(167, 139, 250, 0.18);
+  --v-hue-2-fg: #c4b5fd;
+  --v-hue-3-bg: rgba(251, 113, 133, 0.16);
+  --v-hue-3-fg: #fda4af;
+  --v-hue-4-bg: rgba(129, 140, 248, 0.18);
+  --v-hue-4-fg: #a5b4fc;
+  /* Home's balance card: rich for its first third, then a long glide into
+     the surface, turning a little towards indigo so its middle stays clear
+     of grey; a hairline of light along its top, on the dark theme only; and
+     its quiet text and links a step stronger, for the blue under them. */
+  --v-hero: linear-gradient(115deg, #264a80 0%, #223c68 32%, #1f2f4f 66%, #1c2639 100%);
+  --v-hero-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  --v-hero-muted: #bccada;
+  --v-hero-link: #a6cdfb;
+  /* The main action on the card: white, as the theme's blue would sink into
+     the card's own. */
+  --v-hero-send: #f1f5fb;
+  --v-hero-send-hover: #dfe7f3;
+  --v-hero-send-text: #12233f;
+  --v-ok-text: #3fb950;
+  --v-warn-text: #e3b341;
+  --v-danger-text: #ff8a80;
+  /* 8% red over the card: the danger text keeps 6.2:1 on it. */
+  --v-danger-hover: rgba(255, 107, 107, 0.08);
+  /* A light red button's hover, a step stronger: the text keeps 5.6:1. */
+  --v-danger-hover-strong: rgba(255, 107, 107, 0.14);
+  --v-danger-ring: none;
+  --v-disabled-bg: rgba(255, 255, 255, 0.05);
+  --v-disabled-border: rgba(255, 255, 255, 0.08);
+  --v-backdrop: rgba(9, 14, 21, 0.7);
+  --v-segment-track: var(--v-field);
+  /* A field's fill all but disappears on the page. */
+  --v-segment-track-on-page: var(--v-surface);
+  --v-segment-active: var(--v-surface-2);
+  /* No lift in the dark palette; a shadow, not none, as it joins a list. */
+  --v-segment-shadow: 0 0 transparent;
+  --v-radius-xs: 8px;
+  --v-radius-sm: 12px;
+  --v-radius-md: 16px;
+  /* A sheet risen from a phone's foot: its top corners only. */
+  --v-radius-lg: 24px;
+  --v-fs-xs: 0.75rem;
+  --v-fs-sm: 0.875rem;
+  --v-fs-md: 1rem;
+  /* History's rows, the list read most: a step under the sizes around them,
+     so that a name and an amount share a line on a phone. */
+  --v-fs-row: 0.9375rem;
+  --v-fs-row-meta: 0.8125rem;
+  /* Addresses and IDs, wherever they are shown for reading or checking: one
+     size, since a monospace face already reads smaller than its size. The
+     face itself is the theme's monospace stack (theme.ts), read here through
+     the library's --mantine-font-family-monospace. */
+  --v-fs-mono: var(--v-fs-sm);
+  /* The content column's width, padding included: Mantine's xs container
+     (540 px) on a phone or a narrow window, 720 px from 900 px up (below),
+     and on a phone on its side, which takes the rail too.
+     The send and update strips under the header line up with it. */
+  --v-content-width: 540px;
+  /* The bars, the safe-area insets aside: the rail's width on a wide screen;
+     the sticky header's height, its 33 px row (44 on a touch screen) between
+     12 px paddings (5.5 px on a touch screen, 4 px on a phone on its side)
+     and its 1 px line; and the
+     tab bar's height at the default text size. Offsets that clear a bar are
+     worked out from these. */
+  --v-rail-w: 88px;
+  --v-header-h: 58px;
+  --v-tabbar-h: 62px;
+  /* A card's side padding, which a list in it reaches across so that a row's
+     fill runs from edge to edge. */
+  --v-card-inset: 20px;
+  /* The least a control is to hit: 40 px for a mouse, 44 for a finger. */
+  --v-tap: 40px;
+}
+@media (pointer: coarse) {
+  :root {
+    --v-header-h: 56px;
+    --v-tap: 44px;
+  }
+}
+@media (max-height: 500px) and (min-width: 560px) and (min-aspect-ratio: 16/10) {
+  :root {
+    --v-header-h: 42px;
+  }
+}
+@media (pointer: coarse) and (max-height: 500px) and (min-width: 560px) and (min-aspect-ratio: 16/10) {
+  :root {
+    --v-header-h: 53px;
+  }
+}
+@media (min-width: 900px), (max-height: 500px) and (min-width: 560px) and (min-aspect-ratio: 16/10) {
+  :root {
+    --v-content-width: 720px;
+  }
+}
+
+/* Mantine's own dimmed text in light: its default grey is 3.3:1 on white.
+   Doubled so it outranks the variables the library writes at run time. */
+:root:root[data-mantine-color-scheme='light'] {
+  --mantine-color-dimmed: var(--v-muted);
+}
+/* The light palette, when the device asks for it. Mantine stamps the
+   scheme on the root element and the same tokens carry both; the neutrals
+   keep a touch of the accent's blue so the page reads as chosen. */
+:root[data-mantine-color-scheme='light'] {
+  --v-page: #edf1f6;
+  --v-page-end: #e4e9f0;
+  --v-surface: #ffffff;
+  --v-surface-2: #e5ebf2;
+  --v-field: #f7f9fc;
+  --v-well: #edf1f6;
+  --v-text: #15202e;
+  --v-text-2: #2f3f52;
+  --v-muted: #5a6a7e;
+  --v-faint: #8896a8;
+  --v-prompt: #7a889b;
+  --v-accent: #2b7de9;
+  --v-accent-text: #1a5fc4;
+  --v-rail-tile: #ffffff;
+  /* Near white, pale steps wash out: every card, field and quiet button
+     gets an edge of its own, and lines get a colour darker than any fill. */
+  --v-line: #d3dbe6;
+  --v-card-shadow: 0 0 0 1px rgba(21, 32, 46, 0.07), 0 1px 3px rgba(21, 32, 46, 0.06);
+  --v-rail-tile-shadow: 0 0 0 1px rgba(21, 32, 46, 0.08), 0 1px 3px rgba(21, 32, 46, 0.08);
+  --v-dialog-shadow: 0 24px 60px rgba(21, 32, 46, 0.28);
+  --v-float-shadow: 0 0 0 1px rgba(21, 32, 46, 0.08), 0 4px 14px rgba(21, 32, 46, 0.16);
+  /* The glow's blue darkens the page behind the rail's first tabs and the
+     first Settings label: muted text there falls to 4.4:1, this keeps it
+     above 4.8:1. */
+  --v-muted-on-glow: #546377;
+  /* The state colours on the page rather than the white card, 4.5:1 or more
+     down to the page's foot, in a state's tinted pill too. */
+  --v-ok-on-page: #176e2c;
+  --v-warn-on-page: #845600;
+  --v-danger-on-page: #b42424;
+  /* A field's edge: 1.9:1 on the white card, quiet, with the field's
+     faint tint (#f7f9fc) setting it apart from the card as the darker fill
+     does in the dark palette; 3.1:1 under the pointer. A box or radio,
+     which has only its edge, keeps 3.1:1. */
+  --v-field-border: #b0bbc9;
+  --v-field-border-hover: #8594a8;
+  --v-control-edge: #8594a8;
+  --v-light-button-ring: inset 0 0 0 1px rgba(43, 125, 233, 0.28);
+  --v-default-button-ring: inset 0 0 0 1px rgba(21, 32, 46, 0.1);
+  --v-segment-ring: inset 0 0 0 1px rgba(21, 32, 46, 0.06);
+  --v-accent-soft: rgba(43, 125, 233, 0.1);
+  /* A row held down: muted text keeps 4.5:1 on it, so no stronger. */
+  --v-row-press: rgba(43, 125, 233, 0.16);
+  /* History's tiles, a step stronger than the dark palette's to stay as far
+     apart: the send tile is see-through, so it shows on a row's tint too. */
+  --v-tile-in: rgba(63, 185, 80, 0.24);
+  --v-tile-out: rgba(51, 78, 110, 0.13);
+  --v-hue-0-bg: rgba(13, 148, 136, 0.14);
+  --v-hue-0-fg: #0f766e;
+  --v-hue-1-bg: rgba(2, 132, 199, 0.13);
+  --v-hue-1-fg: #0369a1;
+  --v-hue-2-bg: rgba(124, 58, 237, 0.12);
+  --v-hue-2-fg: #6d28d9;
+  --v-hue-3-bg: rgba(225, 29, 72, 0.11);
+  --v-hue-3-fg: #be123c;
+  --v-hue-4-bg: rgba(79, 70, 229, 0.12);
+  --v-hue-4-fg: #4338ca;
+  --v-hero: linear-gradient(115deg, #d7e6fc 0%, #e5edfd 34%, #f3f5fe 68%, #fdfdff 100%);
+  --v-hero-shadow: var(--v-card-shadow);
+  --v-hero-muted: #4f5f73;
+  --v-hero-link: #1a5fc4;
+  --v-hero-send: var(--mantine-primary-color-filled);
+  --v-hero-send-hover: var(--mantine-primary-color-filled-hover);
+  --v-hero-send-text: #fff;
+  --v-ok-text: #1a7a31;
+  --v-warn-text: #8a5a00;
+  --v-danger-text: #c62828;
+  /* 8% red over the card: the danger text keeps 5.0:1 on it. */
+  --v-danger-hover: rgba(224, 49, 49, 0.08);
+  /* A step stronger for a light red button's hover: the text keeps 4.6:1. */
+  --v-danger-hover-strong: rgba(224, 49, 49, 0.14);
+  --v-danger-ring: inset 0 0 0 1px rgba(198, 40, 40, 0.28);
+  --v-disabled-bg: rgba(0, 0, 0, 0.05);
+  --v-disabled-border: rgba(0, 0, 0, 0.1);
+  --v-backdrop: rgba(30, 40, 55, 0.5);
+  --v-segment-track: #e3e9f1;
+  --v-segment-track-on-page: var(--v-segment-track);
+  --v-segment-active: #ffffff;
+  --v-segment-shadow: 0 1px 2px rgba(21, 32, 46, 0.14), 0 0 0 1px rgba(21, 32, 46, 0.06);
+}
+
+body {
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at top left, rgba(92, 163, 255, 0.14), transparent 28%),
+    linear-gradient(180deg, var(--v-page) 0%, var(--v-page-end) 100%);
+  background-attachment: fixed;
+  line-height: 1.5;
+  /* No paragraph ends on one stray word. */
+  text-wrap: pretty;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3 {
+  letter-spacing: -0.01em;
+}
+/* Spaced capitals, one style wherever they label something: a card's
+   title (an h3, or .vault-eyebrow on another element), a menu's label and
+   the label over a field's list. */
+h3.mantine-Title-root,
+.vault-eyebrow,
+.mantine-Menu-label,
+.vault-picker-label {
+  font-size: var(--v-fs-xs);
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--v-muted);
+}
+/* Long-form pages (Privacy) have headings that are sentences, like "What
+   leaves your device, and to whom": as 12 px spaced capitals they were hard
+   to read. They are prose headings instead, 15 px semibold in sentence case
+   and the text colour (13.0:1 on the dark card, 16.4:1 on the light). */
+h3.mantine-Title-root.vault-prose-heading {
+  font-size: var(--v-fs-md);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.35;
+  text-transform: none;
+  color: var(--v-text);
+}
+
+/* Cards: a lighter surface, no border; in the light palette a hairline
+   and a soft shadow give them the edge the surface step alone does not. */
+.mantine-Paper-root {
+  background: var(--v-surface);
+  border: 0;
+  box-shadow: var(--v-card-shadow);
+}
+
+/* Buttons: one radius, one weight, and one look for the main button: the
+   theme's flat accent, whether or not its variant is named (a gradient
+   reached only the four buttons that named it). */
+.mantine-Button-root {
+  font-weight: 600;
+}
+/* A label longer than its button wraps, and the button grows to hold it,
+   rather than being cut ("Receiv" at a large text size). The library's
+   height is the least it takes, so a one-line button looks as before. */
+.mantine-Button-root {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: auto;
+  min-height: var(--button-height);
+  padding-block: 4px;
+}
+.mantine-Button-root[data-block] {
+  display: flex;
+}
+.mantine-Button-inner {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: auto;
+}
+.mantine-Button-label {
+  white-space: normal;
+  height: auto;
+  line-height: 1.25;
+  overflow-wrap: break-word;
+}
+.mantine-Button-root[data-variant='light'] {
+  background: var(--v-accent-soft);
+  color: var(--v-accent-text);
+  border: 0;
+  box-shadow: var(--v-light-button-ring);
+}
+/* A step stronger under a mouse and while pressed; the red ones have their own below. */
+@media (hover: hover) and (pointer: fine) {
+  .mantine-Button-root[data-variant='light']:hover:not(:disabled):not([data-disabled]):not(.danger) {
+    background: var(--v-row-press);
+  }
+}
+.mantine-Button-root[data-variant='light']:active:not(:disabled):not([data-disabled]):not(.danger) {
+  background: var(--v-row-press);
+}
+/* A light red button (Stop, while a send is proven) is a danger action,
+   not an accent one, and says so with the class the red menu items carry:
+   the rule above would make it the light blue of Receive. Red text on an
+   8% red tint, 6.6:1 dark and 5.0:1 light; a stronger tint under the
+   pointer. Filled red buttons carry no variant attribute and stay filled. */
+.mantine-Button-root[data-variant='light'].danger {
+  background: var(--v-danger-hover);
+  color: var(--v-danger-text);
+  box-shadow: var(--v-danger-ring);
+}
+@media (hover: hover) and (pointer: fine) {
+  .mantine-Button-root[data-variant='light'].danger:hover {
+    background: var(--v-danger-hover-strong);
+  }
+}
+.mantine-Button-root[data-variant='default'] {
+  background: var(--v-surface-2);
+  border: 0;
+  color: var(--v-text);
+  box-shadow: var(--v-default-button-ring);
+}
+.mantine-Button-root[data-variant='subtle'] {
+  color: var(--v-accent-text);
+}
+/* Text and icon buttons take the rows' tints, under a mouse and while pressed. */
+@media (hover: hover) and (pointer: fine) {
+  .mantine-Button-root[data-variant='subtle']:hover:not(:disabled):not([data-disabled]),
+  .mantine-ActionIcon-root[data-variant='subtle']:hover:not(:disabled):not([data-disabled]) {
+    background: var(--v-accent-soft);
+  }
+}
+.mantine-Button-root[data-variant='subtle']:active:not(:disabled):not([data-disabled]),
+.mantine-ActionIcon-root[data-variant='subtle']:active:not(:disabled):not([data-disabled]) {
+  background: var(--v-row-press);
+}
+/* Disabled, whatever the variant: one quiet look that stands off the card.
+   Mantine 9 keeps data-variant on a disabled button, so this comes after
+   the variants and names the attribute, to win over each of them; a
+   disabled light or default button looked exactly like an enabled one.
+   A loading button is disabled too, and keeps its look beside the spinner. */
+.mantine-Button-root:disabled:not([data-loading]),
+.mantine-Button-root[data-disabled]:not([data-loading]),
+.mantine-Button-root[data-variant]:disabled:not([data-loading]),
+.mantine-Button-root[data-variant][data-disabled]:not([data-loading]) {
+  background: var(--v-disabled-bg);
+  border: 1px solid var(--v-disabled-border);
+  box-shadow: none;
+  color: var(--v-faint);
+  cursor: not-allowed;
+}
+/* A subtle button reads as a link: disabled, it stays plain text, faded. */
+.mantine-Button-root[data-variant='subtle']:disabled:not([data-loading]),
+.mantine-Button-root[data-variant='subtle'][data-disabled]:not([data-loading]) {
+  background: transparent;
+  border-color: transparent;
+}
+/* A control inside a field (Max, Scan) is plain text at rest, and stays
+   plain when disabled: faded, no box, so it never becomes the one boxed
+   thing on the screen and the field does not change shape. */
+.mantine-Input-section .mantine-Button-root:disabled,
+.mantine-Input-section .mantine-Button-root[data-disabled],
+.mantine-Input-section .mantine-Button-root[data-variant]:disabled:not([data-loading]),
+.mantine-Input-section .mantine-Button-root[data-variant][data-disabled]:not([data-loading]) {
+  background: transparent;
+  border: 0;
+  color: var(--v-faint);
+}
+
+/* Fields: a darker well with a grey edge in the dark palette, a white field
+   with a grey edge in the light one; the accent edge on focus in both. */
+.mantine-Input-input {
+  background: var(--v-field);
+  border: 1px solid var(--v-field-border);
+  color: var(--v-text);
+}
+/* Under a mouse only, as every hover here is: on a touch screen the last
+   thing tapped stays hovered, and would keep its edge or its underline. */
+@media (hover: hover) and (pointer: fine) {
+  .mantine-Input-input:hover {
+    border-color: var(--v-field-border-hover);
+  }
+}
+/* A field in error keeps a red edge, focused or not; the rules here would
+   otherwise hide the library's own. */
+.mantine-Input-wrapper[data-error] .mantine-Input-input {
+  border-color: var(--v-danger-text);
+}
+.mantine-Input-input:focus,
+.mantine-Input-input:focus-within {
+  border-color: var(--v-accent);
+}
+.mantine-InputWrapper-label {
+  font-size: var(--v-fs-sm);
+  font-weight: 600;
+  color: var(--v-text-2);
+}
+.mantine-InputWrapper-description {
+  color: var(--v-muted);
+}
+/* Checkboxes and radios are safety gates here ("I have this wallet's seed
+   phrase or a backup file", the high-fee agreement, the restore choices),
+   and the library's unchecked edge was 1.4:1 on the dark card and 1.5:1 on
+   the white one. Their edge now keeps 3:1 (3.4:1 dark, 3.1:1 light), the
+   least that shows a control by its edge alone, and no heavier than that.
+   Checked, disabled and error states keep the library's own colours:
+   the accent fill when chosen, the disabled and error edges otherwise. */
+.mantine-Checkbox-input:not(:checked, :disabled, [data-indeterminate], [data-error]),
+.mantine-Radio-radio:not(:checked, :disabled, [data-error]),
+.mantine-RadioIndicator-indicator:not([data-checked], [data-disabled]) {
+  border-color: var(--v-control-edge);
+}
+/* A switch that is off has the same edge, on its track and on its thumb:
+   the library's track is 1.1:1 on the dark card and 1.3:1 on the white one. */
+.mantine-Switch-input:not(:checked, :disabled) + .mantine-Switch-track {
+  box-shadow: inset 0 0 0 1px var(--v-control-edge);
+}
+.mantine-Switch-input:not(:checked, :disabled) + .mantine-Switch-track .mantine-Switch-thumb {
+  box-shadow: 0 0 0 1px var(--v-control-edge);
+}
+
+/* The chosen segment must read at a glance in both palettes: on the white
+   light card the track is a shade darker and the pill is white with a soft
+   lift, since two near-white greys alone do not separate. */
+/* The size of Receive's switch (.vault-tabs): each choice fills the track's
+   height and stays a full target, and the pill is drawn 3 px inside it. */
+.mantine-SegmentedControl-root {
+  background: var(--v-segment-track);
+  border: 0;
+  box-shadow: var(--v-segment-ring);
+  padding: 0;
+}
+/* The chosen pill stands only 1.3:1 off its track, so it has an edge of
+   3:1, and its label is semibold over regular ones, as the side rail's
+   current tab is bold: a colour change alone is a cue by colour only. */
+.mantine-SegmentedControl-indicator {
+  background: none;
+  box-shadow: none;
+}
+.mantine-SegmentedControl-indicator::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: calc(var(--mantine-radius-sm) - 3px);
+  background: var(--v-segment-active);
+  box-shadow: inset 0 0 0 1px var(--v-control-edge), var(--v-segment-shadow);
+}
+.mantine-SegmentedControl-label {
+  color: var(--v-muted);
+  font-size: var(--v-fs-sm);
+  font-weight: 400;
+}
+.mantine-SegmentedControl-label[data-active] {
+  color: var(--v-text);
+  font-weight: 600;
+}
+.vault-segment-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mantine-Menu-dropdown {
+  background: var(--v-surface-2);
+  border: 0;
+  padding: 6px;
+}
+.mantine-Menu-item {
+  --menu-item-hover: var(--v-accent-soft);
+  border-radius: var(--v-radius-xs);
+  font-size: var(--v-fs-sm);
+}
+/* A menu opened by a click or a tap gives its first item focus too; only
+   focus from the keyboard lights it, so the ticked item is the only one
+   marked. */
+.mantine-Menu-item:focus:not(:focus-visible, :hover, [data-menu-active]) {
+  background-color: transparent;
+}
+.mantine-Menu-item:active:not(:disabled, [data-disabled]) {
+  background-color: var(--v-row-press);
+}
+.mantine-Menu-item.danger {
+  --menu-item-hover: var(--v-danger-hover);
+}
+.mantine-Menu-item.danger:active:not(:disabled, [data-disabled]) {
+  background-color: var(--v-danger-hover-strong);
+}
+/* The tick takes the room of an item's icon, so every label starts in line. */
+.mantine-Menu-itemIndicator {
+  width: 16px;
+  height: 16px;
+  margin-inline-end: var(--mantine-spacing-xs);
+}
+
+/* The lists that drop from a field (Network, Lock after, Currency, Month,
+   Year) are the same surface as the header's menu: the second surface, no
+   hairline (the library's was 1.4:1 on the dark card), the menu's radius,
+   shadow and inset, rows with a chip's radius at 14 px, and the menu's
+   hover. Text is 11.8:1 on this surface in the dark palette, 13.7:1 in
+   the light. */
+.mantine-Select-dropdown,
+.mantine-Combobox-dropdown,
+.mantine-Popover-dropdown {
+  --combobox-padding: 6px;
+  background: var(--v-surface-2);
+  border: 0;
+  border-radius: var(--v-radius-sm);
+  box-shadow: var(--mantine-shadow-lg);
+}
+.mantine-Select-dropdown,
+.mantine-Combobox-dropdown {
+  padding: 6px;
+}
+.mantine-Select-option,
+.mantine-Combobox-option {
+  border-radius: var(--v-radius-xs);
+  font-size: var(--v-fs-sm);
+}
+@media (hover: hover) and (pointer: fine) {
+  :is(.mantine-Select-option, .mantine-Combobox-option):hover:not([data-combobox-selected], [data-combobox-disabled]) {
+    background-color: var(--v-accent-soft);
+  }
+}
+
+/* Toasts drop in from the top: on an installed iPhone they start below the
+   status bar, not behind the clock. The library's rule sits in :where(), so
+   the position attribute alone is enough to outrank it. */
+.mantine-Notifications-root[data-position^='top'] {
+  top: calc(var(--mantine-spacing-md) + var(--v-safe-top));
+}
+
+/* Header: translucent, sticky; brand mark and a quiet network selector.
+   Installed on an iPhone the page draws under the status bar (viewport-fit
+   cover, a translucent bar), so the header takes the safe area's top inset
+   as padding: its fill runs up behind the clock and the Dynamic Island, the
+   logo and the wallet pill sit below them. In landscape the side insets keep
+   both clear of the notch. Everywhere else the insets are 0. */
+.vault-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: var(--v-page);
+  border-bottom: 1px solid transparent;
+  padding-top: var(--v-safe-top);
+  padding-left: var(--v-safe-left);
+  padding-right: var(--v-safe-right);
+  transition: border-color 160ms ease;
+}
+.vault-topbar.scrolled {
+  border-bottom-color: var(--v-line);
+}
+.vault-topbar-inner {
+  padding-block: var(--mantine-spacing-sm);
+}
+/* On a touch screen the bar is no taller than its 44 px row needs, so a
+   phone keeps more of its screen for the page. */
+@media (pointer: coarse) {
+  .vault-topbar-inner {
+    padding-block: 5.5px;
+  }
+}
+/* The bar's row as tall as the wallet menu, which is there only once a
+   wallet is unlocked: the bar keeps one height on the lock screen, in
+   setup and after (33 px, 44 px on a touch screen, below). */
+.vault-topbar-inner > .mantine-Group-root {
+  min-height: 33px;
+}
+.vault-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+}
+/* The logo (components/Logo.tsx), in the text colour: dark on the light
+   palette, light on the dark one. */
+.vault-logo {
+  display: block;
+  flex: none;
+  color: var(--v-text);
+}
+/* The logo leads Home once a wallet is open. The link is 26 px tall
+   whichever drawing shows, and its target reaches past that to a full tap
+   without taking room in the bar's row. */
+.vault-brand-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  gap: 10px;
+  color: inherit;
+  text-decoration: none;
+  border-radius: var(--v-radius-xs);
+}
+.vault-brand-link::after {
+  content: '';
+  position: absolute;
+  inset: calc((26px - var(--v-tap)) / 2);
+}
+.vault-brand-link:focus-visible {
+  outline: 2px solid var(--v-accent);
+  outline-offset: 2px;
+}
+/* A value that opens a menu of the others, in muted text with a chevron:
+   the header's wallet pill. */
+button.vault-network {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  border: 0;
+  background: transparent;
+  color: var(--v-muted);
+  font: inherit;
+  font-size: var(--v-fs-sm);
+  font-weight: 400;
+  padding: 6px 8px;
+  border-radius: var(--v-radius-xs);
+  transition: background 160ms ease, color 160ms ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  button.vault-network:hover {
+    background: var(--v-accent-soft);
+    color: var(--v-text);
+  }
+}
+button.vault-network:active {
+  background: var(--v-row-press);
+}
+/* Focus looks as it does everywhere else in the app: the accent ring, not
+   the browser's own. */
+/* One focus ring, the app's accent (4.6:1 on the dark card, 4.0:1 on the
+   light), on the library's controls as on the app's own. */
+.mantine-focus-auto:focus-visible,
+.mantine-focus-always:focus {
+  outline-color: var(--v-accent);
+}
+button.vault-network:focus-visible {
+  outline: 2px solid var(--v-accent);
+  outline-offset: 2px;
+}
+.vault-network-hint {
+  font-size: var(--v-fs-xs);
+  color: var(--v-muted);
+}
+/* A choice from a short list (components/ChoiceField.tsx: Receive's address
+   type, Send's fee): a field under its label, as every select is, the same
+   height, edge and text as the others, its text inset a third of its height
+   as the library's fields have it. */
+.vault-choice-field {
+  --v-choice-h: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: var(--v-choice-h);
+  padding: 0 calc(var(--v-choice-h) / 3);
+  border: 1px solid var(--v-field-border);
+  border-radius: var(--mantine-radius-sm);
+  background: var(--v-field);
+  color: var(--v-text);
+  font: inherit;
+  font-size: var(--mantine-font-size-md);
+  text-align: left;
+  cursor: pointer;
+}
+/* 48 px on a touch screen, as the fields there are. */
+@media (pointer: coarse) {
+  .vault-choice-field {
+    --v-choice-h: 48px;
+  }
+}
+.vault-choice-field svg {
+  flex: none;
+  color: var(--v-muted);
+}
+@media (hover: hover) and (pointer: fine) {
+  .vault-choice-field:hover {
+    border-color: var(--v-field-border-hover);
+  }
+}
+.vault-choice-field:focus-visible,
+.vault-choice-field[aria-expanded='true'] {
+  outline: none;
+  border-color: var(--v-accent);
+}
+/* What the field shows: the choice, and after it what it amounts to, muted
+   ("Medium 0.3 NPT"). */
+.vault-choice-face {
+  min-width: 0;
+}
+.vault-choice-face .vault-choice-amount {
+  color: var(--v-muted);
+}
+/* A select's list headed as a menu's label reads, and under the label a
+   line about all the choices, where one is given. */
+.vault-picker-label {
+  padding: 6px 12px 4px;
+}
+.vault-picker-hint {
+  padding: 0 12px 6px;
+}
+/* The choices in that list: a check in its own column on the one chosen,
+   then the name and its note. Moved to with the arrow keys, an option takes
+   a ring, as a focused row does, not the library's filled blue, on which
+   the note's muted text would not read. */
+.vault-choice-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.vault-choice-check {
+  flex: none;
+  display: inline-flex;
+  width: 16px;
+  padding-top: 2px;
+  color: var(--v-accent-text);
+}
+/* The plain selects' lists (Lock after, Currency, Month, Year) take it too. */
+.vault-choice-option[data-combobox-selected],
+.mantine-Select-option[data-combobox-selected] {
+  background-color: transparent;
+  color: inherit;
+  box-shadow: inset 0 0 0 2px var(--v-accent);
+}
+/* An entry at the list's foot that does something else (the address types'
+   comparison): a link in look, below a hairline. */
+.vault-choice-option.vault-choice-more {
+  margin-top: 4px;
+  border-top: 1px solid var(--v-line);
+  border-radius: 0;
+  color: var(--v-accent-text);
+}
+.vault-choice-option.vault-choice-more[data-combobox-selected] {
+  color: var(--v-accent-text);
+}
+
+/* Fixed tab bar; respects the home indicator, and in landscape the notch. */
+.vault-tabbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  background: var(--v-page-end);
+  border-top: 1px solid var(--v-line);
+  padding-bottom: var(--v-safe-bottom);
+  padding-left: var(--v-safe-left);
+  padding-right: var(--v-safe-right);
+}
+.vault-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  flex: 1;
+  padding: 10px 4px 8px;
+  font-size: var(--v-fs-xs);
+  font-weight: 400;
+  color: var(--v-muted);
+  text-decoration: none;
+  transition: color 160ms ease;
+}
+/* The active tab: a thin accent line along its top edge, label semibold. */
+.vault-tab {
+  position: relative;
+}
+.vault-tab::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: 16px;
+  right: 16px;
+  height: 3px;
+  border-radius: 0 0 999px 999px;
+  background: transparent;
+  transition: background-color 160ms ease;
+}
+.vault-tab.active {
+  color: var(--v-accent-text);
+  font-weight: 600;
+}
+.vault-tab.active::before {
+  background: var(--v-accent);
+}
+.vault-tab.active svg {
+  stroke-width: 2.4;
+}
+.vault-tab:focus-visible {
+  outline: 2px solid var(--v-accent);
+  outline-offset: -2px;
+  border-radius: var(--v-radius-xs);
+}
+
+/* Seed word cells, in an ordered list numbered by the cells themselves. */
+.vault-word-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.vault-word {
+  flex: 1;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: var(--v-radius-xs);
+  background: var(--v-well);
+}
+/* The month to write down with the words: a last row of theirs, in a well
+   like theirs, from the cells' left edge past their numbers. */
+.vault-start-month {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 10px;
+  min-height: 36px;
+  margin-top: 6px;
+  margin-inline-start: calc(var(--mantine-font-size-xs) * 1.8 + 6px);
+  padding: 4px 10px;
+  border-radius: var(--v-radius-xs);
+  background: var(--v-well);
+}
+.vault-word-list.compact .vault-word {
+  min-height: 36px;
+}
+.vault-word.slot {
+  background: var(--v-accent-soft);
+}
+/* A new seed phrase, covered until asked for (Onboarding): the cells hold
+   dots meanwhile, under a frosted layer with the one button. */
+.vault-words-cover-host {
+  position: relative;
+}
+.vault-words-cover-host:focus {
+  outline: none;
+}
+.vault-words-cover {
+  position: absolute;
+  inset: -6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 16px;
+  border-radius: var(--v-radius-sm);
+  background: color-mix(in srgb, var(--v-surface) 55%, transparent);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  text-align: center;
+}
+/* An empty slot of the seed-phrase check is drawn with the controls' edge
+   (3:1 or more), not the faint line of a divider. */
+.vault-word.slot.empty {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--v-control-edge);
+}
+
+/* A label over a group of rows, as History's day headings read: in
+   sentence case ("This wallet", "App", "Recipients"), in the muted grey of
+   the rows' second lines, so the rows under it lead. Spaced capitals
+   (.vault-eyebrow) stay for card titles, step counters and menus. */
+.vault-group-label {
+  font-size: var(--v-fs-sm);
+  font-weight: 600;
+  color: var(--v-muted);
+}
+
+/* Figures that keep their places as they change or line up in a list:
+   a countdown, a share done, the times and amounts of rows. */
+.vault-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Key figures. */
+/* 36 px where there is room; on a small phone it scales with the width
+   (8.6vw is 27.5 px at 320 px), so "12 345.12345678", about 317 px wide at
+   36 px in Inter, comes to about 243 and fits the card's 248. Should a
+   figure still not fit, it breaks rather than run out of the card. */
+.vault-balance {
+  font-size: clamp(1.5rem, 8.6vw, 2.25rem);
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+/* History rows: hairline dividers only between rows. A row button has
+   rounded corners for its hover, which would bend a top border at both
+   ends, so the divider is its own straight line inside the row's padding. */
+.vault-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+}
+.vault-row + .vault-row::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 12px;
+  right: 12px;
+  height: 1px;
+  background: var(--v-line);
+}
+.vault-row:first-child {
+  padding-top: 0;
+}
+.vault-row > *:first-child {
+  min-width: 0;
+}
+.vault-row > *:last-child {
+  flex-shrink: 0;
+}
+/* A contact: Send and the menu end its name's line, so the shortened
+   address under them has the row's width, as on Send's recipient card. */
+.vault-contact > .vault-contact-text {
+  flex: 1;
+  min-width: 0;
+}
+.vault-contact-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+/* With large text Send and the menu move under the name, rather than
+   squeeze it to a letter a line. On a 320 px phone they stay beside it, and
+   a long name takes the lines it needs. */
+.vault-contact-head > .vault-row-title {
+  flex: 1 1 0;
+  min-width: min(100%, 6em);
+  -webkit-line-clamp: unset;
+}
+/* The buttons (40 px, 44 on touch) reach into the row's padding, so the
+   name's line keeps its 18 px and the address sits right under it. */
+.vault-contact-actions {
+  flex: none;
+  margin-left: auto;
+  margin-block: calc((18px - var(--v-tap)) / 2);
+}
+/* History's and the contact picker's rows run edge to edge, so their ring
+   is drawn inside, as Settings' and Receive's rows are. */
+.vault-row-button:focus-visible,
+.vault-pick:focus-visible {
+  outline: 2px solid var(--v-accent);
+  outline-offset: -2px;
+}
+.vault-detail-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.vault-detail-mono {
+  font-family: var(--mantine-font-family-monospace);
+  font-size: var(--v-fs-mono);
+  word-break: break-all;
+  text-wrap: wrap;
+}
+/* A send on its way (Home's details): its steps, joined by a line. */
+.vault-steps {
+  list-style: none;
+  margin: 2px 0 0;
+  padding: 0;
+  display: grid;
+}
+.vault-steps li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 10px;
+  padding-block: 5px;
+  font-size: var(--mantine-font-size-md);
+}
+.vault-steps li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: 9.5px;
+  top: 27px;
+  height: calc(100% - 22px);
+  width: 1px;
+  background: var(--v-ok-text);
+  opacity: 0.5;
+}
+.vault-steps .done svg {
+  color: var(--v-ok-text);
+}
+.vault-steps .now svg {
+  color: var(--v-accent-text);
+}
+.vault-steps .now > span:first-of-type {
+  font-weight: 600;
+}
+.vault-steps .warn {
+  color: var(--v-warn-text);
+  font-weight: 600;
+}
+.vault-steps .warn .vault-step-when {
+  font-weight: 400;
+}
+/* Steps still ahead (a send being made): muted, joined by a quieter line. */
+.vault-steps .todo {
+  color: var(--v-muted);
+}
+.vault-steps .todo svg {
+  color: var(--v-faint);
+}
+.vault-steps li.now::after,
+.vault-steps li.todo::after,
+.vault-steps li.warn::after {
+  background: var(--v-faint);
+}
+/* What is known of a send that got no answer, under its steps and in line with them. */
+.vault-steps-note {
+  width: min(100%, 20rem);
+  margin-top: 4px;
+  text-align: left;
+}
+.vault-step-when {
+  color: var(--v-muted);
+  font-size: var(--mantine-font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+/* With large text the time goes under its step, which keeps its words whole. */
+@media (max-width: 22em) {
+  .vault-steps li {
+    grid-template-columns: 20px minmax(0, 1fr);
+  }
+  .vault-step-when {
+    grid-column: 2;
+  }
+}
+/* The buttons (40 px, 44 on touch) reach into the space around the line,
+   so it keeps its height and the button its centre on the first line. */
+.vault-detail-actions {
+  flex: none;
+  margin-block: calc((20px - var(--v-tap)) / 2);
+}
+.vault-row-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  /* Money in: the tile agrees with the green amount beside it. */
+  background: var(--v-tile-in);
+  color: var(--v-ok-text);
+}
+.vault-row-icon.out {
+  background: var(--v-tile-out);
+  color: var(--v-text-2);
+}
+/* A contact's circle (Avatar): the initial on its address's colour, the
+   size of a row's icon, with an optional badge at its corner. */
+.vault-avatar {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1;
+}
+.vault-avatar.big {
+  width: 56px;
+  height: 56px;
+  font-size: 22px;
+}
+.vault-avatar[data-hue] {
+  background: var(--v-avatar-bg);
+}
+.vault-avatar[data-hue='0'] {
+  --v-avatar-bg: var(--v-hue-0-bg);
+  color: var(--v-hue-0-fg);
+}
+.vault-avatar[data-hue='1'] {
+  --v-avatar-bg: var(--v-hue-1-bg);
+  color: var(--v-hue-1-fg);
+}
+.vault-avatar[data-hue='2'] {
+  --v-avatar-bg: var(--v-hue-2-bg);
+  color: var(--v-hue-2-fg);
+}
+.vault-avatar[data-hue='3'] {
+  --v-avatar-bg: var(--v-hue-3-bg);
+  color: var(--v-hue-3-fg);
+}
+.vault-avatar[data-hue='4'] {
+  --v-avatar-bg: var(--v-hue-4-bg);
+  color: var(--v-hue-4-fg);
+}
+/* A badge sits in a round bite out of the circle's corner (its 20 px and a
+   2 px gap), so what shows around it is whatever the row stands on: a card,
+   the page, a pressed row's tint. */
+.vault-avatar.badged {
+  background: radial-gradient(circle at calc(100% - 5px) calc(100% - 5px), transparent 12px, var(--v-avatar-bg) 12.5px);
+}
+.vault-avatar-badge {
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--v-text-2);
+}
+
+/* Visually hidden, still read by screen readers, and never copied with
+   the text around it: a figure said plainly for a screen reader would
+   otherwise follow the figure on screen ("56 55656556"). */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+  user-select: none;
+}
+/* A screen's heading takes focus when the screen opens (App.tsx) so that a
+   screen reader starts there, and History's when a row it held is removed.
+   It is not a control, so it draws no ring. */
+main :is(h2, h3)[tabindex='-1']:focus {
+  outline: none;
+}
+
+/* Send-in-progress strip under the header. */
+.vault-sendstrip {
+  position: relative;
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  padding: 8px 16px;
+  background: var(--v-surface);
+  color: var(--v-text);
+  border-bottom: 1px solid var(--v-line);
+}
+.vault-sendstrip:disabled {
+  cursor: default;
+}
+/* Each line of the strip keeps to the content column: its width less the
+   column's 16 px side padding, which the strip has too, so the text starts
+   where the cards do at every width. */
+.vault-sendstrip > * {
+  max-width: calc(var(--v-content-width) - 2 * var(--mantine-spacing-md));
+  margin-inline: auto;
+}
+.vault-sendstrip-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.vault-sendstrip-row > .vault-avatar,
+.vault-sendstrip-row > .vault-row-icon {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  font-size: var(--v-fs-xs);
+}
+.vault-sendstrip-text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.vault-sendstrip-time {
+  flex: none;
+}
+/* Along the strip's foot, edge to edge: a mark that runs while the send is
+   worked on. Its track has a 3:1 edge, so its whole length shows. */
+.vault-sendstrip-bar {
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 3px;
+  max-width: none;
+  margin: 0;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px var(--v-control-edge);
+}
+.vault-sendstrip-bar::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 30%;
+  background: var(--v-accent);
+  animation: vault-strip-run 1.6s ease-in-out infinite;
+}
+@keyframes vault-strip-run {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(334%);
+  }
+}
+/* Waiting to be back online, nothing runs. */
+.vault-sendstrip-bar.resting::after {
+  content: none;
+}
+/* Still, the mark is the whole line: a part of it would read as a share done. */
+@media (prefers-reduced-motion: reduce) {
+  .vault-sendstrip-bar::after {
+    width: 100%;
+    animation: none;
+  }
+}
+
+/* Review step rows. */
+.vault-review {
+  display: grid;
+  gap: 10px;
+}
+/* The review's "To", in the style of its rows' labels. */
+.vault-review-label {
+  display: block;
+  font-size: var(--v-fs-sm);
+  color: var(--v-muted);
+}
+.vault-review-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--v-line);
+  font-size: var(--v-fs-sm);
+  color: var(--v-muted);
+}
+/* A figure keeps its unit beside it; the label wraps instead. */
+.vault-review-row b {
+  color: var(--v-text);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* The total is set off like a receipt: a stronger rule above, the label in
+   the text colour, a heavier weight, the same size as the rows it sums. */
+.vault-review-row.total {
+  border-top: 1px solid var(--v-faint);
+  color: var(--v-text);
+  font-weight: 600;
+}
+.vault-review-row.total b {
+  font-weight: 600;
+}
+/* With one recipient the review is a receipt: who and how much, centred
+   and large, then the fee and the total in an inset under them. */
+.vault-receipt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  text-align: center;
+}
+.vault-receipt > .vault-avatar,
+.vault-receipt > .vault-row-icon {
+  margin-bottom: 4px;
+}
+.vault-receipt > .vault-row-icon,
+.vault-send-ring > .vault-row-icon {
+  width: 56px;
+  height: 56px;
+}
+/* 42 px where there is room; on a small phone it scales with the width,
+   and a figure that still does not fit breaks rather than run out. */
+.vault-receipt-amount {
+  margin-top: 6px;
+  font-size: clamp(1.75rem, 10.5vw, 2.625rem);
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+/* Beside a large figure (the balance, a receipt's amount, the amount being
+   typed) the unit is one style: 16 px, regular, muted. */
+.vault-balance .vault-unit,
+.vault-receipt-amount .vault-unit,
+.vault-amount-unit {
+  font-size: var(--v-fs-md);
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--v-muted);
+}
+.vault-receipt-sums {
+  background: var(--v-well);
+  border-radius: var(--v-radius-sm);
+  padding: 12px 16px;
+}
+.vault-receipt-sums > .vault-review-row:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+/* Under the sums, quieter: what stays spendable while the send is pending
+   and its change on hold, their figures in line with the fee and total. */
+.vault-receipt-after {
+  gap: 4px;
+  padding-inline: 16px;
+}
+.vault-receipt-after > .vault-review-row {
+  padding-top: 0;
+  border-top: 0;
+}
+.vault-receipt-after b {
+  font-weight: 500;
+  color: var(--v-text-2);
+}
+/* A payment's details open as its receipt (Home): the head sits up under
+   the sheet's close button, and where the payment stands is a pill under
+   the amount. A send that did not go out is struck through, as on its
+   row; one that may still go through is dimmed. */
+.vault-detail-head {
+  margin: -12px 0 8px;
+}
+/* Its title is in the head, so the close button keeps to the end on its own. */
+.vault-close-end.vault-close-end > .mantine-Modal-close.mantine-Modal-close {
+  margin-inline-start: auto;
+}
+.vault-receipt-amount.struck {
+  color: var(--v-muted);
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+.vault-receipt-amount.dim {
+  color: var(--v-muted);
+}
+.vault-receipt-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 4px 12px 4px 10px;
+  border-radius: 999px;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+.vault-receipt-state.ok {
+  color: var(--v-ok-text);
+  background: color-mix(in srgb, var(--v-ok-text) 10%, transparent);
+}
+.vault-receipt-state.wait {
+  color: var(--v-accent-text);
+  background: var(--v-accent-soft);
+}
+.vault-warn-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.vault-warn-line > svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+/* Picker rows (the contact picker) and History's rows are buttons running
+   edge to edge across their dialog or card, as Settings' rows do: widened
+   by the container's 20 px side padding, which their content keeps, so it
+   stays aligned with the title above. */
+.vault-pick,
+.vault-row-button {
+  width: calc(100% + 2 * var(--v-card-inset));
+  margin-left: calc(-1 * var(--v-card-inset));
+  margin-right: calc(-1 * var(--v-card-inset));
+  padding: 12px var(--v-card-inset);
+  text-align: left;
+}
+.vault-pick + .vault-pick::before,
+.vault-row-button + .vault-row-button::before {
+  left: var(--v-card-inset);
+  right: var(--v-card-inset);
+}
+/* The first row keeps its full padding for a balanced hover fill and is
+   pulled up by the same amount so the list starts where it did. */
+.vault-pick:first-child,
+.vault-row-button:first-child {
+  padding-top: 12px;
+  margin-top: -12px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .vault-pick:hover,
+  .vault-row-button:hover {
+    background: var(--v-accent-soft);
+  }
+}
+.vault-pick:active,
+.vault-row-button:active {
+  background: var(--v-row-press);
+}
+/* The picker's way to Contacts is about the list, not one of its rows: it
+   stands as far below the last contact as the contacts stand apart. */
+.vault-tap-link.vault-pick-manage {
+  margin-top: calc((20px - var(--v-tap)) / 2 + 12px);
+}
+/* "Your addresses" rows: a button showing the address, and the row's menu
+   button beside it, so the menu is not a button inside a button. The row
+   runs edge to edge across the card, as the other lists do, widened by the
+   card's 20 px side padding, which its content keeps; the address button's
+   hover and press tint the whole row. */
+/* Receive's address list: a radio on each row (the plus on New address) in
+   a column on the edge of the field above, then who it is for (or its
+   number) taking the room, with its number or the way to name it on a quiet
+   line beneath, and its payments and its menu at the end. */
+.vault-address-row {
+  margin: 0 calc(-1 * var(--v-card-inset));
+  padding: 0 var(--v-card-inset) 0 0;
+}
+.vault-address-row + .vault-address-row::before {
+  left: var(--v-card-inset);
+  right: var(--v-card-inset);
+}
+.vault-address-show {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 12px 12px var(--v-card-inset);
+  text-align: left;
+}
+@media (hover: hover) and (pointer: fine) {
+  .vault-address-row:has(> .vault-address-show:hover:not(:disabled)) {
+    background: var(--v-accent-soft);
+  }
+}
+.vault-address-row:has(> .vault-address-show:active:not(:disabled)) {
+  background: var(--v-row-press);
+}
+/* On the row's first line, however many lines follow it. */
+.vault-address-radio {
+  flex: none;
+  align-self: flex-start;
+}
+.vault-address-mark {
+  flex: none;
+  display: inline-flex;
+  justify-content: center;
+  width: 20px;
+  color: var(--v-accent-text);
+  align-self: flex-start;
+  margin-top: 2px;
+}
+/* New contact lines up with the contacts above it: its plus where their
+   circles are, its words where their names start. */
+.vault-new-contact .vault-address-mark {
+  width: 36px;
+}
+/* Contacts' dividers run at the card's 20 px, as every other list's. */
+.vault-contact + .vault-contact::before {
+  left: 0;
+  right: 0;
+}
+.vault-contact + .vault-new-contact::before {
+  left: 20px;
+  right: 20px;
+}
+.vault-address-title {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+/* With large text the action moves under the name, rather than squeeze the
+   name to a few letters a line. */
+.vault-address-row {
+  flex-wrap: wrap;
+}
+.vault-address-row > .vault-address-show {
+  min-width: min(100%, 11em);
+}
+.vault-address-action {
+  margin-left: auto;
+}
+.vault-address-action {
+  display: flex;
+  justify-content: flex-end;
+}
+.vault-address-new {
+  color: var(--v-accent-text);
+}
+.vault-address-new:disabled {
+  cursor: default;
+  color: var(--v-muted);
+}
+.vault-address-new:disabled .vault-address-mark {
+  color: var(--v-muted);
+}
+.vault-address-show:focus-visible {
+  outline: 2px solid var(--v-accent);
+  outline-offset: -2px;
+}
+/* A row for one address. Its name is the button, and the button reaches
+   over the whole row; the link under the name and what ends the row stand
+   above that reach, so each is pressed for itself. */
+.vault-row.vault-address-linked {
+  padding: 12px var(--v-card-inset);
+}
+.vault-address-linked > .vault-address-title {
+  /* Room for a short name beside the count on the narrowest phone. */
+  min-width: min(100% - 32px, 7em);
+}
+.vault-address-linked .vault-address-show {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  padding: 0;
+  font: inherit;
+}
+.vault-address-linked .vault-address-show::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.vault-address-linked .vault-address-link,
+.vault-address-linked .vault-address-action {
+  position: relative;
+  z-index: 1;
+}
+.vault-address-linked .vault-address-link {
+  color: var(--v-accent-text);
+  font: inherit;
+  /* More to hit, downwards and to the right, where only the row's own padding is. */
+  padding: 4px 8px 10px 0;
+  margin: -4px -8px -10px 0;
+}
+.vault-address-linked .vault-address-link:focus-visible {
+  outline: 2px solid var(--v-accent);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .vault-address-linked:has(.vault-address-show:hover) {
+    background: var(--v-accent-soft);
+  }
+  .vault-address-linked .vault-address-link:hover {
+    text-decoration: underline;
+  }
+}
+.vault-address-linked:has(.vault-address-show:active) {
+  background: var(--v-row-press);
+}
+.vault-address-linked .vault-address-show:focus-visible {
+  outline: none;
+}
+.vault-address-linked .vault-address-show:focus-visible::after {
+  outline: 2px solid var(--v-accent);
+  outline-offset: -2px;
+}
+/* The count of payments ends the row, in one column down the list; the
+   menu, where a row has one, takes a slot of its own width after it. */
+.vault-address-ends {
+  display: grid;
+  grid-template-columns: auto var(--v-tap);
+  align-items: center;
+  justify-items: end;
+  column-gap: 4px;
+  font-size: var(--v-fs-sm);
+  white-space: nowrap;
+}
+.vault-address-ends > .vault-address-link {
+  grid-column: 1;
+  padding: 10px 4px;
+  margin: -10px -4px;
+}
+.vault-address-ends > :not(.vault-address-link) {
+  grid-column: 2;
+}
+
+/* Dialogs share the card treatment: surface colour, card radius, one
+   title row aligned with the close button, body padding like a card. */
+.mantine-Modal-content {
+  background: var(--v-surface);
+  border-radius: var(--v-radius-md);
+  box-shadow: var(--v-dialog-shadow);
+  /* The content box is also a Paper and would take the card padding; it is
+     the scroll container, and a sticky header inside a padded scroll
+     container leaves the padding band above it uncovered. The Paper default
+     arrives as an inline style, hence the override. */
+  padding: 0 !important;
+}
+.mantine-Modal-content[data-full-screen] {
+  border-radius: 0;
+}
+/* A sheet scrolls under its sticky header (64 to 72 px): a control reached
+   by keyboard stops below it, as the page keeps clear of its own header. */
+.mantine-Modal-content {
+  scroll-padding-top: 76px;
+}
+@media (pointer: coarse) {
+  .mantine-Modal-content {
+    scroll-padding-top: 80px;
+  }
+}
+/* A full-screen view (the scanner, a code at full size) covers the status
+   bar too on an installed iPhone: its title and close button start below the
+   safe area's top inset, and never nearer the top than the usual 20 px. The
+   sides and the foot keep clear of the notch and the home indicator. */
+.mantine-Modal-content[data-full-screen] .mantine-Modal-header {
+  padding-top: max(20px, var(--v-safe-top));
+  padding-left: max(20px, var(--v-safe-left));
+  padding-right: max(20px, var(--v-safe-right));
+}
+.mantine-Modal-content[data-full-screen] .mantine-Modal-body {
+  padding-left: max(20px, var(--v-safe-left));
+  padding-right: max(20px, var(--v-safe-right));
+  padding-bottom: max(20px, var(--v-safe-bottom));
+}
+.mantine-Modal-header {
+  background: var(--v-surface);
+  min-height: 0;
+  padding: 20px 20px 4px;
+  align-items: center;
+}
+.mantine-Modal-title {
+  font-size: var(--v-fs-md);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+}
+/* A sheet's close: a small cross on a soft round tile, inside the button's
+   whole target. The tile takes the button's own colour, so it sits as quietly
+   on either theme's sheet as on the white of a code shown full size. */
+.mantine-Modal-close {
+  position: relative;
+  color: var(--v-text-2);
+  border-radius: 50%;
+}
+.mantine-Modal-close:not(.vault-sheet-back)::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  translate: -50% -50%;
+}
+@media (hover: hover) and (pointer: fine) {
+  .mantine-Modal-close:hover {
+    background: none;
+    color: var(--v-text);
+  }
+  .mantine-Modal-close:not(.vault-sheet-back):hover::before {
+    background: color-mix(in srgb, currentColor 16%, transparent);
+  }
+}
+/* The cross (theme.ts) at the share of its button the library's own took. */
+.mantine-CloseButton-root > svg {
+  width: var(--cb-icon-size, 70%);
+  height: var(--cb-icon-size, 70%);
+}
+.mantine-Modal-close:not(.vault-sheet-back) > svg {
+  position: relative;
+  width: 16px;
+  height: 16px;
+}
+.mantine-Modal-body {
+  padding: 12px 20px 20px;
+}
+.mantine-Modal-overlay {
+  background: var(--v-backdrop);
+}
+
+/* A payment that has just arrived (Home.tsx) slides in at the top of
+   History with a brief wash of the green of money in. */
+@keyframes vault-arrive {
+  0% {
+    opacity: 0;
+    transform: translateY(-14px);
+    background: transparent;
+  }
+  35% {
+    opacity: 1;
+    transform: none;
+    background: var(--v-tile-in);
+  }
+  100% {
+    background: transparent;
+  }
+}
+.vault-row-arrived {
+  animation: vault-arrive 900ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+/* The mark of a pull to sync (Home.tsx, in the phone apps): a round tile
+   behind the header that comes down with the pull, turning, and takes the
+   accent once letting go would sync. */
+.vault-pull {
+  position: fixed;
+  top: calc(var(--v-safe-top) + 24px);
+  left: 50%;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-left: -20px;
+  border-radius: 50%;
+  background: var(--v-surface);
+  color: var(--v-muted);
+  box-shadow: var(--v-float-shadow);
+  opacity: var(--pull);
+  transform: translateY(var(--pulled)) rotate(calc(var(--pull) * 270deg));
+  transition:
+    transform 200ms ease,
+    opacity 200ms ease;
+  pointer-events: none;
+}
+.vault-pull[data-pulling] {
+  transition: none;
+}
+.vault-pull[data-ready] {
+  color: var(--v-accent-text);
+}
+/* Buttons give a little as they are pressed, in place of the library's
+   1 px drop. */
+.mantine-Button-root {
+  transition: transform 120ms ease;
+}
+.mantine-Button-root.mantine-active:active:not(:disabled, [data-disabled], [data-loading]) {
+  transform: scale(0.97);
+}
+
+/* Sync in progress. */
+@keyframes vault-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.vault-spin {
+  animation: vault-spin 1s linear infinite;
+}
+
+/* A change of screen (app/screenTransition.ts): the screen fades out and the
+   next rises in by a few pixels. The header and the tab bar belong to every
+   screen, so they are pictured apart and stay put. */
+.vault-topbar {
+  view-transition-name: vault-header;
+}
+.vault-tabbar {
+  view-transition-name: vault-tabs;
+}
+main.vault-main {
+  view-transition-name: vault-screen;
+}
+/* The header and the tab bar stay put, and a press cannot land until the
+   change is over: nothing runs longer than the screen itself. */
+::view-transition-group(*) {
+  animation-duration: 160ms;
+}
+::view-transition-group(vault-screen) {
+  animation: none;
+}
+::view-transition-old(vault-screen) {
+  animation: vault-screen-out 90ms ease-out both;
+}
+::view-transition-new(vault-screen) {
+  animation: vault-screen-in 160ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 160ms;
+}
+/* Going deeper and coming back move a short way sideways, so the way the
+   person went shows. */
+html[data-move='deeper'] {
+  --v-move: 24px;
+}
+html[data-move='back'] {
+  --v-move: -24px;
+}
+html:is([data-move='deeper'], [data-move='back'])::view-transition-old(vault-screen) {
+  animation: vault-move-out 100ms ease-in both;
+}
+html:is([data-move='deeper'], [data-move='back'])::view-transition-new(vault-screen) {
+  animation: vault-move-in 190ms cubic-bezier(0.2, 0.8, 0.2, 1) 20ms both;
+}
+@keyframes vault-move-out {
+  to {
+    opacity: 0;
+    transform: translateX(calc(-1 * var(--v-move)));
+  }
+}
+@keyframes vault-move-in {
+  from {
+    opacity: 0;
+    transform: translateX(var(--v-move));
+  }
+}
+/* A change of theme fades across the whole window. */
+html[data-move='fade']::view-transition-old(vault-screen) {
+  animation: vault-screen-out 160ms ease-out both;
+}
+html[data-move='fade']::view-transition-new(vault-screen) {
+  animation: vault-fade-in 160ms ease-out both;
+}
+/* Within a screen, a choice that swaps what it shows fades it in: Receive's
+   tabs (and the code beside them on a wide screen), History's quick
+   filters. */
+.mantine-Tabs-panel,
+.vault-receive-share,
+.vault-history-days {
+  animation: vault-fade-in 160ms ease-out;
+}
+/* Within Settings on a wide window only its page changes: the list beside
+   it stays as it is, and the page comes in where it stands. */
+html[data-move='pane'] .vault-settings-split .vault-settings-list {
+  view-transition-name: vault-settings-list;
+}
+html[data-move='pane']::view-transition-new(vault-screen) {
+  animation: vault-fade-in 160ms ease-out both;
+}
+@keyframes vault-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes vault-screen-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes vault-screen-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+/* Less motion, when the system asks for it: every transition and animation
+   ends at once, the library's own included (the theme's
+   respectReducedMotion covers what it moves from script). A spinner stands
+   still; the busy state is in the words beside it. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Tap targets: 44 px for the seed chips; a segmented control's choices
+   40 px, and 44 on a touch screen (below). */
+.vault-chip {
+  min-height: 44px;
+  padding: 0 16px;
+}
+.mantine-SegmentedControl-label {
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Sync status row above the balance card. */
+.vault-status {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 2px 12px;
+  font-size: var(--v-fs-xs);
+  color: var(--v-muted);
+  padding: 0 4px;
+}
+.vault-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--v-muted);
+}
+.vault-status-dot.ok {
+  background: var(--v-ok-text);
+}
+.vault-status-dot.busy {
+  background: var(--v-accent);
+}
+/* The node looks behind the network: a caution, so the caution colour. */
+.vault-status-dot.warn {
+  background: var(--v-warn-text);
+}
+.vault-balance-note-in {
+  color: var(--v-ok-text);
+  flex-shrink: 0;
+}
+/* A History row's state, under its amount, as a pill tinted in its colour:
+   neutral while it only waits, amber where something is asked of the
+   person, red where it did not happen. Rows that are not final are found
+   by shape as well as colour, down one column. */
+.vault-state-pill {
+  display: inline-block;
+  max-width: 100%;
+  padding: 0 7px;
+  border-radius: 9px;
+  font-size: var(--v-fs-xs);
+  font-weight: 600;
+  line-height: 18px;
+  color: var(--v-text-2);
+  background: color-mix(in srgb, var(--v-text) 10%, transparent);
+}
+.vault-state-pill[data-tone='warn'] {
+  color: var(--v-warn-text);
+  background: color-mix(in srgb, var(--v-warn-text) 10%, transparent);
+}
+.vault-state-pill[data-tone='failed'] {
+  color: var(--v-danger-text);
+  background: color-mix(in srgb, var(--v-danger-text) 10%, transparent);
+}
+/* A state said in words elsewhere (a row's title, the details): amber where
+   something is asked of the person, red where it did not happen. */
+.vault-state-warn {
+  color: var(--v-warn-text);
+}
+.vault-state-failed {
+  color: var(--v-danger-text);
+}
+.vault-balance-note-held {
+  color: var(--v-muted);
+  flex-shrink: 0;
+}
+.vault-status-dot.bad {
+  background: var(--v-danger-text);
+}
+.vault-status-actions {
+  display: inline-flex;
+  gap: 12px;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+/* The status's whole sentence, opened from the chip: a line of its own,
+   with what can be done about it under it. */
+.vault-status-sentence {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  flex-basis: 100%;
+  margin-top: 6px;
+  line-height: 1.5;
+}
+.vault-status-links {
+  display: flex;
+  gap: 12px;
+}
+/* The status is a chip, drawn small inside a full touch target. One that
+   asks for attention (the node behind, a sync that failed) is tinted in its
+   dot's colour. */
+.vault-status-chip {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  min-height: 40px;
+  margin: -8px 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.vault-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 2px 10px;
+  border: 1px solid var(--v-field-border);
+  border-radius: 999px;
+  color: var(--v-text-2);
+  line-height: 18px;
+}
+.vault-status-pill[data-tone='warn'] {
+  background: color-mix(in srgb, var(--v-warn-text) 10%, transparent);
+}
+.vault-status-pill[data-tone='bad'] {
+  background: color-mix(in srgb, var(--v-danger-text) 10%, transparent);
+}
+.vault-status-chip:focus-visible {
+  outline: none;
+}
+.vault-status-chip:focus-visible .vault-status-pill {
+  outline: 2px solid var(--v-accent);
+  outline-offset: 2px;
+}
+
+/* Advice in one line (NoticeLine), a card on the page edged in the calm
+   blue: its main action at the end, the reason behind the chevron. */
+/* Its icon at 16 px and its words at 46 px, as a caution's on the page. */
+.vault-noticeline {
+  padding: 4px 4px 4px 16px;
+  border: 1px solid color-mix(in srgb, var(--v-accent) 30%, var(--v-surface));
+  border-radius: var(--mantine-radius-md);
+  background: var(--v-surface);
+  box-shadow: var(--v-card-shadow);
+}
+.vault-noticeline-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+.vault-noticeline-icon {
+  display: flex;
+  flex: none;
+  color: var(--v-accent-text);
+}
+.vault-noticeline-title {
+  flex: 1;
+  min-width: 0;
+  margin-left: 2px;
+  font-size: var(--v-fs-sm);
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--v-text);
+}
+.vault-noticeline-row > .vault-tap-link {
+  flex: none;
+  white-space: nowrap;
+}
+.vault-noticeline-more {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  /* Under the title: past the icon, the gap and the title's own 2 px. */
+  padding: 0 10px 12px calc(20px + 8px + 2px);
+  font-size: var(--v-fs-sm);
+  color: var(--v-text-2);
+}
+
+/* Setup's network line, under the card with the footer links: centred like
+   them while closed, the card's width once open. */
+.vault-setup-network {
+  align-self: center;
+}
+.vault-setup-network[open] {
+  align-self: stretch;
+}
+/* The not-yet-audited warning at setup: a line in the caution colour
+   under the ways in, which opens the full text; its sentence under it the
+   first time on a device. */
+.vault-poc-line {
+  align-self: center;
+  gap: 6px;
+  font-size: var(--mantine-font-size-sm);
+  color: var(--v-warn-text);
+}
+.vault-poc-first {
+  margin-top: -8px;
+  color: var(--v-warn-text);
+  text-wrap: balance;
+}
+/* The same warning as a tag by the mark: small and grey, so the caution
+   colour stays for what needs care now, inside a button that is a full
+   touch target (as .vault-tap-link). */
+.vault-beta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  min-height: 40px;
+  margin: -8px 0;
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+.vault-beta span {
+  padding: 0 8px;
+  border: 1px solid var(--v-field-border);
+  border-radius: 999px;
+  color: var(--v-muted);
+  font-size: var(--v-fs-xs);
+  font-weight: 600;
+  line-height: 20px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .vault-beta:hover span {
+    background: var(--v-surface-2);
+  }
+}
+.vault-beta:focus-visible {
+  outline: none;
+}
+.vault-beta:focus-visible span {
+  outline: 2px solid var(--v-accent);
+  outline-offset: 2px;
+}
+@media (pointer: coarse) {
+  .vault-beta {
+    min-width: 44px;
+    min-height: 44px;
+    margin-block: -10px;
+  }
+}
+
+/* Address-kind tag beside an address: quiet, but visibly a property of it. */
+.vault-kind {
+  border-color: var(--v-faint);
+  color: var(--v-muted);
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 600;
+  font-size: var(--v-fs-xs);
+  min-height: 22px;
+  height: auto;
+  padding: 2px 8px;
+}
+
+/* A stable gutter so the centred column does not shift by half a scrollbar
+   between a screen that scrolls and one that does not. */
+html {
+  scrollbar-gutter: stable;
+}
+/* With a mouse, a thin scrollbar in the palette: a quiet thumb on a clear
+   track. The colour is inherited by any other native scrollbar. Touch
+   screens keep their own. */
+@media (pointer: fine) {
+  html {
+    scrollbar-width: thin;
+    scrollbar-color: var(--v-faint) transparent;
+  }
+}
+
+/* A yes-or-no fact on Diagnostics: a dot in front of the value. */
+.vault-fact {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.vault-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--v-faint);
+}
+.vault-fact.ok .vault-dot {
+  background: var(--v-ok-text);
+}
+.vault-fact.warn .vault-dot {
+  background: var(--v-warn-text);
+}
+
+/* Incoming amounts in the history are green; outgoing stay in the text colour. */
+.vault-amount-in {
+  color: var(--v-ok-text);
+}
+
+/* A History row: the name and the amount on one line, and across the row
+   under them when it was, any note, and the state at the end. Each is one
+   line, cut short with an ellipsis, so that rows keep one height; the
+   payment's details say it whole. A long figure takes what it needs, with
+   its unit going under it past that, and the name keeps the rest. */
+.vault-row-button {
+  display: grid;
+  grid-template-columns: auto minmax(5em, 1fr) minmax(0, max-content);
+  gap: 0 12px;
+  align-items: baseline;
+}
+.vault-row-button > :first-child {
+  grid-row: 1 / span 2;
+  align-self: center;
+}
+.vault-row-button .vault-row-title {
+  display: block;
+  font-size: var(--v-fs-row);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.vault-row-amount {
+  font-size: var(--v-fs-row);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  text-align: right;
+}
+.vault-row-under {
+  grid-column: 2 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+.vault-row-under .vault-state-pill {
+  flex: none;
+}
+.vault-row-meta {
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--v-fs-row-meta);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+/* Large text: the amount takes its own line under the name, and a name or a
+   note can take two, rather than shrink to a few letters. */
+@media (max-width: 19em) {
+  .vault-row-button {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+  }
+  .vault-row-button > :first-child {
+    grid-row: 1 / span 3;
+    align-self: start;
+  }
+  .vault-row-button .vault-row-title {
+    display: -webkit-box;
+    white-space: normal;
+  }
+  .vault-row-meta {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow-wrap: break-word;
+    white-space: normal;
+  }
+  .vault-row-under {
+    flex-wrap: wrap;
+  }
+}
+
+/* Where an amount is shown as a value (History's rows, the estimate under
+   the balance, a receipt), its unit is quieter than the figure, as beside
+   the balance; inside a sentence it is plain text. */
+.vault-row-amount .vault-unit,
+.vault-balance-fiat-value .vault-unit,
+.vault-amount-estimate .vault-unit,
+.vault-payee-figure .vault-unit,
+.vault-review-row b .vault-unit {
+  font-weight: 400;
+  color: var(--v-muted);
+}
+
+/* The balance's decimals, a step quieter than its whole part, in whatever
+   colour the figure has (Figure in components/Amount.tsx). Smaller figures
+   keep them at full strength: there the decimals are often the whole value
+   (a fee of 0.3), and a quieter step drops green and grey ones below 4.5:1. */
+.vault-balance .vault-dec {
+  opacity: 0.72;
+  font-weight: 500;
+}
+
+/* The readings under the balance are grey, words and units alike; their
+   figures keep the text colour. */
+.vault-figure {
+  color: var(--v-text);
+}
+
+/* The ⓘ at the end of a reading: inline after the last word, 8 px from it,
+   its 40 px target (44 on touch) reaching past the line without making it
+   taller. Pressed or focused, a small circle shows round the icon rather
+   than a box over the lines about it; a mouse over it tints nothing, as on
+   Send's fee row. */
+.vault-info-button {
+  position: relative;
+  z-index: 0;
+  display: inline-flex;
+  vertical-align: middle;
+  margin: -12px -12px -12px -4px;
+}
+.vault-info-button::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: calc(50% - 11px);
+  border-radius: 50%;
+}
+.vault-info-button:active::before {
+  background: var(--v-row-press);
+}
+.vault-info-button.vault-info-button {
+  color: var(--v-accent-text);
+}
+.vault-info-button.vault-info-button:focus-visible {
+  outline: none;
+}
+.vault-info-button:focus-visible::before {
+  outline: 2px solid var(--v-accent);
+}
+@media (pointer: coarse) {
+  .vault-info-button {
+    margin: -14px -14px -14px -6px;
+  }
+}
+
+/* One link style, in the accent text colour (7.2:1 on the dark card, 6.0:1
+   on the light). Inside a sentence a link is always underlined, since its
+   blue differs from the text around it by hue more than by lightness (1.4:1
+   against the dark theme's second text colour), and colour alone does not
+   mark it; a link standing on its own underlines under the pointer. Mantine's
+   Anchor takes the same colour, in both palettes (doubled to outrank the
+   variables the library writes at run time). */
+:root:root[data-mantine-color-scheme] {
+  --mantine-color-anchor: var(--v-accent-text);
+}
+.vault-inline-link {
+  color: var(--v-accent-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+@media (hover: hover) and (pointer: fine) {
+  .vault-tap-link:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+/* One that cannot be pressed yet (Send's Clear on an empty form) does not act like a link. */
+.vault-tap-link:disabled {
+  text-decoration: none;
+  cursor: default;
+}
+
+/* Touch targets: at least 40 px to hit, drawn no larger than before. */
+.vault-tap {
+  min-width: var(--v-tap);
+  min-height: var(--v-tap);
+}
+.vault-tap-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--v-tap);
+  min-height: var(--v-tap);
+  margin: calc((20px - var(--v-tap)) / 2) 0;
+  padding: 0 4px;
+}
+/* A compact button keeps its own height, smaller than a regular one beside
+   it; an invisible layer above and below takes the rest of the touch
+   target. The library's loading veil fades in place, with nothing clipping
+   it now. */
+.mantine-Button-root[data-size^='compact'].vault-tap {
+  min-height: var(--button-height);
+  overflow: visible;
+}
+.mantine-Button-root[data-size^='compact'].vault-tap::before {
+  transform: none;
+}
+.mantine-Button-root[data-size^='compact'].vault-tap::after {
+  content: '';
+  position: absolute;
+  inset: min(0px, calc((var(--button-height) - var(--v-tap)) / 2)) 0;
+}
+.mantine-Modal-close {
+  min-width: 40px;
+  min-height: 40px;
+}
+/* On a touch screen the main buttons and the fields are 48 px tall, as
+   Android's guidance has it for main actions, where 42 suits a mouse; a
+   compact button keeps its own size. */
+@media (pointer: coarse) {
+  .mantine-Button-root {
+    --button-height-md: 48px;
+  }
+  .mantine-Input-wrapper {
+    --input-height-md: 48px;
+  }
+}
+/* On a touch screen a finger needs 44 px (Apple's guideline), where 40 is
+   ample for a mouse: the small actions, the header's wallet pill, the lock
+   screen's "Not this wallet?", menu rows and segmented choices grow to 44,
+   and the tap-links take the extra room back outside as before. */
+@media (pointer: coarse) {
+  .mantine-SegmentedControl-label.mantine-SegmentedControl-label,
+  .mantine-Menu-item.mantine-Menu-item {
+    min-height: 44px;
+  }
+  button.vault-network,
+  .vault-lock-other.vault-lock-other,
+  .vault-topbar-inner > .mantine-Group-root {
+    min-height: 44px;
+  }
+  .vault-notice-close.vault-notice-close {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  /* A toast's close and a dialog's close: hit at 44 px, laid out at their own size. */
+  .mantine-Notification-closeButton.mantine-Notification-closeButton {
+    min-width: 44px;
+    min-height: 44px;
+    margin: -8px;
+  }
+  .mantine-Modal-close.mantine-Modal-close {
+    min-width: 44px;
+    min-height: 44px;
+    margin: -2px;
+  }
+}
+
+/* A history row title (a contact name can be long) wraps to two lines,
+   then truncates; the amount column keeps its width. */
+.vault-row-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: break-word;
+  line-height: 1.3;
+}
+
+
+/* Text a payment link supplied is isolated for bidirectional text
+   (NIP-002, Security considerations). */
+.vault-bidi {
+  unicode-bidi: isolate;
+}
+
+/* Receive's two tabs as one switch, its highlight sliding between them. The
+   tabs fill the track, so each stays a full target. */
+.vault-tabs .mantine-Tabs-list {
+  position: relative;
+  flex-wrap: nowrap;
+  border-radius: var(--mantine-radius-sm);
+  background: var(--v-segment-track);
+  box-shadow: var(--v-segment-ring);
+}
+.vault-tabs .mantine-Tabs-list::before {
+  display: none;
+}
+.vault-tabs .mantine-Tabs-list::after {
+  content: '';
+  position: absolute;
+  inset: 3px auto 3px 3px;
+  width: calc(50% - 6px);
+  border-radius: calc(var(--mantine-radius-sm) - 3px);
+  background: var(--v-segment-active);
+  box-shadow: inset 0 0 0 1px var(--v-control-edge), var(--v-segment-shadow);
+  transition: translate 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.vault-tabs .mantine-Tabs-list:has(.mantine-Tabs-tab:last-child[data-active])::after {
+  translate: calc(100% + 6px);
+}
+.vault-tabs .mantine-Tabs-tab {
+  position: relative;
+  z-index: 1;
+  min-height: var(--v-tap);
+  min-width: 0;
+  margin: 0;
+  padding: 10px 8px;
+  border: 0;
+  border-radius: var(--mantine-radius-sm);
+  white-space: normal;
+  color: var(--v-muted-on-glow);
+  font-weight: 400;
+  font-size: var(--v-fs-sm);
+}
+.vault-tabs .mantine-Tabs-tab:focus-visible {
+  outline-offset: -2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .vault-tabs .mantine-Tabs-tab:hover {
+    background: transparent;
+    color: var(--v-text);
+  }
+}
+.vault-tabs .mantine-Tabs-tab[data-active] {
+  color: var(--v-text);
+  font-weight: 600;
+}
+/* The name and the note are shown whole: a link carries at most 255 bytes
+   of each, so a few lines at worst, and cutting them would hide what the
+   payee wrote. Long runs without spaces wrap rather than overflow. */
+.vault-link-meta-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* A new build waiting for a tap: a strip under the header, like a send. */
+.vault-updatestrip {
+  background: var(--v-accent-soft);
+  border-bottom: 1px solid var(--v-line);
+  padding: 10px 16px;
+  color: var(--v-text);
+}
+.vault-updatestrip-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  /* Lined up with the content column, as the send strip is. */
+  max-width: calc(var(--v-content-width) - 2 * var(--mantine-spacing-md));
+  margin: 0 auto;
+}
+.vault-updatestrip-body {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.vault-updatestrip-body svg {
+  color: var(--v-accent-text);
+  flex-shrink: 0;
+}
+.vault-updatestrip-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+@media (min-width: 640px) {
+  .vault-updatestrip-inner {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .vault-updatestrip-actions {
+    gap: 12px;
+  }
+}
+
+/* The start-up spinner, shown before there is a page to sit in: the middle
+   of the screen, where a loading state is looked for, not the corner it
+   happened to fall into. */
+/* While the app starts (index.html, then App.tsx until the wallet is looked
+   up): the mark in the middle, on the page colour alone, with a slow glow
+   behind it. The Android app's launch screen is this screen without the
+   glow (shells/tauri/android-res), so nothing changes between the two. */
+.vault-starting {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: var(--v-page);
+}
+/* Until the app's code has stamped the scheme on the root element, the
+   start screen takes the device's: the light palette's values. */
+@media (prefers-color-scheme: light) {
+  :root:not([data-mantine-color-scheme]) {
+    --v-page: #edf1f6;
+    --v-page-end: #e4e9f0;
+    --v-text: #15202e;
+    --v-accent: #2b7de9;
+  }
+}
+.vault-starting-glow {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 132px;
+  height: 132px;
+}
+.vault-starting-glow::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--v-accent) 24%, transparent) 0%, transparent 70%);
+  animation: vault-glow 2.4s ease-in-out infinite alternate;
+}
+@keyframes vault-glow {
+  from {
+    opacity: 0.45;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vault-starting-glow::before {
+    animation: none;
+  }
+}
+
+/* A tap-link that belongs to the value above it sits under that value, at
+   the left edge, not centred across the row. */
+.vault-tap-link-start {
+  align-self: flex-start;
+  justify-content: flex-start;
+  padding-left: 0;
+}
+/* A collapsible section inside a sheet: set off from the rows above it by a
+   line and some air, in the muted colour, led by a chevron that turns, as
+   every disclosure is. It is a part of the sheet, and must not read as one
+   more link. */
+.vault-detail-section {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--v-line);
+  color: var(--v-muted);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+}
+.vault-chevron {
+  transition: rotate 150ms ease;
+}
+.vault-chevron.open {
+  rotate: 90deg;
+}
+
+/* The scanner: the camera preview with a square guide over it. What lies
+   inside the square is what gets read, so filling it is all there is to aim. */
+.vault-scan {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--v-radius-sm);
+  background: #000;
+  line-height: 0;
+}
+.vault-scan video {
+  width: 100%;
+  display: block;
+  /* In a maximised desktop window the preview grew past the fold and took
+     Cancel and the torch and zoom buttons with it: it keeps room for the
+     title, the hint and its controls (about 380 px, plus the safe areas on
+     an iPhone). Cropped rather than letterboxed: the crop takes the top and
+     bottom, so on a phone, whose guide is measured on the width, the guide
+     still matches the square that is read, and with a landscape camera it
+     falls inside that square. */
+  max-height: max(200px, calc(100dvh - 380px - var(--v-safe-top) - var(--v-safe-bottom)));
+  object-fit: cover;
+}
+/* A column of a readable width in a wide window, centred. */
+/* The scanner without a camera (QrScanner): what happened and what to do,
+   calmly, in place of the preview, with the other ways to fill the field. */
+.vault-scan-off {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 32px 4px 8px;
+  text-align: center;
+}
+.vault-scan-off-icon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--v-surface-2);
+  color: var(--v-text-2);
+}
+.vault-scan-off-title.vault-scan-off-title {
+  margin: 6px 0 6px;
+  font-size: var(--mantine-font-size-lg);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  text-transform: none;
+  color: var(--v-text);
+}
+.vault-scan-body.vault-scan-body {
+  width: 100%;
+  max-width: 640px;
+  margin-inline: auto;
+}
+.vault-scan-guide {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  height: var(--guide);
+  aspect-ratio: 1;
+  border: 2px solid rgba(255, 255, 255, 0.9);
+  border-radius: var(--v-radius-sm);
+  box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
+/* A phone holds the frame upright: the square is measured on its width. */
+.vault-scan-guide.portrait {
+  height: auto;
+  width: var(--guide);
+}
+.vault-scan-status {
+  text-align: center;
+  word-break: break-word;
+  font-variant-numeric: tabular-nums;
+}
+/* The camera's readout (resolution, focus, zoom, readers, pace) is for
+   someone working out why a code will not read: closed by default, under
+   the controls, centred on them like the lines above. */
+.vault-scan-details {
+  align-self: center;
+  margin-top: 0;
+}
+.vault-scan-details summary {
+  margin-inline: auto;
+}
+
+/* A QR code at full size for someone else's camera. White in either theme:
+   the white around the code is the quiet border a scanner needs, so these
+   colours are fixed and not the theme's. */
+.vault-qr-full,
+.vault-qr-full-header {
+  background: #ffffff;
+  color: #15202e;
+}
+.vault-qr-full-header .mantine-Modal-close {
+  color: #15202e;
+}
+/* The view is white in both themes, so its cross stays dark under a mouse too. */
+@media (hover: hover) and (pointer: fine) {
+  .vault-qr-full-header .mantine-Modal-close:hover {
+    color: #15202e;
+  }
+}
+/* The title names the code, so it sits on the code's axis: centred across the
+   whole width, with the close button taken out of the flow and the same room
+   kept free on the left, so the button does not push the title off centre. */
+.vault-qr-full-header {
+  position: relative;
+  justify-content: center;
+}
+.vault-qr-full-header .mantine-Modal-title {
+  flex: 1;
+  text-align: center;
+  padding-inline: 40px;
+}
+/* 4 px above and inside the header's padding, as before, so the button keeps
+   its place against the title below the status bar and clear of the notch. */
+.vault-qr-full-header .mantine-Modal-close {
+  position: absolute;
+  top: calc(max(20px, var(--v-safe-top)) - 4px);
+  right: calc(max(20px, var(--v-safe-right)) - 4px);
+}
+.vault-qr-full-code {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: #ffffff;
+  cursor: pointer;
+  /* As large as fits: the full width, or what the height leaves once the
+     title and the two lines under the code have had theirs. The side
+     padding is given back, so the code runs to the screen's edges. */
+  width: min(100vw, calc(100dvh - 180px));
+  margin: 0 calc(-1 * var(--mantine-spacing-md));
+  max-width: none;
+}
+/* A request's note is one line more under the code. */
+.vault-qr-full-code-noted {
+  width: min(100vw, calc(100dvh - 205px));
+}
+.vault-qr-full-code img {
+  display: block;
+  width: 100%;
+  height: auto;
+  /* Left to the browser's smooth scaling: the image is larger than the
+     screen, and scaling it down by nearest pixel would make the code's
+     squares uneven in width, which is worse for a scanner than soft edges. */
+}
+.vault-qr-full-caption {
+  max-width: 100%;
+  color: #15202e;
+  font-family: var(--mantine-font-family-monospace);
+}
+/* What a request asks for, over the address, in the text face as in the
+   box on Receive. Its note keeps to one line. */
+.vault-qr-full-asks,
+.vault-qr-full-note {
+  display: block;
+  font-family: var(--mantine-font-family);
+}
+.vault-qr-full-asks {
+  font-weight: 600;
+}
+.vault-qr-full-note {
+  color: #5a6a7e;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.vault-qr-full-title,
+.vault-qr-full-subtitle {
+  display: block;
+}
+/* The technical name, under the name people choose by: quieter by colour
+   and weight, not by size, since the person checking it against their own
+   wallet reads it at arm's length. The grey is 5.5:1 on the white. */
+.vault-qr-full-subtitle {
+  margin-top: 2px;
+  color: #5a6a7e;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 400;
+}
+.vault-qr-full-hint {
+  color: #5a6a7e;
+}
+
+
+/* The line under a history row's title: up to two lines, so its state is
+   read whole at any text size. Its last part (who a send went to, or the
+   note) is what an ellipsis takes first. */
+
+/* The header pill: the wallet's name, then its network as a quieter tag. */
+.vault-network-wallet {
+  max-width: 9.5em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  color: var(--v-text);
+}
+.vault-network-net {
+  font-size: var(--v-fs-xs);
+  color: var(--v-muted);
+}
+.vault-network-net::before {
+  content: "\00B7";
+  margin-right: 6px;
+}
+/* A test network's name, wherever it shows, in the caution colour: a test
+   wallet must never pass for a real one. Mainnet is not named at all. */
+.vault-network-net.vault-test-network,
+.vault-test-network {
+  color: var(--v-warn-text);
+  font-weight: 600;
+}
+/* On a narrow phone a test network's name takes room beside the Beta tag:
+   the wallet's name gives way first, so the header stays one row. */
+@media (max-width: 399.98px) {
+  button.vault-network:has(.vault-test-network) .vault-network-wallet {
+    max-width: 5.5em;
+  }
+}
+.vault-tag.vault-test-tag {
+  color: var(--v-warn-text);
+  background: transparent;
+  border: 1px solid var(--v-warn-text);
+}
+/* The header draws the name where there is room for it and the stone alone
+   where there is not. Below 480 px the name, the Beta tag, a long wallet
+   name, a test network and the chevron do not share one row, so the stone
+   stands in, as in the desktop app. The lock screen has no wallet menu, so
+   it keeps the name. */
+.vault-brand-stone {
+  display: none;
+}
+@media (max-width: 479.98px) {
+  .vault-topbar:not(.vault-topbar-locked) .vault-brand-stone {
+    display: block;
+  }
+  .vault-topbar:not(.vault-topbar-locked) .vault-brand-name {
+    display: none;
+  }
+}
+
+/* The lock screen: one card in the middle of the window, not a card pinned
+   to the top with the rest of it empty. The box is the window less what is
+   above it (the header and the page's padding), taken off twice, so its
+   middle is the window's. */
+.vault-lock {
+  min-height: calc(100dvh - 2 * (var(--v-header-h) + var(--mantine-spacing-md) + var(--v-safe-top)));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.vault-lock-card {
+  width: 100%;
+  max-width: 400px;
+}
+/* A line under the field makes the card taller, downwards only: the same
+   height comes off its margin, so its middle, and with it the field under
+   the cursor, stays where it was. */
+.vault-lock-card:has(.mantine-InputWrapper-error) {
+  margin-bottom: -1.375rem;
+}
+.vault-lock-card:has(.vault-caps-on) {
+  margin-bottom: -1.625rem;
+}
+.vault-lock-card:has(.mantine-InputWrapper-error):has(.vault-caps-on) {
+  margin-bottom: -3rem;
+}
+/* A wrong password: the field shakes its head, once. */
+@media (prefers-reduced-motion: no-preference) {
+  .vault-shake {
+    animation: vault-shake 320ms ease-in-out;
+  }
+}
+@keyframes vault-shake {
+  20% {
+    transform: translateX(-6px);
+  }
+  45% {
+    transform: translateX(5px);
+  }
+  70% {
+    transform: translateX(-3px);
+  }
+  90% {
+    transform: translateX(2px);
+  }
+}
+.vault-lock-name {
+  overflow-wrap: anywhere;
+}
+/* A link like every other: the accent, underlined under the pointer. */
+.vault-lock-other {
+  align-self: center;
+  font-size: var(--v-fs-sm);
+  color: var(--v-accent-text);
+  padding: 6px 8px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .vault-lock-other:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+/* Appearance: each theme as a small picture of the app in it, its colours
+   the theme's own whichever is showing. System is half of each. */
+.vault-theme-choice {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 132px));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.vault-theme-choice legend {
+  margin-bottom: 10px;
+  padding: 0;
+}
+.vault-theme-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: var(--v-fs-sm);
+  color: var(--v-text-2);
+  cursor: pointer;
+}
+.vault-theme-tile:has(input:checked) {
+  color: var(--v-text);
+  font-weight: 600;
+}
+.vault-theme-preview {
+  --tile-page: #111923;
+  --tile-card: #1a2433;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  box-sizing: border-box;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  padding: 8px;
+  border: 2px solid var(--v-line);
+  border-radius: var(--v-radius-sm);
+  background: var(--tile-page);
+}
+.vault-theme-preview[data-preview='light'] {
+  --tile-page: #edf1f6;
+  --tile-card: #fff;
+}
+.vault-theme-preview[data-preview='auto'] {
+  background: linear-gradient(90deg, #111923 50%, #edf1f6 50%);
+}
+.vault-theme-preview i {
+  height: 12%;
+  border-radius: 4px;
+  background: var(--tile-card);
+}
+.vault-theme-preview i:first-child {
+  height: 34%;
+}
+.vault-theme-preview[data-preview='auto'] i {
+  background: linear-gradient(90deg, #1a2433 50%, #fff 50%);
+}
+.vault-theme-tile:has(input:checked) .vault-theme-preview {
+  border-color: var(--v-accent);
+}
+.vault-theme-tile:has(input:focus-visible) .vault-theme-preview {
+  outline: 2px solid var(--v-accent);
+  outline-offset: 2px;
+}
+/* Large text: the three names no longer fit side by side. */
+@media (max-width: 19em) {
+  .vault-theme-choice {
+    grid-template-columns: 1fr;
+  }
+  .vault-theme-tile {
+    flex-direction: row;
+    gap: 12px;
+  }
+  .vault-theme-preview {
+    flex: 0 0 72px;
+  }
+}
+/* About's head: the app's face, then what it is. */
+.vault-about-face {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding-block: 4px;
+  text-align: center;
+}
+.vault-about-face svg {
+  margin-bottom: 8px;
+}
+/* A setting tucked under a choice most people make without it: named for
+   what it holds, in the muted colour, not a link. Its own chevron instead of
+   the browser's marker, so the contents can be indented to line up with its
+   words: 14 px of icon and 6 px of gap. More room above than between the
+   buttons, since it is not one of them. */
+.vault-setting {
+  margin-top: 8px;
+}
+.vault-setting summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  /* A taller target than its line, with the room taken back outside. */
+  padding-block: 10px;
+  margin-block: -10px;
+  cursor: pointer;
+  list-style: none;
+  font-size: var(--v-fs-sm);
+  font-weight: 600;
+  color: var(--v-muted);
+}
+.vault-setting summary::-webkit-details-marker {
+  display: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .vault-setting summary:hover {
+    color: var(--v-text);
+  }
+}
+.vault-setting-chevron {
+  flex: none;
+  transition: rotate 150ms ease;
+}
+.vault-setting[open] .vault-setting-chevron {
+  rotate: 90deg;
+}
+.vault-setting-body {
+  margin-top: 8px;
+  padding-left: 20px;
+}
+
+/* Room at the foot for the tab bar, on a phone: the bar is 62 px at the
+   default text size plus the home indicator's inset (34 px on an iPhone),
+   which a fixed 84 px did not leave room for. 1em more keeps a gap, and
+   grows with a larger text setting, as the bar's label does. */
+.vault-shell.has-tabs {
+  padding-bottom: calc(var(--v-tabbar-h) + var(--v-safe-bottom) + 1em);
+}
+/* Without the tab bar (setup, the lock screen) the page's foot still keeps
+   clear of the home indicator and Android's navigation bar. */
+.vault-shell:not(.has-tabs) {
+  padding-bottom: var(--v-safe-bottom);
+}
+/* While a field takes typing on a touch screen, the bar steps aside. On
+   Android an installed app's page shrinks to the space above the keyboard,
+   and a bar fixed to the foot rode up with it and covered Review while an
+   amount was typed. This is chosen over the viewport's interactive-widget
+   setting, which only Chromium reads and which changes how every screen
+   meets the keyboard; here Safari and Firefox behave the same, and without
+   :has() the bar simply stays. Checkboxes, radios and read-only fields (a
+   Select) bring up no keyboard, so they leave it. A phone on its side has
+   the rail at the side instead, beside the fields, and it stays. */
+@media (pointer: coarse) and (max-width: 559.98px), (pointer: coarse) and (max-width: 899.98px) and (min-height: 500.02px), (pointer: coarse) and (max-width: 899.98px) and (max-aspect-ratio: 1599/1000) {
+  body:has(:is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='button'], [type='submit'], [readonly]), textarea:not([readonly])):focus) .vault-tabbar {
+    display: none;
+  }
+}
+/* The balance card: the figures, then the actions under them, as far below
+   as a card's rows are apart plus the space above a button row. */
+.vault-balance-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+/* Send and Receive: equal halves, and a row each when the text is too
+   large for halves, as Receive's Copy and Share. */
+.vault-balance-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: var(--mantine-spacing-md);
+}
+.vault-balance-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+/* The balance card stands apart from the cards under it. */
+.vault-balance-card.vault-balance-card {
+  --v-muted: var(--v-hero-muted);
+  --mantine-color-dimmed: var(--v-hero-muted);
+  --v-accent: var(--v-hero-link);
+  --v-accent-text: var(--v-hero-link);
+  background: var(--v-hero);
+  box-shadow: var(--v-hero-shadow);
+}
+/* On a phone a sheet rises from the bottom (Sheet.tsx): the screen's
+   width, rounded on top, at most the screen's height less a strip, with a
+   handle in its header that a swipe down from closes it. */
+.vault-sheet-inner.vault-sheet-inner {
+  align-items: flex-end;
+  padding: 0;
+}
+.vault-sheet.vault-sheet {
+  flex: 0 0 100%;
+  max-width: 100%;
+  max-height: calc(100dvh - 24px - var(--v-safe-top));
+  border-radius: var(--v-radius-lg) var(--v-radius-lg) 0 0;
+  /* Important to win over the dialogs' padding: 0 !important: the sheet's
+     foot keeps clear of the home indicator and Android's navigation bar. */
+  padding-bottom: var(--v-safe-bottom) !important;
+}
+.vault-sheet-header.vault-sheet-header {
+  padding-top: 24px;
+  touch-action: none;
+}
+.vault-sheet-header::before {
+  content: '';
+  position: absolute;
+  top: 9px;
+  left: 50%;
+  width: 40px;
+  height: 5px;
+  margin-left: -20px;
+  border-radius: 3px;
+  background: var(--v-field-border);
+}
+/* A sheet that is a step of a task (Sheet's `back`): the way back is a link
+   at the header's start where the cross was, drawn as a page's way back is
+   (14 px regular, the chevron 4 px from its words), and the title is
+   centred. */
+.vault-sheet-backed .mantine-Modal-header {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+}
+.vault-sheet-backed .mantine-Modal-title {
+  grid-area: 1 / 2;
+  text-align: center;
+}
+.vault-sheet-backed .mantine-Modal-close.vault-sheet-back {
+  grid-area: 1 / 1;
+  justify-self: start;
+  gap: 4px;
+  width: auto;
+  height: auto;
+  min-width: 40px;
+  min-height: 40px;
+  margin: -10px 0 -10px -6px;
+  border-radius: var(--v-radius-xs);
+  padding: 0 4px 0 2px;
+  background: none;
+  color: var(--v-accent-text);
+  font-size: var(--v-fs-sm);
+  font-weight: 400;
+}
+@media (hover: hover) and (pointer: fine) {
+  .vault-sheet-backed .mantine-Modal-close.vault-sheet-back:hover {
+    background: none;
+    color: var(--v-accent-text);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+.vault-sheet-back > svg {
+  width: 16px;
+  height: 16px;
+}
+@media (pointer: coarse) {
+  .vault-sheet-backed .mantine-Modal-close.vault-sheet-back {
+    min-height: 44px;
+    margin-block: -12px;
+  }
+}
+/* An on/off setting (Settings): its name as a setting's name is written,
+   with the switch at the end of that line, and what it does across the row
+   under both. */
+.vault-switch-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 16px;
+}
+.vault-switch-text {
+  display: contents;
+}
+.vault-switch-row .mantine-Switch-label {
+  grid-area: 1 / 1;
+  padding: 0;
+  font-size: var(--v-fs-sm);
+  font-weight: 600;
+}
+.vault-switch-row .mantine-Switch-track {
+  grid-area: 1 / 2;
+}
+.vault-switch-row .mantine-Switch-description {
+  grid-area: 2 / 1 / auto / -1;
+  margin: 0;
+  padding: 0;
+}
+/* A Copy button that has just copied: green, with a tick, for a moment
+   (util/clipboard.ts). The green carries white text at 5.4:1. */
+.mantine-Button-root.vault-copied,
+.mantine-Button-root.vault-copied:hover {
+  background: #1f7a34;
+  color: #fff;
+}
+.mantine-ActionIcon-root.vault-copied-icon {
+  color: var(--v-ok-text);
+}
+/* Send and Receive as pills. */
+.vault-balance-actions .vault-pill {
+  border-radius: 999px;
+}
+/* The card's two actions: one solid, one an outline that fills a little
+   under a mouse and while pressed, as a light button does. */
+.vault-balance-actions {
+  --v-accent-soft: transparent;
+  --v-row-press: color-mix(in srgb, var(--v-hero-link) 14%, transparent);
+  --v-light-button-ring: inset 0 0 0 1px color-mix(in srgb, var(--v-hero-link) 40%, transparent);
+}
+.vault-balance-actions .vault-pill:not([data-variant='light']) {
+  background: var(--v-hero-send);
+  color: var(--v-hero-send-text);
+}
+@media (hover: hover) and (pointer: fine) {
+  .vault-balance-actions .vault-pill:not([data-variant='light']):hover {
+    background: var(--v-hero-send-hover);
+  }
+}
+/* History's title with its tools at its end, search and the menu: their
+   targets reach into the space around the line, so the title keeps it. */
+.vault-history-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: var(--v-tap);
+  margin-block: -10px;
+}
+.vault-history-tools {
+  margin-right: -8px;
+}
+/* The list's tools stay quiet until they are wanted: its rows come first. */
+.vault-history-tools .mantine-ActionIcon-root {
+  color: var(--v-muted);
+}
+.vault-history-tools .mantine-ActionIcon-root[aria-expanded='true'] {
+  color: var(--v-text);
+}
+@media (hover: hover) and (pointer: fine) {
+  .vault-history-tools .mantine-ActionIcon-root:hover {
+    color: var(--v-text);
+  }
+}
+/* History's quick filters: drawn small, each a full target. */
+.vault-filter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+.vault-filter-chip {
+  position: relative;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: var(--v-fs-sm);
+  line-height: 20px;
+  color: var(--v-text-2);
+  background: color-mix(in srgb, var(--v-text) 8%, transparent);
+}
+.vault-filter-chip::after {
+  content: '';
+  position: absolute;
+  inset: calc((28px - var(--v-tap)) / 2) -4px;
+}
+.vault-filter-chip[aria-pressed='true'],
+.vault-filter-chip[data-on] {
+  background: var(--v-accent-soft);
+  color: var(--v-accent-text);
+  font-weight: 600;
+}
+.vault-filter-chip:focus-visible {
+  outline: 2px solid var(--v-accent);
+  outline-offset: 2px;
+}
+/* History narrowed to one address: the chip names it, cut short if the
+   name is long, and its cross takes the narrowing away. */
+.vault-filter-chip-clear {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+}
+.vault-filter-chip-clear > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vault-filter-chip-clear > svg {
+  flex: none;
+}
+/* The chip that opens the list of months and years: its text is what is
+   chosen, and it is lit while History is narrowed to one. */
+.vault-filter-chip-menu {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding-right: 8px;
+}
+.vault-filter-chip-menu > svg {
+  flex: none;
+}
+/* The list scrolls once it is taller than it may be (PERIOD_MENU_MAX in Home.tsx). */
+.vault-period-menu {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.vault-menu-count {
+  font-size: var(--v-fs-xs);
+  color: var(--v-muted);
+}
+/* An empty History as a wallet starts: a drawing in the accent, what
+   happens next, and the way to begin. */
+.vault-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0 8px;
+  text-align: center;
+}
+.vault-empty-art {
+  width: 128px;
+  height: 96px;
+  color: var(--v-accent);
+}
+
+
+/* A wide window is not a big phone: from 900 px the tabs become a rail on
+   the left, the header spans the window, and every screen shares one
+   centred width, with Home's balance as a band over the history. A phone
+   on its side (a screen at most 500 px high and at least 16:10) takes the
+   same layout: along its foot the tab bar and the header took a third of
+   the height. */
+@media (min-width: 900px), (max-height: 500px) and (min-width: 560px) and (min-aspect-ratio: 16/10) {
+  /* The rail is --v-rail-w plus, on an iPhone in landscape, the notch's
+     inset: its tabs keep their width clear of the notch, and the content
+     column keeps clear of an inset on the right. */
+  .vault-shell.has-tabs {
+    padding-bottom: 0;
+    padding-left: calc(var(--v-rail-w) + var(--v-safe-left));
+    padding-right: var(--v-safe-right);
+  }
+  .vault-shell.has-tabs .vault-topbar {
+    margin-left: calc(-1 * var(--v-rail-w) - var(--v-safe-left));
+    margin-right: calc(-1 * var(--v-safe-right));
+  }
+  /* The 26 px mark centred over the rail's icons. */
+  .vault-topbar-inner.vault-topbar-inner {
+    max-width: none;
+    padding-left: calc((var(--v-rail-w) - 26px) / 2);
+    padding-right: 24px;
+  }
+  .vault-tabbar {
+    top: 0;
+    right: auto;
+    width: calc(var(--v-rail-w) + var(--v-safe-left));
+    z-index: 30;
+    padding: calc(var(--v-header-h) + var(--mantine-spacing-md) + var(--v-safe-top)) 0 0 var(--v-safe-left);
+    border-top: 0;
+    border-right: 1px solid var(--v-line);
+    /* The page's gradient runs on behind the rail: a flat fill showed as a
+       strip of another shade. */
+    background: transparent;
+  }
+  .vault-tabbar-inner.vault-tabbar-inner {
+    max-width: none;
+  }
+  .vault-tabs.vault-tabs {
+    flex-direction: column;
+    gap: 4px;
+  }
+  .vault-tab {
+    flex: none;
+    width: 100%;
+    padding: 12px 4px;
+    color: var(--v-muted-on-glow);
+  }
+  /* In the rail the current tab sits on a tile of the cards' own surface,
+     icon and label together, not a line: a line on the rail's outer edge
+     sat against the window's frame and was hard to see. */
+  .vault-tab {
+    isolation: isolate;
+  }
+  .vault-tab::before {
+    z-index: -1;
+    inset: 2px 10px;
+    width: auto;
+    height: auto;
+    border-radius: var(--v-radius-sm);
+    transition:
+      background-color 160ms ease,
+      opacity 160ms ease;
+  }
+  .vault-tab.active::before {
+    background: var(--v-rail-tile);
+    box-shadow: var(--v-rail-tile-shadow);
+  }
+  /* A tile quiet enough to sit behind text stands well short of 3:1 off
+     the page, and the label's blue differs from the others' grey by hue
+     alone, so the current tab's label is bold: a cue that is not colour. */
+  .vault-tab.active {
+    font-weight: 600;
+  }
+  /* Under the pointer, a fainter tile says where a click would go. */
+  @media (hover: hover) and (pointer: fine) {
+    .vault-tab:not(.active):hover::before {
+      background: var(--v-rail-tile);
+      opacity: 0.5;
+    }
+  }
+  /* A dialog in the middle of what it belongs to, the content beside the
+     rail; one that fills the window has no middle to find. */
+  body:has(.vault-shell.has-tabs) .mantine-Modal-inner:not(:has([data-full-screen])) {
+    padding-inline-start: calc(var(--v-rail-w) + var(--v-safe-left) + var(--modal-inner-x-offset, var(--modal-x-offset)));
+  }
+  /* One width for every screen: room for the history table and a form that
+     breathes, and not so wide that an amount drifts from what it is for. */
+  .vault-main.vault-main {
+    max-width: var(--v-content-width);
+  }
+  /* Receive's code at a size to scan from a monitor, centred like a
+     picture; everything else on the card spans its width, as on Send. */
+  .vault-qr-code.vault-qr-code {
+    max-width: 420px;
+    margin-inline: auto;
+  }
+}
+/* The balance as a band: the figures on the left, the actions on the
+   right, where the column holds both (on a phone on its side, from 700 px;
+   below that the figures were squeezed to a few words a line). */
+@media (min-width: 900px), (max-height: 500px) and (min-width: 700px) and (min-aspect-ratio: 16/10) {
+  .vault-main-home .vault-balance-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 280px;
+    align-items: end;
+    gap: 24px;
+  }
+  .vault-main-home .vault-balance-head {
+    justify-content: flex-start;
+  }
+}
+/* On a phone on its side the header and the rail's tabs are compact, and
+   the rail scrolls should its tabs not fit, as with the keyboard open. */
+@media (max-height: 500px) and (min-width: 560px) and (min-aspect-ratio: 16/10) {
+  .vault-topbar-inner.vault-topbar-inner {
+    padding-block: 4px;
+  }
+  .vault-tabbar {
+    overflow-y: auto;
+  }
+  .vault-tabs.vault-tabs {
+    gap: 2px;
+  }
+  .vault-tab {
+    padding-block: 6px;
+  }
+}
+/* Every tab shares one column, so the content does not jump between them.
+   From 1100 px it is wide enough for Settings' list beside its open page; a
+   send's amount stays close to what it is for, in a narrower column inside
+   its card. The strips under the header keep to the same column; setup and
+   the lock screen, without tabs, keep their own. */
+@media (min-width: 1100px) {
+  .vault-shell.has-tabs {
+    --v-content-width: 960px;
+  }
+  .vault-send-head,
+  .vault-send-form,
+  .vault-send-result {
+    width: 100%;
+    max-width: 640px;
+    margin-inline: auto;
+  }
+}
+
+/* Settings as a short list (Settings.tsx): a row per page, its current
+   state under its name, in groups by how often they are used. A row is the
+   whole width to tap, and says where it leads with a chevron. */
+.vault-settings-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.vault-settings-list .mantine-Paper-root {
+  overflow: hidden;
+}
+.vault-settings-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px 20px;
+  color: var(--v-text);
+  text-decoration: none;
+}
+.vault-settings-row + .vault-settings-row {
+  border-top: 1px solid var(--v-line);
+}
+.vault-settings-row:focus-visible {
+  outline: 2px solid var(--v-accent);
+  outline-offset: -2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .vault-settings-row:hover {
+    background: var(--v-accent-soft);
+  }
+  .vault-settings-row.danger:hover {
+    background: var(--v-danger-hover);
+  }
+}
+.vault-settings-row-label {
+  flex: none;
+  font-weight: 600;
+}
+.vault-settings-row.danger .vault-settings-row-label {
+  color: var(--v-danger-text);
+}
+/* Each row's icon on a tile of its own colour, white on top, as phone
+   settings draw them, so a row is found by its colour before it is read.
+   The same colours in both themes. */
+.vault-settings-row-icon {
+  flex: none;
+  box-sizing: content-box;
+  padding: 7px;
+  border-radius: 9px;
+  color: #fff;
+  background: #5c6b7f;
+}
+.vault-settings-row-icon[data-tile='backup'] {
+  background: #c77d12;
+}
+.vault-settings-row-icon[data-tile='security'] {
+  background: #2b8a3e;
+}
+.vault-settings-row-icon[data-tile='contacts'] {
+  background: #1c7ed6;
+}
+.vault-settings-row-icon[data-tile='name'] {
+  background: #7c8796;
+}
+.vault-settings-row-icon[data-tile='autolock'] {
+  background: #5f3dc4;
+}
+.vault-settings-row-icon[data-tile='appearance'] {
+  background: #7048e8;
+}
+.vault-settings-row-icon[data-tile='currency'] {
+  background: #0c8599;
+}
+.vault-settings-row-icon[data-tile='about'] {
+  background: #1971c2;
+}
+.vault-settings-row-icon[data-tile='remove'] {
+  background: #d6336c;
+}
+.vault-settings-row-value {
+  min-width: 0;
+  margin-left: auto;
+  /* With the row's gap, at least 20 px between a name and its value. */
+  padding-left: 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--v-fs-sm);
+  color: var(--v-muted);
+}
+.vault-settings-row-value.warn {
+  color: var(--v-warn-text);
+}
+.vault-settings-row-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.vault-settings-row-text .vault-settings-row-value {
+  margin-left: 0;
+  padding-left: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.vault-settings-row-chevron {
+  flex-shrink: 0;
+  color: var(--v-muted);
+}
+/* About's links (Settings.tsx, LinkRow): a website's address goes under its
+   name, as a value does in the Settings list; a page's chevron goes to the
+   end, having no value before it. */
+.vault-link-rows {
+  overflow: hidden;
+}
+.vault-link-rows .vault-settings-row-label + .vault-settings-row-chevron {
+  margin-left: auto;
+}
+/* The page open beside the list: its row is marked by a bar as well as a
+   fill, so it does not rest on colour alone. */
+.vault-settings-row.current {
+  background: var(--v-accent-soft);
+  box-shadow: inset 3px 0 0 var(--v-accent);
+}
+.vault-settings-row:active {
+  background: var(--v-row-press);
+}
+.vault-settings-row.danger:active {
+  background: var(--v-danger-hover-strong);
+}
+/* Wide windows: the list and the open page side by side. The list stays
+   in view while a long page scrolls, below the sticky header. */
+.vault-settings-split {
+  display: grid;
+  grid-template-columns: 360px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+.vault-settings-split .vault-settings-list {
+  position: sticky;
+  top: calc(var(--v-header-h) + var(--mantine-spacing-md) + var(--v-safe-top));
+}
+/* A group of rows under a small label, in line with the rows' text. */
+.vault-settings-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.vault-settings-group-label {
+  color: var(--v-muted-on-glow);
+  padding-inline: 20px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* The items of a Settings page (Backup, Security, Advanced): each a name,
+   then its sentence and its own button 6 px apart, so every button is
+   plainly the one its sentence explains; items are set apart by the list's
+   hairline. */
+.vault-setting-items {
+  display: flex;
+  flex-direction: column;
+}
+.vault-setting-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+.vault-setting-item + .vault-setting-item {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--v-line);
+}
+/* The way back from a page to the list, on a phone: above the title. */
+.vault-back-link {
+  gap: 4px;
+  margin-bottom: -8px;
+}
+
+
+/* Notices, see components/Notice.tsx. A caution is a strip down the left
+   edge and an icon, no fill; information is the page's own text with an
+   icon. What went wrong is an error line. */
+.vault-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: var(--v-fs-sm);
+  line-height: 1.5;
+  color: var(--v-text-2);
+}
+.vault-caution {
+  border-left: 3px solid var(--v-warn-text);
+  padding: 2px 0 2px 12px;
+}
+.vault-info {
+  color: var(--v-muted);
+}
+.vault-done {
+  color: var(--v-text-2);
+}
+.vault-notice-icon {
+  flex: none;
+  display: flex;
+  margin-top: 1px;
+}
+.vault-caution .vault-notice-icon {
+  color: var(--v-warn-text);
+}
+.vault-info .vault-notice-icon {
+  color: var(--v-muted);
+}
+.vault-done .vault-notice-icon {
+  color: var(--v-ok-text);
+}
+.vault-notice-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+/* A list inside a notice: the Remove page's pending sends. */
+.vault-notice-list {
+  margin: 2px 0 6px;
+  padding-left: 20px;
+}
+.vault-notice-title {
+  font-weight: 600;
+  color: var(--v-text);
+}
+.vault-notice-text {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+/* A notice's close: the small, quiet cross of a sheet's or a toast's, in
+   a target a finger finds. */
+.vault-notice-close.vault-notice-close {
+  flex: none;
+  min-width: 40px;
+  min-height: 40px;
+  margin: -12px -12px -12px 0;
+  color: var(--v-text-2);
+}
+.vault-notice-close > svg {
+  width: 16px;
+  height: 16px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .vault-notice-close:hover {
+    color: var(--v-text);
+  }
+}
+/* A notice that stands on the page between cards, as Home's do, is a card
+   of its own: the cards' surface, and an edge in its colour where it has
+   one (a caution, an error, a result). One inside a card, a sheet or
+   another notice keeps its strip or its plain form: a card in a card would
+   weigh more than what it is about. */
+main :is(.vault-notice, .vault-error-line):not(.mantine-Paper-root *, .mantine-Modal-content *, .vault-notice *) {
+  position: relative;
+  padding: 16px;
+  border: 1px solid transparent;
+  border-radius: var(--mantine-radius-md);
+  background: var(--v-surface);
+  box-shadow: var(--v-card-shadow);
+}
+main .vault-caution:not(.mantine-Paper-root *, .mantine-Modal-content *, .vault-notice *) {
+  border-color: color-mix(in srgb, var(--v-warn-text) 35%, var(--v-surface));
+}
+main .vault-done:not(.mantine-Paper-root *, .mantine-Modal-content *, .vault-notice *) {
+  border-color: color-mix(in srgb, var(--v-ok-text) 35%, var(--v-surface));
+}
+main .vault-error-line:not(.mantine-Paper-root *, .mantine-Modal-content *, .vault-notice *) {
+  border-color: color-mix(in srgb, var(--v-danger-text) 35%, var(--v-surface));
+}
+/* Its close sits in the card's corner, so the text and actions keep the
+   card's whole width; the title alone keeps clear of it. */
+main :is(.vault-notice, .vault-error-line):not(.mantine-Paper-root *, .mantine-Modal-content *, .vault-notice *) > .vault-notice-close.vault-notice-close {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  margin: 0;
+}
+main :is(.vault-notice, .vault-error-line):not(.mantine-Paper-root *, .mantine-Modal-content *, .vault-notice *):has(> .vault-notice-close) :is(.vault-notice-title, .vault-error-title) {
+  padding-right: calc(4px + var(--v-tap) - 16px);
+}
+
+/* A code on the Receive card, like a printed one: the code is the control
+   (full screen), and its white runs on into a slim footer with the hint,
+   below the modules and never over them, since covering part of a dense
+   code can stop it scanning. The footer's grey is 5.5:1 on the white. */
+.vault-qr-code {
+  display: block;
+  width: 100%;
+  background: #fff;
+  cursor: zoom-in;
+}
+.vault-qr-code img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+/* Receive on a wide screen or a phone on its side, on either tab: the
+   switch heading the left column, as wide as it, then what sets the code,
+   with which address it is under it; the code, the address it carries and
+   Copy and Share on the right, level with the switch and in the same place
+   on both tabs. On a phone on its side the code is smaller, so Copy stays
+   on the screen. */
+.vault-receive-wide {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: var(--mantine-spacing-md) 32px;
+  align-items: start;
+}
+/* A request's name and note: one under the other, and side by side once
+   the column has room for two fields, with their inputs on one line
+   however their descriptions wrap. */
+.vault-receive-main {
+  container-type: inline-size;
+}
+.vault-request-pair {
+  display: grid;
+  gap: var(--mantine-spacing-md);
+}
+@container (min-width: 30rem) {
+  .vault-request-pair {
+    grid-template-columns: 1fr 1fr;
+    row-gap: 0;
+  }
+  .vault-request-pair > * {
+    display: grid;
+    grid-row: span 4;
+    grid-template-rows: subgrid;
+    align-content: start;
+  }
+}
+.vault-receive-wide .vault-qr-code.vault-qr-code {
+  max-width: none;
+  margin-inline: 0;
+}
+@media (max-height: 500px) and (min-width: 560px) and (min-aspect-ratio: 16/10) {
+  .vault-receive-wide {
+    grid-template-columns: minmax(0, 1fr) min(240px, 40%);
+    gap: var(--mantine-spacing-md) 24px;
+  }
+}
+.vault-qr-code:focus-visible {
+  outline: 2px solid var(--v-accent);
+  outline-offset: 3px;
+}
+.vault-qr-foot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 2px 0 10px;
+  font-size: var(--v-fs-sm);
+  color: #5a6a7e;
+}
+@media (hover: hover) and (pointer: fine) {
+  .vault-qr-code:hover .vault-qr-foot {
+    color: #15202e;
+  }
+}
+.vault-qr-foot-mouse {
+  display: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .vault-qr-foot-touch {
+    display: none;
+  }
+  .vault-qr-foot-mouse {
+    display: inline;
+  }
+}
+/* The address, shortened, in a quiet box of its own: read and selectable,
+   not a control. */
+.vault-address-box {
+  padding: 10px 12px;
+  background: var(--v-well);
+  border-radius: var(--v-radius-xs);
+  text-align: center;
+}
+.vault-address-asks {
+  display: block;
+  font-size: var(--v-fs-sm);
+  font-weight: 600;
+  color: var(--v-text);
+  overflow-wrap: anywhere;
+}
+/* A request's note, under what it asks for: one line, cut where the box ends. */
+.vault-address-note {
+  display: block;
+  font-size: var(--v-fs-sm);
+  color: var(--v-text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.vault-address-text {
+  font-family: var(--mantine-font-family-monospace);
+  font-size: var(--v-fs-mono);
+  line-height: 1.5;
+  word-break: break-all;
+  text-wrap: wrap;
+}
+
+/* A viewing key or a preimage in full, to be read as text: from the left. */
+.vault-key-box {
+  text-align: start;
+}
+
+/* An address being typed or pasted, in the face every address is shown in.
+   At the field's 16 px: below that, an iPhone zooms in on a field it
+   focuses. The prompt in an empty field stays in the text face. */
+.vault-address-input {
+  font-family: var(--mantine-font-family-monospace);
+}
+.vault-address-input::placeholder {
+  font-family: var(--mantine-font-family);
+}
+
+/* History by day: a heading says the day once, the rows under it keep only
+   their time. Sentence case and muted, as the group labels, so it reads as
+   a day and not as another card title. */
+.vault-history-day + .vault-history-day {
+  margin-top: 16px;
+}
+/* The first row is pulled up 12 px for its hover fill (.vault-row-button:first-child);
+   6 px more keep that fill clear of the label. */
+.vault-history-day-label {
+  margin: 0 0 calc(12px + 6px);
+  font-size: var(--v-fs-sm);
+  font-weight: 600;
+  color: var(--v-muted);
+}
+
+/* The library's toasts and keys in the app's text colours and weights. */
+.mantine-Notification-title {
+  color: var(--v-text);
+}
+.mantine-Notification-description {
+  color: var(--v-text-2);
+}
+.mantine-Kbd-root {
+  font-weight: 600;
+}
+/* An input's description is a sentence, so it keeps the 14 px floor; the
+   library draws it at 13. It stays quieter than the label by colour and
+   weight, and its lines are spaced as every other sentence's (the library
+   packs them at 1.2), a checkbox's too. */
+.mantine-InputWrapper-description.mantine-InputWrapper-description {
+  font-size: var(--v-fs-sm);
+  line-height: var(--mantine-line-height-sm);
+}
+.mantine-Checkbox-description {
+  line-height: var(--mantine-line-height-sm);
+}
+
+/* A short tag naming a network: sentence case at the 12 px label size, not
+   the badge's 10 px capitals. */
+.vault-tag.vault-tag {
+  font-size: var(--v-fs-xs);
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+  /* As tall as the address-kind tag and the Beta tag (22 px), and grows
+     with the text size rather than clip its word. */
+  min-height: 22px;
+  height: auto;
+  padding: 2px 8px;
+}
+
+/* On a wide screen a sentence stops at a readable length (about 70
+   characters) instead of running the full width of the card. */
+@media (min-width: 900px), (max-height: 500px) and (min-width: 560px) and (min-aspect-ratio: 16/10) {
+  main p.mantine-Text-root,
+  main .vault-notice-text {
+    max-width: 68ch;
+  }
+}
+
+/* On the narrowest phones (320 px) four choices in a row leave each about
+   60 px: less padding inside each, so a label like Custom still fits. */
+@media (max-width: 360px) {
+  .mantine-SegmentedControl-label.mantine-SegmentedControl-label {
+    padding-inline: 4px;
+  }
+}
+
+/* The desktop app: its chrome is an app's, not a page's. Labels, buttons
+   and the bars are not selectable text; amounts, addresses and anything
+   else worth copying still are. */
+.vault-native .vault-topbar,
+.vault-native .vault-tabbar,
+.vault-native .vault-eyebrow,
+.vault-native .mantine-Button-root,
+.vault-native .mantine-SegmentedControl-root,
+.vault-native .mantine-InputWrapper-label,
+.vault-native .mantine-Menu-item,
+.vault-native .mantine-Tabs-tab {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* The restore step while a file is dragged over it. */
+.vault-dropping {
+  outline: 2px dashed var(--mantine-primary-color-filled);
+  outline-offset: -6px;
+}
+/* In a sheet the line goes round the step, in the sheet's own padding. */
+.vault-drop-zone.vault-dropping {
+  outline-offset: 8px;
+  border-radius: 4px;
+}
+/* "Or drop it here" where a mouse can drag a file; "No file chosen" elsewhere. */
+.vault-drop-hint {
+  display: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .vault-drop-hint {
+    display: inline;
+  }
+  .vault-drop-none {
+    display: none;
+  }
+}
+
+/* A send to several: one recipient open at a time, laid out as a send to one
+   is, under a heading with the way to take it out; the others fold into
+   rows of who and how much, and a press opens them. The review lists them
+   with what each gets. */
+.vault-payees {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.vault-payee {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 6px 14px;
+  border: 1px solid var(--v-field-border);
+  border-radius: var(--mantine-radius-sm);
+  background: var(--v-field);
+}
+.vault-send-bare .vault-payee {
+  border-color: transparent;
+  background: var(--v-surface);
+  box-shadow: var(--v-card-shadow);
+}
+/* A name and a long amount that do not fit side by side take a line each. */
+.vault-payee-who {
+  display: flex;
+  flex: 1 1 5em;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 6px;
+  min-width: 0;
+  font-weight: 600;
+}
+.vault-payee-name {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vault-payee-address {
+  font-family: var(--mantine-font-family-monospace);
+  font-size: var(--v-fs-sm);
+  font-weight: 400;
+  color: var(--v-muted);
+}
+.vault-payee-quiet {
+  flex: none;
+  font-size: var(--v-fs-sm);
+  font-weight: 400;
+  color: var(--v-muted);
+}
+.vault-payee-figure {
+  min-width: 0;
+  margin-inline-start: auto;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.vault-payee-open {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 8px;
+}
+.vault-payee-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 1.5rem;
+}
+.vault-payee-head .vault-tap {
+  margin-block: -10px;
+  margin-right: -8px;
+}
+/* What the send comes to, and what there is to spend beside it. */
+.vault-send-total {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-inline: 2px;
+}
+.vault-send-total > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  column-gap: 16px;
+}
+/* A tap-link led by its 16 px icon. */
+.vault-link-icon {
+  gap: 6px;
+}
+/* Send's two extras on one line, another recipient at the start and a note
+   at the end. Where both do not fit, the note takes the next line, far
+   enough below that the two 44 px touch targets do not overlap. */
+.vault-send-extras {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  column-gap: 16px;
+  row-gap: 24px;
+  /* 4 px over the form's gap: their 44 px targets reach 12 px past the
+     text, and stay 8 px clear of a field above. */
+  margin-top: 4px;
+}
+.vault-review-payee {
+  align-items: center;
+}
+.vault-review-payee b {
+  flex-shrink: 0;
+}
+
+/* A recipient shown as a card once its field holds a whole address: the
+   field's own edge and ground, who it is, and Change at the end. */
+.vault-recipient {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 6px 8px 6px calc(42px / 3);
+  border: 1px solid var(--v-field-border);
+  border-radius: var(--mantine-radius-sm);
+  background: var(--v-field);
+}
+.vault-recipient-text {
+  flex: 1;
+  min-width: 0;
+}
+/* Who it is, and Change at the end: the address under them has the card's width. */
+.vault-recipient-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+.vault-recipient-name {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* Send's first line: the card's label, and Clear at its end. */
+.vault-send-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* On a phone Receive and History are the page itself rather than a card:
+   the width goes to the code and to names. A row's fill runs to the screen's
+   edges, and the quiet colours and the states take the page's, which in the
+   light palette is a shade darker than a card. */
+.mantine-Paper-root.vault-bare {
+  --v-card-inset: var(--mantine-spacing-md);
+  --v-muted: var(--v-muted-on-glow);
+  --mantine-color-dimmed: var(--v-muted-on-glow);
+  --v-segment-track: var(--v-segment-track-on-page);
+  --v-ok-text: var(--v-ok-on-page);
+  --v-warn-text: var(--v-warn-on-page);
+  --v-danger-text: var(--v-danger-on-page);
+  background: none;
+  box-shadow: none;
+}
+/* The address stands on the page as a card, as a recipient does on Send. */
+.vault-bare .vault-address-box {
+  background: var(--v-surface);
+  box-shadow: var(--v-card-shadow);
+}
+
+/* On a phone (Send.tsx) Send is the page itself rather than a card, and the
+   amount of a send to one recipient takes its middle: large and centred, the
+   field as wide as the figure (a hidden copy of the figure under it sets the
+   width), smaller as the figure grows so that it fits the width, with an
+   accent line under it while it is typed in. The recipients and the fee
+   stand on the page as cards. */
+.mantine-Paper-root.vault-send-bare {
+  display: flex;
+  flex-direction: column;
+  background: none;
+  box-shadow: none;
+}
+/* The page reaches the tab bar, so the amount sits in the space between
+   the recipient and the fee, and Review at the foot, where the thumb is:
+   the window less the header (taller on a touch screen), the page's
+   padding and the tab bar's room. */
+.mantine-Paper-root.vault-send-bare {
+  min-height: calc(100dvh - var(--v-header-h) - 2 * var(--mantine-spacing-md) - var(--v-tabbar-h) - 1em - var(--v-safe-top) - var(--v-safe-bottom));
+}
+.vault-send-bare > .mantine-Stack-root,
+.vault-send-bare .vault-send-form > .mantine-Stack-root,
+.vault-send-bare .vault-send-first,
+.vault-send-bare .vault-amount-hero {
+  flex: 1 0 auto;
+}
+.vault-send-bare .vault-send-form:not([hidden]) {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+}
+/* Several recipients leave no amount to fill the space: Review stays at the foot. */
+.vault-send-bare .vault-send-form > .mantine-Stack-root > .mantine-Button-root {
+  margin-top: auto;
+}
+.vault-send-bare .vault-amount-hero {
+  justify-content: center;
+}
+.vault-send-bare .vault-recipient {
+  border-color: transparent;
+  background: var(--v-surface);
+  box-shadow: var(--v-card-shadow);
+}
+.vault-amount-hero {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding-block: 24px 16px;
+  text-align: center;
+}
+.vault-amount-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 8px;
+  max-width: 100%;
+  font-size: min(3.125rem, calc((100cqi - 64px) / (var(--chars) * 0.62)));
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+.vault-amount-field {
+  position: relative;
+  display: inline-block;
+  min-width: 0;
+  border-bottom: 2px solid transparent;
+}
+.vault-amount-field:focus-within {
+  border-bottom-color: var(--v-accent);
+}
+.vault-amount-field > span {
+  visibility: hidden;
+  white-space: pre;
+}
+.vault-amount-field > input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  min-width: 0;
+  font: inherit;
+  letter-spacing: inherit;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--v-text);
+  caret-color: var(--v-accent);
+  outline: none;
+}
+.vault-amount-field > input::placeholder {
+  color: var(--v-prompt);
+  opacity: 1;
+}
+/* On a card the amount is a field: its label, and the most it can be at the
+   label's other end. */
+.vault-amount-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+/* An estimate under a figure, in the weight and colour of the one under the balance. */
+.vault-amount-estimate {
+  font-weight: 600;
+  color: var(--v-text-2);
+  font-variant-numeric: tabular-nums;
+}
+/* Large text: the estimate and Max take a line each, with no dot left hanging. */
+@media (max-width: 19em) {
+  .vault-amount-dot {
+    display: block;
+    height: 0;
+    overflow: hidden;
+  }
+}
+/* An empty field is only as wide as its "0": the whole line takes the tap. */
+.vault-amount-line {
+  cursor: text;
+}
+/* Without a card, Send's label sits on the page's glow. */
+.vault-send-bare .vault-eyebrow {
+  color: var(--v-muted-on-glow);
+}
+/* The fee as one row: its label at the start, the choice and a chevron at
+   the end (components/ChoiceField.tsx). On a phone's bare page it is a card. */
+.vault-choice-field.vault-choice-row {
+  min-height: 48px;
+  font-size: var(--v-fs-sm);
+}
+.vault-send-bare .vault-choice-field.vault-choice-row {
+  border-color: transparent;
+  border-radius: var(--v-radius-sm);
+  background: var(--v-surface);
+  box-shadow: var(--v-card-shadow);
+}
+.vault-send-bare .vault-choice-field.vault-choice-row:hover:not(:focus-visible, [aria-expanded='true']) {
+  border-color: transparent;
+}
+/* The row's transparent edge would otherwise hide the focus edge every
+   field gets. */
+.vault-send-bare .vault-choice-field.vault-choice-row:is(:focus-visible, [aria-expanded='true']) {
+  border-color: var(--v-accent);
+}
+.vault-choice-row-label {
+  color: var(--v-muted);
+}
+.vault-choice-row .vault-choice-face {
+  margin-left: auto;
+  font-weight: 600;
+}
+
+/* Copy and Share under a code on Receive: two exactly equal halves at
+   every width, so the pair centres on the code above it (a grid, as flex
+   halves came out 2 px apart by the buttons' borders). With a text size
+   too large for halves, each takes a row of its own; with no Share (no
+   share sheet), Copy takes the row. */
+.vault-receive-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 6rem), 1fr));
+}
+
+/* The balance in another currency: the estimate as a figure of its own,
+   a step below the balance, and where it comes from, quietly, beside it. */
+/* Close under the balance it converts, so the two read as one and the
+   readings below as another. */
+.vault-balance-fiat {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
+  margin-top: -6px;
+  font-variant-numeric: tabular-nums;
+}
+.vault-balance-fiat-value {
+  font-size: var(--v-fs-md);
+  font-weight: 600;
+  color: var(--v-text-2);
+}
+.vault-balance-fiat-source {
+  font-size: var(--v-fs-xs);
+  color: var(--v-muted);
+}
+
+/* Sending and Home */
+
+/* How a send ended takes the focus so it is read out; the notice inside
+   is what shows, not a ring around it. */
+.vault-send-result:focus {
+  outline: none;
+}
+/* A send the node took, in place of the form until Done: who and how much
+   as the review showed them, a tick at the circle's corner, and the two
+   ways on. The tick settles in once; with reduced motion it is simply
+   there. Its ring is the colour of what is behind it. */
+.vault-sent {
+  --vault-sent-ground: var(--v-surface);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding-top: 8px;
+  text-align: center;
+}
+.vault-sent .vault-row-icon {
+  position: relative;
+}
+/* The sent screen's tick is larger and keeps a ring of its own. */
+.vault-sent .vault-avatar.badged {
+  background: var(--v-avatar-bg);
+}
+.vault-sent .vault-avatar-badge {
+  right: -4px;
+  bottom: -4px;
+  width: 24px;
+  height: 24px;
+  background: var(--v-ok-text);
+  color: var(--v-page);
+  box-shadow: 0 0 0 3px var(--vault-sent-ground);
+  animation: vault-sent-in 240ms ease-out;
+}
+@keyframes vault-sent-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+.vault-sent p {
+  text-wrap: balance;
+}
+/* While the send is made, a ring round the circle fills with the proving
+   work; without a measure yet, a short arc turns. Once the node has the
+   send it is full and green, and fades as the tick settles in. It keeps
+   its room, so the lines under it stay where they were. */
+.vault-send-ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 92px;
+  height: 92px;
+}
+.vault-send-ring > svg {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+  fill: none;
+  stroke-width: 4;
+}
+.vault-send-ring-track {
+  stroke: var(--v-line);
+}
+.vault-send-ring-arc {
+  stroke: var(--v-accent);
+  stroke-linecap: round;
+  transition: stroke-dashoffset 600ms ease;
+}
+.vault-send-ring.turning > svg {
+  animation: vault-ring-turn 1.4s linear infinite;
+}
+@keyframes vault-ring-turn {
+  from {
+    transform: rotate(-90deg);
+  }
+  to {
+    transform: rotate(270deg);
+  }
+}
+.vault-send-ring.done .vault-send-ring-arc {
+  stroke: var(--v-ok-text);
+}
+.vault-send-ring.done > svg {
+  animation: vault-ring-out 400ms ease-out 200ms forwards;
+}
+@keyframes vault-ring-out {
+  to {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vault-send-ring.turning > svg {
+    animation: none;
+  }
+  .vault-send-ring.done > svg {
+    animation: none;
+    opacity: 0;
+  }
+}
+/* The steps under the amount, as a column of their own in the middle, as
+   wide in every state: the block they are in spans the card. */
+.vault-sent .vault-sent-what {
+  align-self: stretch;
+}
+.vault-send-steps {
+  width: min(100%, 20rem);
+  margin-top: 12px;
+  text-align: left;
+}
+/* The foot: what the wait is for, what to keep doing and Stop while the
+   send is made, then the two ways on. Its room is kept from one to the
+   other, so the middle does not move when the buttons come. */
+.vault-sent-foot {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-height: 10.5rem;
+  margin-top: 16px;
+}
+/* A screen too short for that room: the foot follows the steps instead,
+   so what it says is on screen without scrolling. */
+@media (max-height: 759.98px) {
+  .vault-sent-foot {
+    min-height: 0;
+  }
+}
+.vault-sent-actions {
+  align-self: stretch;
+}
+/* On a phone the page reaches the tab bar (.vault-send-bare): who and how
+   much take its middle, and the two ways on its foot, where Review was. */
+.vault-send-bare .vault-send-result:has(> .vault-sent) {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+}
+.vault-send-bare .vault-sent {
+  --vault-sent-ground: var(--v-page);
+  flex: 1 0 auto;
+}
+.vault-send-bare .vault-sent-what {
+  margin-block: auto;
+}
+
+/* Setup and settings */
+
+/* The slot the next tapped word goes into, in the accent, so a word never
+   lands somewhere unexpected. */
+.vault-word.slot.empty.next {
+  box-shadow: inset 0 0 0 2px var(--v-accent);
+}
+
+/* A heading that takes focus when its step or section opens: focus is
+   there so a screen reader starts from it, and a ring round a heading
+   would only look like something to press. */
+.vault-step-title:focus {
+  outline: none;
+}
+/* A step's count ("Step 1 of 3") is part of its heading, so a screen reader
+   hears it with the title; it still reads as a line of its own above it. */
+/* A setup step's first line: the way back, and how far along it is. */
+.vault-step-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 18px;
+}
+.vault-step-top .vault-back-link {
+  margin-block: calc((18px - var(--v-tap)) / 2);
+}
+
+/* The desktop app's keyboard shortcuts in Settings, App: keys, then what
+   they do, in two columns that stay lined up. */
+.vault-shortcuts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  column-gap: 16px;
+  row-gap: 6px;
+  margin: 0;
+  font-size: var(--v-fs-sm);
+}
+.vault-shortcuts > div {
+  display: contents;
+}
+.vault-shortcuts dt {
+  white-space: nowrap;
+  color: var(--v-muted);
+}
+.vault-shortcuts dd {
+  margin: 0;
+}
+
+/* Contrast and focus */
+
+/* Field errors in the app's own danger colour, 6.8:1 on the dark card and
+   5.6:1 on white; the library's red was 3.7:1 and 3.3:1. Placeholders in the
+   muted text colour, for the same reason (3.8:1 and 2:1 before). Doubled so
+   they outrank the variables the library writes at run time. */
+:root:root[data-mantine-color-scheme] {
+  --mantine-color-error: var(--v-danger-text);
+  --mantine-color-placeholder: var(--v-muted);
+  /* A filled red button (the confirm of a removal) in the app's red, the
+     same in both themes: white on it is 5.6:1. */
+  --mantine-color-red-filled: #c62828;
+  --mantine-color-red-filled-hover: #a51d1d;
+  /* A toast's bar: done in the app's green, a caution in its amber. */
+  --mantine-color-green-filled: var(--v-ok-text);
+  --mantine-color-yellow-filled: var(--v-warn-text);
+}
+/* The one error pattern (Notice.tsx, ErrorLine): red text under the
+   control that failed, with a close when it stays. */
+.vault-error-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  color: var(--v-danger-text);
+  font-size: var(--v-fs-sm);
+  line-height: 1.5;
+}
+.vault-error-line .vault-notice-body {
+  flex: 1;
+  min-width: 0;
+}
+.vault-error-title {
+  font-weight: 600;
+}
+/* A sentence, spaced as the description beside it: the library packs its lines at 1.2. */
+.mantine-InputWrapper-error {
+  font-size: var(--v-fs-sm);
+  line-height: var(--mantine-line-height-sm);
+}
+/* A field in error keeps its red edge when it takes focus, so focus shows
+   as an edge inside it, thickening the red. */
+.mantine-Input-wrapper[data-error] .mantine-Input-input:focus,
+.mantine-Input-wrapper[data-error] .mantine-Input-input:focus-within {
+  box-shadow: inset 0 0 0 1px var(--v-danger-text);
+}
+
+/* The grey text on the light strips under the header sits on their tint
+   and, on phones, the page's glow: a darker grey keeps it above 4.5:1. */
+:root[data-mantine-color-scheme='light'] .vault-sendstrip,
+:root[data-mantine-color-scheme='light'] .vault-updatestrip {
+  --mantine-color-dimmed: #4a596b;
+}
+:root[data-mantine-color-scheme='light'] .vault-updatestrip a,
+:root[data-mantine-color-scheme='light'] .vault-updatestrip .mantine-Anchor-root {
+  color: #144c9f;
+}
+
+
+/* Keyboard focus is never brought into view under the fixed bars: scrolling
+   to a control leaves room for the header above and the tab bar below. */
+html {
+  scroll-padding-top: calc(var(--v-header-h) + 12px + var(--v-safe-top));
+  scroll-padding-bottom: calc(var(--v-tabbar-h) + 8px + var(--v-safe-bottom));
+}
+@media (min-width: 900px), (max-height: 500px) and (min-width: 560px) and (min-aspect-ratio: 16/10) {
+  html {
+    scroll-padding-bottom: 0;
+  }
+}
+/* So little height (a laptop at 400% zoom) that the two bars would cover
+   most of it: they scroll with the page instead. A rail at the side stays. */
+@media (max-height: 300px) {
+  .vault-topbar.vault-topbar {
+    position: static;
+  }
+}
+@media (max-height: 300px) and (max-width: 559.98px) {
+  .vault-tabbar.vault-tabbar {
+    position: static;
+  }
+}
+
+/* With enlarged text a segmented control's labels wrap rather than being
+   cut off, and on a narrow screen (by the text's own measure, so enlarged
+   text counts) the controls stack; the screens ask for that. */
+.mantine-SegmentedControl-label.mantine-SegmentedControl-label {
+  white-space: normal;
+  line-height: 1.2;
+}
+@media (max-width: 22em) {
+  .vault-tab {
+    white-space: normal;
+    text-align: center;
+    overflow-wrap: break-word;
+    hyphens: auto;
+  }
+}
+
+/* Text large for the screen: the wallet menu holds the Beta tag's warning,
+   so the header keeps one row (LARGE_TEXT in app/layout.ts). */
+@media (max-width: 19em) {
+  .vault-topbar:has(button.vault-network) .vault-beta {
+    display: none;
+  }
+  button.vault-network:has(.vault-test-network) .vault-network-wallet {
+    max-width: 5em;
+  }
+}
+/* Text so large for the screen that the header takes two rows of it: it
+   scrolls away with the page, as both bars do in a very short window. The
+   tab bar stays. */
+@media (max-width: 13.5em) {
+  .vault-topbar.vault-topbar {
+    position: static;
+  }
+}
+/* At the largest sizes four labels no longer fit side by side: the current
+   tab keeps its label, and the others their icons and their names for a
+   screen reader. */
+@media (max-width: 14.5em) {
+  .vault-tab:not(.active) .vault-tab-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+}
+
+/* The link to the navigation, first on the page and shown when it has focus. */
+.vault-skip {
+  position: absolute;
+  left: 8px;
+  top: calc(8px + var(--v-safe-top));
+  z-index: 1000;
+  padding: 8px 12px;
+  border-radius: var(--v-radius-sm);
+  background: var(--v-surface);
+  color: var(--v-text);
+  font-size: var(--v-fs-sm);
+  font-weight: 600;
+  text-decoration: none;
+  transform: translateY(-300%);
+}
+.vault-skip:focus {
+  transform: none;
+  outline: 2px solid var(--v-accent);
+  outline-offset: 2px;
+}
+
+/* The first screen, as an introduction (Onboarding): the mark, the name
+   and what the app is, three facts, and the two ways in at the foot. On a
+   phone it takes the screen's height, so the ways in are where the thumb
+   is; a wider screen keeps them under the facts. */
+.vault-welcome {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+@media (max-width: 559.98px) {
+  .vault-welcome {
+    min-height: calc(100dvh - var(--v-header-h) - 2 * var(--mantine-spacing-md) - var(--v-safe-top) - var(--v-safe-bottom));
+  }
+  .vault-welcome-foot {
+    margin-top: auto;
+  }
+}
+.vault-welcome-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding-top: 5vh;
+  text-align: center;
+}
+.vault-welcome-hero h2 {
+  margin-top: 10px;
+  font-size: 1.75rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+.vault-welcome-facts {
+  list-style: none;
+  margin: 0 auto;
+  padding: 0;
+  display: grid;
+  gap: 16px;
+  width: min(100%, 18rem);
+}
+.vault-welcome-facts li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: var(--v-text-2);
+}
+.vault-welcome-facts li > span {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--v-accent-soft);
+  color: var(--v-accent-text);
+}
+
+/* Forced colours (a Windows contrast theme). The system repaints every
+   colour and drops fills and shadows, which is where the app draws its
+   edges and marks what is chosen. Each shape gets a real edge here, and
+   what is chosen takes the system's highlight. Outside this mode nothing
+   changes. */
+@media (forced-colors: active) {
+  /* Things to press. */
+  .mantine-Button-root.mantine-Button-root,
+  .vault-choice-field,
+  .vault-filter-chip,
+  .mantine-Switch-track,
+  .vault-tabs .mantine-Tabs-list,
+  .vault-theme-preview {
+    border: 1px solid ButtonBorder;
+  }
+  /* Surfaces and the marks that stand on them. */
+  .mantine-Paper-root:not(.vault-bare),
+  .mantine-Modal-content,
+  .mantine-Menu-dropdown,
+  .mantine-Select-dropdown,
+  .vault-recipient,
+  .vault-address-box,
+  .vault-state-pill,
+  .vault-status-pill,
+  .vault-receipt-state,
+  .vault-avatar,
+  .vault-row-icon {
+    border: 1px solid CanvasText;
+  }
+  /* The small "what does this mean?" mark sits in a line of text: the edge
+     the system gives an icon button would run over the words beside it. */
+  .vault-info-button.vault-info-button {
+    border: 0;
+  }
+  /* What is chosen: Receive's switch, a switch that is on, a filter, the
+     theme, the option the arrow keys are on, the current tab. */
+  .vault-tabs .mantine-Tabs-list::after,
+  .mantine-Switch-input:checked + .mantine-Switch-track,
+  .vault-tab.active::before {
+    forced-color-adjust: none;
+    background: Highlight;
+    border-color: Highlight;
+    box-shadow: none;
+  }
+  .vault-tabs .mantine-Tabs-tab[data-active] {
+    forced-color-adjust: none;
+    color: HighlightText;
+  }
+  .mantine-Switch-thumb {
+    forced-color-adjust: none;
+    background: ButtonText;
+    box-shadow: none;
+  }
+  .mantine-Switch-input:checked + .mantine-Switch-track .mantine-Switch-thumb {
+    background: HighlightText;
+  }
+  .vault-filter-chip[aria-pressed='true'],
+  .vault-filter-chip[data-on],
+  .vault-theme-tile:has(input:checked) .vault-theme-preview,
+  .vault-choice-option[data-combobox-selected],
+  .mantine-Select-option[data-combobox-selected] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  .vault-theme-tile:has(input:checked) .vault-theme-preview {
+    outline-width: 3px;
+    outline-offset: 2px;
+  }
+}

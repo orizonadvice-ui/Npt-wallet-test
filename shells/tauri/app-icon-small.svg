@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- The desktop app icon at 32 px and less: the stone on its own
+       (web/src/components/Logo.tsx) in white on black. Source for `tauri icon`;
+       icons/small-sizes.mjs puts its small pictures into the set. -->
+  <rect width="512" height="512" rx="113" fill="#0e1013"/>
+  <path fill="#eceef1" transform="translate(61.217 61.217) scale(3.896)" d="M4.01 48.83A46 46 0 0 1 88.38 24.64ZM5.54 61.79L93.96 36.44A46 46 0 0 1 95.95 52.14L12.16 76.16A46 46 0 0 1 5.54 61.79ZM94.88 60.1A46 46 0 0 1 17.29 82.35Z"/>
+</svg>
