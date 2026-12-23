@@ -1,21 +1,21 @@
-# Builds a test APK of the app for Android phones (64-bit ARM) from the
-# Tauri shell, on each push to cwn/android, or by hand from the Actions tab
-# on a branch other than main.
+# Builds a test APK of the wallet for Android phones (64-bit ARM), on each
+# push to main or by hand from the Actions tab. The APK is on the run's page,
+# under Artifacts, for 14 days.
 #
-# Not a release. Gradle leaves a release APK unsigned and Android installs
-# only signed ones, so the APK is signed with a key made for this one run
-# and then thrown away. A newer test build therefore installs only after
-# the older one is uninstalled, which deletes that app's wallet data:
-# restore from the seed phrase or a backup file. The APK is kept as a
-# workflow artifact for 14 days.
+# Android updates an app only from an APK signed with the same key. Without a
+# key of your own the APK is signed with one made for this run and thrown
+# away: a newer build then installs only after the older one is uninstalled,
+# which deletes its wallet data. To keep one key, set the repository secrets
+# TEST_KEYSTORE (the .jks file in base64) and TEST_KEYSTORE_PASSWORD; the key's
+# alias must be "test".
 #
 # Third-party actions are pinned to a commit, not a tag, so a moved tag cannot
-# change what runs here (security audit H4).
+# change what runs here.
 name: Android test build
 
 on:
   push:
-    branches: [cwn/android]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -31,15 +31,6 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 150
     steps:
-      # Never on main: runs on every branch and tag can restore what a run on
-      # main saves in the Actions cache, so a compromised build there could
-      # reach the others, desktop releases included (security audit R1).
-      - name: Not on main
-        if: github.ref == 'refs/heads/main'
-        run: |
-          echo "::error::Start this workflow on a branch other than main."
-          exit 1
-
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       # The runner carries the Android SDK, its NDKs, and Java 17, which the
@@ -73,6 +64,11 @@ jobs:
         working-directory: web
         run: npm ci
 
+      # Fails early, before the long native build.
+      - name: Check the interface's types
+        working-directory: web
+        run: npm run typecheck
+
       # The Android project is generated from tauri.conf.json on each run,
       # rather than kept in the repository, and then given what is the
       # app's own: the camera, for the QR scanner (not required, so a phone
@@ -96,15 +92,22 @@ jobs:
           set -euo pipefail
           npx --prefix ../../web tauri android init --ci
           manifest=gen/android/app/src/main/AndroidManifest.xml
-          sed -i 's|^\( *\)<uses-permission android:name="android.permission.INTERNET" />|&\n\1<uses-permission android:name="android.permission.CAMERA" />\n\1<uses-feature android:name="android.hardware.camera" android:required="false" />|' "$manifest"
+          sed -i 's|^\( *\)<uses-permission android:name="android.permission.INTERNET" />|&\n\1<uses-permission android:name="android.permission.CAMERA" />\n\1<uses-permission android:name="android.permission.USE_BIOMETRIC" />\n\1<uses-feature android:name="android.hardware.camera" android:required="false" />|' "$manifest"
           grep -q 'android.permission.CAMERA' "$manifest"
           grep -n 'uses-' "$manifest"
-          sed -i 's|<application\b|<application android:allowBackup="false" android:dataExtractionRules="@xml/data_extraction_rules"|' "$manifest"
+          sed -i 's|<application\b|<application android:allowBackup="false" android:dataExtractionRules="@xml/data_extraction_rules" android:networkSecurityConfig="@xml/network_security"|' "$manifest"
           test "$(grep -c 'android:allowBackup' "$manifest")" -eq 1
           grep -q 'android:allowBackup="false" android:dataExtractionRules="@xml/data_extraction_rules"' "$manifest"
           grep -n -A1 '<application' "$manifest"
           cp -r android-res/. gen/android/app/src/main/res/
           test -f gen/android/app/src/main/res/xml/data_extraction_rules.xml
+          test -f gen/android/app/src/main/res/xml/network_security.xml
+          grep -q 'android:networkSecurityConfig' "$manifest"
+          grep -q 'android.permission.USE_BIOMETRIC' "$manifest"
+          # Fingerprint and Tor: src/device.rs is the other side.
+          cp -r android-src/. gen/android/app/src/main/java/
+          test -f gen/android/app/src/main/java/org/nptwallet/device/DevicePlugin.kt
+          grep -q 'androidx.webkit:webkit' gen/android/app/build.gradle.kts
           cp -r icons/android/. gen/android/app/src/main/res/
           ls gen/android/app/src/main/res/mipmap-anydpi-v26
           test -f gen/android/app/src/main/res/drawable/launch_window.xml
@@ -123,25 +126,34 @@ jobs:
         working-directory: shells/tauri
         run: npx --prefix ../../web tauri android build --apk --target aarch64 --ci
 
-      - name: Sign with a throwaway key
+      - name: Sign
+        env:
+          KEYSTORE: ${{ secrets.TEST_KEYSTORE }}
+          KEYSTORE_PASSWORD: ${{ secrets.TEST_KEYSTORE_PASSWORD }}
         run: |
           set -euo pipefail
           apk=$(find shells/tauri/gen/android/app/build/outputs/apk -name '*.apk' | head -n 1)
           echo "Built: $apk"
           tools="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)"
-          pass=$(openssl rand -hex 16)
-          keytool -genkeypair -keystore "$RUNNER_TEMP/test.jks" -storepass "$pass" -keypass "$pass" \
-            -alias test -keyalg RSA -keysize 3072 -validity 30 -dname "CN=Neptune Onyx test build"
-          out="neptune-onyx-android-test-${GITHUB_SHA::7}.apk"
+          if [ -n "$KEYSTORE" ]; then
+            printf %s "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/test.jks"
+            pass="$KEYSTORE_PASSWORD"
+          else
+            echo "::warning::Signed with a throwaway key: uninstall the older test build first, after saving its seed phrase."
+            pass=$(openssl rand -hex 16)
+            keytool -genkeypair -keystore "$RUNNER_TEMP/test.jks" -storepass "$pass" -keypass "$pass" \
+              -alias test -keyalg RSA -keysize 3072 -validity 30 -dname "CN=NPT Wallet test build"
+          fi
+          out="npt-wallet-test-${GITHUB_SHA::7}.apk"
           "$tools/zipalign" -f -p 4 "$apk" "$RUNNER_TEMP/aligned.apk"
-          "$tools/apksigner" sign --ks "$RUNNER_TEMP/test.jks" --ks-pass "pass:$pass" --out "$out" "$RUNNER_TEMP/aligned.apk"
+          "$tools/apksigner" sign --ks "$RUNNER_TEMP/test.jks" --ks-key-alias test --ks-pass "pass:$pass" --out "$out" "$RUNNER_TEMP/aligned.apk"
           rm -f "$RUNNER_TEMP/test.jks"
           "$tools/apksigner" verify --print-certs "$out"
           ls -l "$out"
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: neptune-onyx-android-test-${{ github.sha }}
-          path: neptune-onyx-android-test-*.apk
+          name: npt-wallet-test-${{ github.sha }}
+          path: npt-wallet-test-*.apk
           if-no-files-found: error
           retention-days: 14

@@ -7,10 +7,22 @@ import { call } from './bridge';
  * Offers the system's Save dialog for `contents`, suggesting
  * `suggestedName`, and writes the file where the person chooses. The shell
  * opens the dialog itself, so the page never names a path. Resolves to the
- * path saved to, or null when the person cancelled.
+ * path saved to, or null when the person cancelled. On Android the dialog
+ * is a screen of its own that hides the app, so `lock` waits for it.
  */
-export function saveFile(suggestedName: string, contents: string): Promise<string | null> {
-  return call<string | null>('app_save_file', { suggestedName, contents });
+export async function saveFile(suggestedName: string, contents: string, lock: LockHold): Promise<string | null> {
+  lock.holdBackgroundLock();
+  try {
+    return await call<string | null>('app_save_file', { suggestedName, contents });
+  } finally {
+    lock.releaseBackgroundLock();
+  }
+}
+
+/** The part of the account service that keeps the wallet from locking behind a system screen. */
+interface LockHold {
+  holdBackgroundLock(): void;
+  releaseBackgroundLock(): void;
 }
 
 /** Opens one of the project's pages in the system's browser; the shell refuses any other. */
@@ -26,4 +38,45 @@ export function secureScreen(on: boolean): Promise<void> {
 /** On Android, the space the system bars and a camera cutout take on each side, in CSS pixels. */
 export function insets(): Promise<Record<'top' | 'right' | 'bottom' | 'left', number>> {
   return call('app_insets');
+}
+
+/** On Android, keeps the screen on while `on`. */
+export function keepAwake(on: boolean): Promise<void> {
+  return call<void>('app_keep_awake', { on });
+}
+
+/** Whether the page can go through Tor here, and whether it does. */
+export interface TorState {
+  supported: boolean;
+  on: boolean;
+}
+
+/** On Android, puts the saved Tor choice in force. Resolves once it is; rejects when Tor is on and cannot be used. */
+export function applyTor(): Promise<TorState> {
+  return call<TorState>('device_tor_apply');
+}
+
+/** On Android, sends every request of the page through Orbot, or stops doing so. */
+export function setTor(on: boolean): Promise<TorState> {
+  return call<TorState>('device_tor_set', { on });
+}
+
+/** On Android, whether a fingerprint or face that can guard a key is enrolled. */
+export function biometricAvailable(): Promise<boolean> {
+  return call<boolean>('device_biometric_available');
+}
+
+/** Asks for a fingerprint and makes a secret only that opens again. Both parts are base64; `sealed` is safe to store. */
+export function biometricSeal(id: string): Promise<{ secret: string; sealed: string }> {
+  return call('device_biometric_seal', { id });
+}
+
+/** Asks for a fingerprint and gives back the secret (base64) behind `sealed`. */
+export function biometricOpen(id: string, sealed: string): Promise<string> {
+  return call<string>('device_biometric_open', { id, sealed });
+}
+
+/** Erases the key behind a sealed secret. */
+export function biometricForget(id: string): Promise<void> {
+  return call<void>('device_biometric_forget', { id });
 }

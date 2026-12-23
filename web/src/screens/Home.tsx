@@ -1614,6 +1614,7 @@ function ReceiptRow({ label, figure, total }: { label: string; figure: string; t
  * to (`listed`).
  */
 function ExportHistory({ opened, onClose, account, entries, rowOf, periods, listed }: { opened: boolean; onClose: () => void; account: AccountRecord; entries: HistoryEntry[]; rowOf: (e: HistoryEntry) => CsvRow; periods: PeriodChoice[]; listed: string }) {
+  const { services } = useApp();
   const [asked, setAsked] = useState(ANY_TIME);
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<{ done: boolean; text: string } | null>(null);
@@ -1637,7 +1638,7 @@ function ExportHistory({ opened, onClose, account, entries, rowOf, periods, list
       const fileName = `neptune-onyx-${account.network}-${slug}-history-${csvDate(Date.now()).slice(0, 10)}.csv`;
       if (NATIVE) {
         const { saveFile } = await import('../backend/native/appClient');
-        const where = await saveFile(fileName, text);
+        const where = await saveFile(fileName, text, services.accounts);
         setSaid(where ? { done: true, text: `Saved to ${where}.` } : { done: false, text: 'Not saved.' });
         return;
       }

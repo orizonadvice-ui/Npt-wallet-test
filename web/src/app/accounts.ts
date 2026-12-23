@@ -313,6 +313,9 @@ export class AccountService {
   }
 
   async disablePasskey(accountId: string): Promise<void> {
+    const old = (await this.db.get('accounts', accountId))?.passkey;
+    // The key alone opens nothing, so one that stays behind does no harm.
+    if (old) await this.passkeys?.forget?.(old.credentialId).catch(() => undefined);
     await this.patch(accountId, ({ passkey: _dropped, ...rest }) => rest);
   }
 

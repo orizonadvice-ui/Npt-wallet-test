@@ -15,10 +15,10 @@ import { PhraseField, phraseWords } from '../components/PhraseField';
 import { Sheet } from '../components/Sheet';
 import { PasswordField } from '../components/PasswordField';
 import { isCancellation } from '../app/passkey';
-import { NATIVE } from '../app/platform';
+import { ANDROID, NATIVE } from '../app/platform';
 import { byCreation, walletName, type AccountRecord } from '../storage/db';
 import { UnlockCancelledError } from '../app/accounts';
-import { PASSWORD_RESET_DONE } from '../app/words';
+import { PASSKEY_NAME, PASSWORD_RESET_DONE } from '../app/words';
 import { WrongPasswordError, WrongPhraseError } from '../storage/envelope';
 import { NETWORK_LABELS } from '../util/network';
 
@@ -54,7 +54,7 @@ export function Unlock() {
       const quiet = services.settings.passkeyQuiet ?? [];
       if (quiet.includes(account.id)) void services.updateSettings({ passkeyQuiet: quiet.filter((id) => id !== account.id) });
     } catch (e) {
-      if (isCancellation(e) && Date.now() - asked < 1500) {
+      if (!ANDROID && isCancellation(e) && Date.now() - asked < 1500) {
         // Refused before anyone could have answered: the device did not offer
         // the passkey (it was removed from it), which looks like a cancel.
         setPasskeyError('This device did not offer the passkey. Unlock with the password, then turn passkey unlock off in Settings, or set it up again.');
@@ -129,7 +129,7 @@ export function Unlock() {
             {hasPasskey && (
               <>
                 <Button ref={passkeyRef} leftSection={<IconFingerprint size={16} />} loading={passkeyBusy} onClick={() => void unlockWithPasskey()}>
-                  Unlock with passkey
+                  Unlock with {PASSKEY_NAME}
                 </Button>
                 {passkeyError && <ErrorLine>{passkeyError}</ErrorLine>}
                 <Divider label="or use the password" labelPosition="center" />
@@ -264,7 +264,7 @@ function ForgotPassword({ account, opened, onClose }: { account: AccountRecord; 
       {canReset === false && (
         <Stack>
           <Text size="sm">This wallet was last unlocked by an older version of the app, so its seed phrase cannot unlock it here.</Text>
-          {account.passkey && <Text size="sm">Unlock it with the passkey instead. From then on, the seed phrase can set a new password here.</Text>}
+          {account.passkey && <Text size="sm">Unlock it with the {PASSKEY_NAME} instead. From then on, the seed phrase can set a new password here.</Text>}
           <Text size="sm">Your money is not lost: restore this wallet from its seed phrase {NATIVE ? 'in the web app or on another device' : 'in another browser or on another device'} to reach it.</Text>
           <Button variant="default" onClick={close}>
             Close

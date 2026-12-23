@@ -6,6 +6,12 @@
 // A block confirms a payment; the person approves a send (with the
 // password or passkey); and the seed phrase, written down, is checked.
 
+import { ANDROID } from './platform';
+
+/** What unlocks besides the password: a passkey in a browser, the fingerprint in the Android app. */
+export const PASSKEY_NAME = ANDROID ? 'fingerprint' : 'passkey';
+export const PASSKEY_UNLOCK = ANDROID ? 'Fingerprint unlock' : 'Passkey unlock';
+
 /** A send this device is still making: nothing has left the wallet. */
 export const PREPARING_SEND = 'Preparing your send';
 

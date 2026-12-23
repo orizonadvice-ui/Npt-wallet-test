@@ -29,7 +29,7 @@ import { Avatar } from '../components/Avatar';
 import { Spoken } from '../components/Spoken';
 import { ChoiceField } from '../components/ChoiceField';
 import { Caution, Done, ErrorLine, headingNear, Info, WarnLine } from '../components/Notice';
-import { notSentReason, PREPARING_SEND, PROVING_IS, SENDING_UNTIL_CONFIRMED, SENT_WAITING, sendStageText } from '../app/words';
+import { notSentReason, PASSKEY_NAME, PREPARING_SEND, PROVING_IS, SENDING_UNTIL_CONFIRMED, SENT_WAITING, sendStageText } from '../app/words';
 import { UnansweredSend } from '../components/UnansweredSend';
 import { usePendingSends } from '../app/pending';
 import { QrScanner } from '../components/QrScanner';
@@ -1666,7 +1666,7 @@ export function Send() {
               {hasPasskey && (
                 <>
                   <Button leftSection={<IconFingerprint size={16} />} loading={passkeyBusy} disabled={running || checking} onClick={() => void confirmWithPasskey()}>
-                    Send with passkey
+                    Send with {PASSKEY_NAME}
                   </Button>
                   {passkeyError && <ErrorLine>{passkeyError}</ErrorLine>}
                   <Divider label="or use the password" labelPosition="center" />

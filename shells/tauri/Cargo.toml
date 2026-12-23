@@ -21,6 +21,8 @@ serde_json = "1"
 tauri = { version = "2", features = [] }
 # The native Save dialog, for backup files the page cannot write itself.
 tauri-plugin-dialog = "2"
+# Writes that file: on Android the chosen place is a content URI, not a path.
+tauri-plugin-fs = "2"
 # Opening a link in the system's browser rather than inside the app.
 tauri-plugin-opener = "2"
 # A payment link (neptunecash:) clicked in another app or on a web page

@@ -5,11 +5,14 @@
 //! arguments, calls [`vault_bridge`], and hands back what it returns. That
 //! is what keeps the bridge usable by a shell that is not Tauri.
 
+mod device;
+
 use std::sync::Arc;
 
 use serde_json::Value;
 use tauri::ipc::Channel;
 use tauri_plugin_dialog::DialogExt;
+use tauri_plugin_fs::{FsExt, OpenOptions};
 use tauri_plugin_opener::OpenerExt;
 use tauri::webview::PageLoadEvent;
 use tauri::Manager;
@@ -361,11 +364,24 @@ async fn app_save_file(app: tauri::AppHandle, suggested_name: String, contents: 
     let Some(chosen) = chosen else {
         return Ok(None);
     };
-    let path = chosen
-        .into_path()
-        .map_err(|e| app_error(format!("That place cannot be saved to: {e}")))?;
-    std::fs::write(&path, contents.as_bytes()).map_err(|e| app_error(format!("The file could not be written: {e}")))?;
-    Ok(Some(path.display().to_string()))
+    // On a computer this is a path. On Android it is a content URI, which only
+    // Android can open; it says nothing to a person, so the name stands in.
+    let shown = match &chosen {
+        tauri_plugin_fs::FilePath::Path(path) => path.display().to_string(),
+        tauri_plugin_fs::FilePath::Url(_) => suggested_name.clone(),
+    };
+    let written = tauri::async_runtime::spawn_blocking(move || {
+        use std::io::Write;
+        let mut options = OpenOptions::new();
+        options.write(true).create(true).truncate(true);
+        let mut file = app.fs().open(chosen, options)?;
+        file.write_all(contents.as_bytes())?;
+        file.flush()
+    })
+    .await
+    .map_err(|e| app_error(format!("The file could not be written: {e}")))?;
+    written.map_err(|e| app_error(format!("The file could not be written: {e}")))?;
+    Ok(Some(shown))
 }
 
 /// Where a link may lead from the app: the project's own pages, opened in
@@ -409,10 +425,21 @@ async fn app_read_qr(luma: String, width: u32) -> Result<Option<String>> {
 /// for it while a seed phrase is shown or typed. Elsewhere it does nothing.
 #[tauri::command]
 fn app_secure_screen(app: tauri::AppHandle, on: bool) -> Result<()> {
+    // WindowManager.LayoutParams.FLAG_SECURE
+    window_flag(app, 0x2000, on)
+}
+
+/// Keeps the screen on while `on`, for a send or a long scan: a phone that
+/// goes to sleep suspends the app. Elsewhere it does nothing.
+#[tauri::command]
+fn app_keep_awake(app: tauri::AppHandle, on: bool) -> Result<()> {
+    // WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+    window_flag(app, 0x80, on)
+}
+
+fn window_flag(app: tauri::AppHandle, flag: i32, on: bool) -> Result<()> {
     #[cfg(target_os = "android")]
     {
-        // WindowManager.LayoutParams.FLAG_SECURE
-        const FLAG_SECURE: i32 = 0x2000;
         let window = app.get_webview_window("main").ok_or_else(|| app_error("The app's window is not open."))?;
         window
             .with_webview(move |webview| {
@@ -421,17 +448,17 @@ fn app_secure_screen(app: tauri::AppHandle, on: bool) -> Result<()> {
                     let set = env
                         .call_method(activity, "getWindow", "()Landroid/view/Window;", &[])
                         .and_then(|window| window.l())
-                        .and_then(|window| env.call_method(&window, if on { "addFlags" } else { "clearFlags" }, "(I)V", &[FLAG_SECURE.into()]));
+                        .and_then(|window| env.call_method(&window, if on { "addFlags" } else { "clearFlags" }, "(I)V", &[flag.into()]));
                     // A Java exception left pending would break the next call into Java.
                     if set.is_err() && env.exception_check().unwrap_or(false) {
                         let _ = env.exception_clear();
                     }
                 });
             })
-            .map_err(|e| app_error(format!("The screen could not be protected: {e}")))?;
+            .map_err(|e| app_error(format!("The screen setting could not be changed: {e}")))?;
     }
     #[cfg(not(target_os = "android"))]
-    let _ = (app, on);
+    let _ = (app, flag, on);
     Ok(())
 }
 
@@ -538,6 +565,10 @@ pub fn run() {
     builder
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
+        // Used from Rust only, to write a file the person chose; the page has no
+        // permission for any of its commands (capabilities/).
+        .plugin(tauri_plugin_fs::init())
+        .plugin(device::init())
         .setup(|app| {
             // A development build is not installed, so it registers the
             // scheme itself, to try links with.
@@ -607,8 +638,15 @@ pub fn run() {
             app_save_file,
             app_open_url,
             app_secure_screen,
+            app_keep_awake,
             app_insets,
             app_read_qr,
+            device::device_biometric_available,
+            device::device_biometric_seal,
+            device::device_biometric_open,
+            device::device_biometric_forget,
+            device::device_tor_apply,
+            device::device_tor_set,
         ])
         .run(tauri::generate_context!())
         .expect("the app could not start");

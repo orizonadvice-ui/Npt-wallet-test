@@ -6,6 +6,7 @@
 // result JSON directly (its types are the node's own), so this layer only
 // types the handful of fields the app itself looks at.
 
+import { ANDROID } from '../app/platform';
 import { findHeightForDate } from '../util/blockdate';
 
 export interface RpcBlockHeader {
@@ -94,6 +95,8 @@ export function nodeUrlProblem(text: string, network: string): string | null {
   if (url.username !== '' || url.password !== '') return 'A node URL must not carry a user name or a password';
   if (url.protocol === 'https:') return null;
   const local = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+  // An onion address is encrypted by Tor itself, so it needs no https.
+  if (url.protocol === 'http:' && ANDROID && url.hostname.endsWith('.onion')) return null;
   if (url.protocol === 'http:') return local ? null : 'Plain http is only for a node on this device. Use https://';
   return 'A node URL starts with https://';
 }

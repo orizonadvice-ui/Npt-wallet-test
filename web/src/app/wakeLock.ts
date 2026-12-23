@@ -10,6 +10,17 @@
 
 import { useEffect, useState } from 'react';
 
+import { ANDROID } from './platform';
+
+// In the Android app the shell keeps the window's screen on; the web view's
+// own wake lock is not to be relied on there. How many callers want it: the
+// screen stays on from the first until the last one lets go.
+let wanting = 0;
+
+function keepScreenOn(on: boolean): Promise<void> {
+  return import('../backend/native/appClient').then(({ keepAwake }) => keepAwake(on));
+}
+
 export type WakeLockState = 'off' | 'held' | 'refused';
 
 export function useScreenWakeLock(active: boolean): WakeLockState {
@@ -19,6 +30,19 @@ export function useScreenWakeLock(active: boolean): WakeLockState {
     if (!active) {
       setState('off');
       return;
+    }
+    if (ANDROID) {
+      let gone = false;
+      wanting += 1;
+      keepScreenOn(true).then(
+        () => !gone && setState('held'),
+        () => !gone && setState('refused'),
+      );
+      return () => {
+        gone = true;
+        wanting -= 1;
+        if (wanting === 0) void keepScreenOn(false).catch(() => undefined);
+      };
     }
     if (typeof navigator === 'undefined' || !navigator.wakeLock) {
       setState('refused');

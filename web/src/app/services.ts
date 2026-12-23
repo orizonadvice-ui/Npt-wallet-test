@@ -6,7 +6,10 @@ import type { Prover, WalletCore } from '../backend/types';
 import { NodeClient } from '../node/rpc';
 import { DEFAULT_NODE_URLS, loadSettings, openVaultDb, requestPersistentStorage, saveSettings, type Network, type SettingsRecord, type VaultDb } from '../storage/db';
 import { ContactsService } from './contacts';
+import { AndroidBiometrics } from './biometric';
 import { WebAuthnPasskeys } from './passkey';
+import { ANDROID } from './platform';
+import { applyTor } from '../backend/native/appClient';
 import { MempoolWatcher } from '../wallet/mempool';
 import { forgetBatchSize, SyncEngine, type SyncProgress } from '../wallet/sync';
 import { AccountService, backgroundLockOf, lockTimeoutOf } from './accounts';
@@ -46,12 +49,14 @@ export function nodeFor(url: string, network: Network): NodeClient {
 }
 
 export async function createServices(owner: WindowOwner): Promise<Services> {
+  // Before anything can ask a node: with Tor on, no request goes out without it.
+  if (ANDROID) await applyTor();
   const watchers = new Map<string, MempoolWatcher>();
   const db = await openVaultDb();
   const persistent = await requestPersistentStorage();
   let settings = await loadSettings(db);
   const { core, prover, backendKind } = await createBackend().then((b) => ({ core: b.core, prover: b.prover, backendKind: b.kind }));
-  const accounts = new AccountService(db, core, lockTimeoutOf(settings.lockTimeoutMs), new WebAuthnPasskeys());
+  const accounts = new AccountService(db, core, lockTimeoutOf(settings.lockTimeoutMs), ANDROID ? new AndroidBiometrics() : new WebAuthnPasskeys());
   accounts.setBackgroundLock(backgroundLockOf(settings.backgroundLockMs));
 
   const services: Services = {

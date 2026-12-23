@@ -24,6 +24,7 @@ export const contactsCount = (n: number) => `${n} ${n === 1 ? 'contact' : 'conta
 
 /** Through the system's Save dialog in the apps, and as a download in a browser. */
 export function ExportContacts({ opened, onClose, account, contacts }: { opened: boolean; onClose: () => void; account: AccountRecord; contacts: ContactRecord[] }) {
+  const { services } = useApp();
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<{ done: boolean; text: string } | null>(null);
   useEffect(() => {
@@ -38,7 +39,7 @@ export function ExportContacts({ opened, onClose, account, contacts }: { opened:
       const fileName = `neptune-onyx-${account.network}-${slug}-contacts-${csvDate(Date.now()).slice(0, 10)}.csv`;
       if (NATIVE) {
         const { saveFile } = await import('../backend/native/appClient');
-        const where = await saveFile(fileName, text);
+        const where = await saveFile(fileName, text, services.accounts);
         setSaid(where ? { done: true, text: `Saved to ${where}.` } : { done: false, text: 'Not saved.' });
         return;
       }

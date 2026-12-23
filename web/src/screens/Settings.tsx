@@ -35,7 +35,7 @@ import { showBlock, showNau, useApp } from '../app/AppContext';
 import { errorText } from '../app/errorText';
 import { NewPasswordFields, newPasswordOk } from '../components/NewPasswordFields';
 import { Caution, Done, ErrorLine, Info } from '../components/Notice';
-import { DESKTOP, NATIVE } from '../app/platform';
+import { ANDROID, DESKTOP, NATIVE } from '../app/platform';
 import { SETTINGS_SPLIT, useLayout } from '../app/layout';
 import { installState, onInstallChange, promptInstall, type InstallState } from '../app/install';
 import { LINKS } from '../app/links';
@@ -53,7 +53,7 @@ import { PrivacyStatement } from './Privacy';
 import { ThirdPartyLicences } from './Licences';
 import { usePendingSends } from '../app/pending';
 import { isCancellation } from '../app/passkey';
-import { CLIPBOARD_RISK, FAST_SCAN, INSTALL_BENEFITS, MONTH_WHY, NOT_DURING_SEND } from '../app/words';
+import { CLIPBOARD_RISK, FAST_SCAN, INSTALL_BENEFITS, MONTH_WHY, NOT_DURING_SEND, PASSKEY_NAME, PASSKEY_UNLOCK } from '../app/words';
 import { FIAT_CURRENCIES, FIAT_LABELS, formatFiat, isFiatCurrency } from '../util/fiat';
 import { useQuote } from '../app/price';
 import { NETWORK_LABELS } from '../util/network';
@@ -502,7 +502,7 @@ function SettingsSections({ section }: { section: SectionKey }) {
       // The system's Save dialog: the person chooses where it goes, and hears where it went.
       try {
         const { saveFile } = await import('../backend/native/appClient');
-        const saved = await saveFile(fileName, text);
+        const saved = await saveFile(fileName, text, services.accounts);
         if (!saved) {
           setMessage({ done: false, text: 'Not saved. Export it again when you are ready.' });
           return;
@@ -832,6 +832,7 @@ function SettingsSections({ section }: { section: SectionKey }) {
                 </Group>
               )}
             </SettingItem>
+            {ANDROID && <TorSetting onChange={() => void testNode()} />}
             {/* Not about the node: which networks the wallet menu offers. */}
             <SettingItem name="Networks">
               <Switch
@@ -963,7 +964,7 @@ function AutoLockSetting() {
         <Text size="sm" c="dimmed">
           {background === 0
             ? 'Locking at once is the safest. A short wait lets you copy an address into another app and come back without unlocking again.'
-            : 'While it waits, anyone who picks up the unlocked device can use the wallet. A send still asks for the password or passkey unless you turned that off.'}
+            : 'While it waits, anyone who picks up the unlocked device can use the wallet. A send still asks for the password or a ' + PASSKEY_NAME + ' unless you turned that off.'}
         </Text>
       </Stack>
     </Stack>
@@ -995,7 +996,7 @@ function ConfirmSendsSetting() {
         ref={switchRef}
         labelPosition="left"
         classNames={SWITCH_ROW}
-        label="Ask for the password or passkey before each send"
+        label={`Ask for the password or ${PASSKEY_NAME} before each send`}
         description={on ? 'Asked on the review, before anything leaves this wallet.' : 'Sends from this wallet go out as soon as they are ready. Anyone with the unlocked device can send.'}
         checked={on}
         onChange={(e) => {
@@ -1085,7 +1086,7 @@ function ConfirmSendsOff({ onClose }: { onClose: () => void }) {
         {hasPasskey && (
           <>
             <Button leftSection={<IconFingerprint size={16} />} loading={passkeyBusy} onClick={() => void withPasskey()}>
-              Turn off with passkey
+              Turn off with {PASSKEY_NAME}
             </Button>
             {passkeyError && <ErrorLine>{passkeyError}</ErrorLine>}
             <Divider label="or use the password" labelPosition="center" />
@@ -1371,6 +1372,49 @@ function InstallCard() {
   );
 }
 
+// Everything the app asks the network, the node and the price site alike,
+// through Orbot, the Tor app for Android. There is no way around it: with
+// Orbot off, the app is offline rather than exposed.
+function TorSetting({ onChange }: { onChange: () => void }) {
+  const [tor, setTor] = useState<{ supported: boolean; on: boolean } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    void import('../backend/native/appClient').then(({ applyTor }) => applyTor()).then(setTor, (e) => setError(errorText(e)));
+  }, []);
+  const change = async (on: boolean) => {
+    setBusy(true);
+    setError(null);
+    try {
+      const { setTor: route } = await import('../backend/native/appClient');
+      setTor(await route(on));
+      onChange();
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <SettingItem name="Tor">
+      <Switch
+        labelPosition="left"
+        classNames={SWITCH_ROW}
+        label="Connect through Tor"
+        description={
+          tor && !tor.supported
+            ? "This phone's web view cannot use a proxy."
+            : 'Needs the Orbot app, running. Hides your internet address from the node. While this is on and Orbot is off, the wallet stays offline. Links open in your browser, without Tor.'
+        }
+        checked={tor?.on ?? false}
+        disabled={busy || !tor?.supported}
+        onChange={(e) => void change(e.currentTarget.checked)}
+      />
+      {error && <ErrorLine onClose={() => setError(null)}>{error}</ErrorLine>}
+    </SettingItem>
+  );
+}
+
 function PasskeyCard() {
   const { services, account, refresh } = useApp();
   const [supported, setSupported] = useState<boolean | null>(null);
@@ -1429,25 +1473,25 @@ function PasskeyCard() {
   // Where the passkey is kept is said in Privacy; here, what it does.
   if (supported === false && !enabled) {
     return (
-      <SettingItem name="Passkey unlock">
+      <SettingItem name={PASSKEY_UNLOCK}>
         <Text size="sm" c="dimmed">
-          {NATIVE ? 'Not available in this app. The password unlocks it.' : 'Not available here: it needs a device with a screen lock and a browser that supports passkeys.'}
+          {ANDROID ? 'Not available: it needs Android 11 or later and a fingerprint set up in the phone\'s settings. The password unlocks the wallet.' : NATIVE ? 'Not available in this app. The password unlocks it.' : 'Not available here: it needs a device with a screen lock and a browser that supports passkeys.'}
         </Text>
       </SettingItem>
     );
   }
   if (enabled) {
     return (
-      <SettingItem name="Passkey unlock">
+      <SettingItem name={PASSKEY_UNLOCK}>
         <Text size="sm" c="dimmed">
           On. The password still works, and backup files still use it.
         </Text>
-        <Button ref={actionRef} variant="light" aria-label="Turn off passkey unlock" onClick={() => setConfirmOff(true)}>
+        <Button ref={actionRef} variant="light" aria-label={`Turn off ${PASSKEY_NAME} unlock`} onClick={() => setConfirmOff(true)}>
           Turn off
         </Button>
-        <Sheet opened={confirmOff} onClose={() => setConfirmOff(false)} title="Turn off passkey unlock">
+        <Sheet opened={confirmOff} onClose={() => setConfirmOff(false)} title={`Turn off ${PASSKEY_NAME} unlock`}>
           <Stack>
-            <Text size="sm">Unlocking and sending then take the password. Passkey unlock can be set up again here.</Text>
+            <Text size="sm">Unlocking and sending then take the password. {PASSKEY_UNLOCK} can be set up again here.</Text>
             <Group grow>
               <Button variant="default" onClick={() => setConfirmOff(false)}>
                 Cancel
@@ -1463,24 +1507,24 @@ function PasskeyCard() {
             </Group>
           </Stack>
         </Sheet>
-        {justEnabled && <Done onClose={() => setJustEnabled(false)} focusOnMount>Passkey set up. From now on, unlock and approve sends with your fingerprint, face or device PIN.</Done>}
+        {justEnabled && <Done onClose={() => setJustEnabled(false)} focusOnMount>{ANDROID ? 'Fingerprint set up. From now on, unlock and approve sends with it.' : 'Passkey set up. From now on, unlock and approve sends with your fingerprint, face or device PIN.'}</Done>}
       </SettingItem>
     );
   }
   if (!open) {
     return (
-      <SettingItem name="Passkey unlock">
+      <SettingItem name={PASSKEY_UNLOCK}>
         <Text size="sm" c="dimmed">
-          Unlock and approve sends with your fingerprint, face or device PIN.
+          {ANDROID ? 'Unlock and approve sends with your fingerprint.' : 'Unlock and approve sends with your fingerprint, face or device PIN.'}
         </Text>
-        <Button ref={actionRef} variant="light" aria-label="Set up passkey unlock" disabled={!account || supported === null} onClick={() => setOpen(true)}>
+        <Button ref={actionRef} variant="light" aria-label={`Set up ${PASSKEY_NAME} unlock`} disabled={!account || supported === null} onClick={() => setOpen(true)}>
           Set up
         </Button>
       </SettingItem>
     );
   }
   return (
-    <SettingItem name="Passkey unlock">
+    <SettingItem name={PASSKEY_UNLOCK}>
     <form
       style={{ width: '100%' }}
       onSubmit={(e) => {
@@ -1491,7 +1535,7 @@ function PasskeyCard() {
       <Stack>
         <PasswordField
           label="Your password"
-          description="Needed once, to connect the passkey to this wallet."
+          description={`Needed once, to connect the ${PASSKEY_NAME} to this wallet.`}
           value={password}
           onChange={(e) => {
             setPassword(e.currentTarget.value);
@@ -1507,7 +1551,7 @@ function PasskeyCard() {
             Cancel
           </Button>
           <Button type="submit" loading={busy} disabled={!password}>
-            Create passkey
+            {ANDROID ? 'Continue' : 'Create passkey'}
           </Button>
         </Group>
         {error && <ErrorLine onClose={() => setError(null)}>{error}</ErrorLine>}

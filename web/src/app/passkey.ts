@@ -24,6 +24,8 @@ export interface PasskeyProvider {
   supported(): Promise<boolean>;
   enrol(userName: string): Promise<PasskeyEnrolment>;
   secret(credentialId: string, prfSalt: string): Promise<Uint8Array>;
+  /** Erase what the device keeps for it, where the app can. */
+  forget?(credentialId: string): Promise<void>;
 }
 
 export function toBase64Url(bytes: Uint8Array): string {
