@@ -11,6 +11,7 @@ from pathlib import Path
 
 APK, OUT = sys.argv[1], Path(sys.argv[2])
 APP = "org.abysswallet.test"
+ROUNDS = 15
 PASSWORD = "essai-telephone-1"
 OUT.mkdir(parents=True, exist_ok=True)
 results = []
@@ -310,7 +311,11 @@ def fingerprint_unlock():
     sh(f"monkey -p {APP} -c android.intent.category.LAUNCHER 1")
     wait("Confirm it is you", 60)
     touch()
-    wait("^Receive$", 60)
+    try:
+        wait("^Receive$", 60)
+    except RuntimeError:
+        main_thread()
+        raise
     wait("of your budget", 30)
     shot("10-rouvert-empreinte")
 
@@ -327,6 +332,36 @@ def password_unlock():
     shot("11-verrouille")
     press(fields()[0]); sh(f"input text {PASSWORD}"); sh("input keyevent ENTER")
     wait("^Receive$", 60)
+
+
+def main_thread():
+    """What the app's main thread was doing when Android last found it stuck."""
+    adb("root"); time.sleep(3); adb("wait-for-device")
+    names = sh("ls -t /data/anr").split()
+    for name in names[:1]:
+        text = sh(f"cat /data/anr/{name}")
+        (OUT / "anr.txt").write_text("\n\n".join(b for b in text.split("\n\n") if re.search(r'^"main"|tauri|wry|tao|Binder:|JavaBridge|WebView|native', b, re.M))[:55000])
+        return
+    # Not found stuck by Android yet: ask for the stacks.
+    sh(f"kill -3 $(pidof {APP})"); time.sleep(4)
+    names = sh("ls -t /data/anr").split()
+    if names:
+        (OUT / "anr.txt").write_text(sh(f"cat /data/anr/{names[0]}")[:55000])
+
+
+@step(f"Rouvrir {ROUNDS} fois avec l'empreinte sans se figer")
+def many_unlocks():
+    for n in range(1, ROUNDS + 1):
+        sh(f"am force-stop {APP}"); time.sleep(1)
+        sh(f"monkey -p {APP} -c android.intent.category.LAUNCHER 1")
+        try:
+            wait("Confirm it is you", 40)
+            touch()
+            wait("^Receive$", 40)
+        except RuntimeError:
+            main_thread()
+            raise RuntimeError(f"fige ou bloque a l'ouverture {n}")
+    return "aucun gel"
 
 
 @step("Tout effacer, restaurer avec les 18 mots, retrouver la meme adresse")
