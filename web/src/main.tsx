@@ -16,7 +16,7 @@ import { Starting } from './components/Starting';
 import { captureInstallPrompt } from './app/install';
 import { installNativeBehaviour, NATIVE } from './app/platform';
 import { AppProvider } from './app/AppContext';
-import { createServices, type Services } from './app/services';
+import { createServices, TorUnusableError, type Services } from './app/services';
 import { followSystemBars } from './app/systemBars';
 import { browserWindowOwner } from './app/windowOwner';
 import { theme } from './theme';
@@ -27,7 +27,7 @@ function Root() {
   const [owner] = useState(browserWindowOwner);
   const [where, setWhere] = useState<'asking' | 'elsewhere' | 'here'>('asking');
   const [services, setServices] = useState<Services | null>(null);
-  const [failure, setFailure] = useState<{ said: string; error: string } | null>(null);
+  const [failure, setFailure] = useState<{ said: string; error: string; tor?: boolean } | null>(null);
   useEffect(() => {
     void owner.acquire().then((mine) => setWhere(mine ? 'here' : 'elsewhere'));
   }, [owner]);
@@ -51,11 +51,11 @@ function Root() {
         owner.afterRelease = () => window.location.reload();
         setServices(s);
       },
-      (e) => setFailure({ said: 'Reload the page. If the app still does not start, copy the details and report the problem.', error: (e as Error).message }),
+      (e) => e instanceof TorUnusableError ? setFailure({ said: 'Tor is on, but it cannot be used on this phone now. Reload to try again, or go on without Tor: the node then sees your internet address.', error: e.message, tor: true }) : setFailure({ said: 'Reload the page. If the app still does not start, copy the details and report the problem.', error: (e as Error).message }),
     );
   }, [where, owner]);
   if (where === 'elsewhere') return <OpenElsewhere owner={owner} onHere={() => setWhere('here')} />;
-  if (failure) return <FailureScreen title="Abyss could not start" said={failure.said} error={failure.error} />;
+  if (failure) return <FailureScreen title="Abyss could not start" said={failure.said} error={failure.error} withoutTor={failure.tor} />;
   if (!services) return <Starting />;
   return (
     <AppProvider services={services}>

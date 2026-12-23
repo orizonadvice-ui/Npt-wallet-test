@@ -45,20 +45,33 @@ export function keepAwake(on: boolean): Promise<void> {
   return call<void>('app_keep_awake', { on });
 }
 
+/** On Android, copies a secret marked as one, cleared from the clipboard after a minute. */
+export function copySecret(text: string): Promise<void> {
+  return call<void>('device_copy_secret', { text });
+}
+
 /** Whether the page can go through Tor here, and whether it does. */
 export interface TorState {
   supported: boolean;
   on: boolean;
 }
 
+/** Whether requests go through Tor, as last answered: a node's .onion address is asked only then (node/rpc.ts). */
+let torOn = false;
+export const torInForce = () => torOn;
+const noted = (state: TorState): TorState => {
+  torOn = state.on;
+  return state;
+};
+
 /** On Android, puts the saved Tor choice in force. Resolves once it is; rejects when Tor is on and cannot be used. */
 export function applyTor(): Promise<TorState> {
-  return call<TorState>('device_tor_apply');
+  return call<TorState>('device_tor_apply').then(noted);
 }
 
 /** On Android, sends every request of the page through Orbot, or stops doing so. */
 export function setTor(on: boolean): Promise<TorState> {
-  return call<TorState>('device_tor_set', { on });
+  return call<TorState>('device_tor_set', { on }).then(noted);
 }
 
 /** On Android, whether a fingerprint or face that can guard a key is enrolled. */

@@ -1,12 +1,17 @@
 package org.abysswallet.device
 
 import android.app.Activity
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.hardware.biometrics.BiometricManager
 import android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_STRONG
 import android.hardware.biometrics.BiometricPrompt
 import android.os.Build
 import android.os.CancellationSignal
+import android.os.Handler
+import android.os.Looper
+import android.os.PersistableBundle
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.security.keystore.KeyProperties
@@ -38,6 +43,11 @@ class SealArgs {
 class OpenArgs {
     lateinit var id: String
     lateinit var sealed: String
+}
+
+@InvokeArg
+class CopyArgs {
+    lateinit var text: String
 }
 
 @InvokeArg
@@ -186,6 +196,41 @@ class DevicePlugin(private val activity: Activity) : Plugin(activity) {
             .generateKey()
     }
 
+    // --- Clipboard ---------------------------------------------------------
+
+    private val main = Handler(Looper.getMainLooper())
+    private val clipboard
+        get() = activity.getSystemService(ClipboardManager::class.java)
+    private val clearCopy = Runnable { runCatching { clearSecret() } }
+
+    /**
+     * Copies a secret marked as one, so Android shows no preview of it and
+     * keyboards keep no history of it, and clears the clipboard after a
+     * minute.
+     */
+    @Command
+    fun copySecret(invoke: Invoke) {
+        val text = invoke.parseArgs(CopyArgs::class.java).text
+        activity.runOnUiThread {
+            try {
+                val clip = ClipData.newPlainText(SECRET_CLIP, text)
+                clip.description.extras = PersistableBundle().apply { putBoolean(SENSITIVE, true) }
+                clipboard.setPrimaryClip(clip)
+                main.removeCallbacks(clearCopy)
+                main.postDelayed(clearCopy, CLIP_LIFE_MS)
+                invoke.resolve()
+            } catch (e: Exception) {
+                invoke.reject("The words could not be copied: ${e.message}")
+            }
+        }
+    }
+
+    private fun clearSecret() {
+        // Behind another app Android does not say what the clipboard holds: it is cleared all the same.
+        val label = clipboard.primaryClipDescription?.label
+        if (label == null || label.toString() == SECRET_CLIP) clipboard.clearPrimaryClip()
+    }
+
     // --- Tor ---------------------------------------------------------------
 
     private val preferences
@@ -234,6 +279,12 @@ class DevicePlugin(private val activity: Activity) : Plugin(activity) {
     @Command
     fun torSet(invoke: Invoke) {
         val on = invoke.parseArgs(TorArgs::class.java).on
+        // Off is kept first: a proxy that cannot be used must not keep the app from starting.
+        if (!on) preferences.edit().putBoolean(TOR, false).commit()
+        if (!on && !WebViewFeature.isFeatureSupported(WebViewFeature.PROXY_OVERRIDE)) {
+            invoke.resolve(torAnswer())
+            return
+        }
         activity.runOnUiThread {
             try {
                 route(on) {
@@ -257,6 +308,9 @@ class DevicePlugin(private val activity: Activity) : Plugin(activity) {
         const val TRANSFORMATION = "AES/GCM/NoPadding"
         const val IV_LENGTH = 12
         const val TOR = "tor"
+        const val SECRET_CLIP = "abyss-secret"
+        const val SENSITIVE = "android.content.extra.IS_SENSITIVE"
+        const val CLIP_LIFE_MS = 60_000L
         const val ORBOT = "socks://127.0.0.1:9050"
         // The page treats a message with "cancel" in it as a choice, not a failure.
         const val CANCELLED = "Cancelled"

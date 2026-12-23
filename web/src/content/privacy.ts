@@ -4,14 +4,14 @@
 // differently: the few sentences about that follow where it runs. A
 // paragraph may open with a lead-in in bold, written **like this**.
 
-import { DESKTOP, NATIVE } from '../app/platform';
+import { ANDROID, DESKTOP, NATIVE } from '../app/platform';
 
 export interface PrivacySection {
   title: string;
   paragraphs: string[];
 }
 
-export const PRIVACY_UPDATED = '2026-12-13';
+export const PRIVACY_UPDATED = '2026-12-23';
 
 /** The statement in a few lines, before its sections. */
 export const PRIVACY_SUMMARY =
@@ -44,7 +44,7 @@ export const PRIVACY: PrivacySection[] = [
           ? '**Updates.** The Android app carries its own files and never asks anyone whether a newer version is out. A new version comes only when you install one.'
           : '**The host serving the app.** The official site is vault.dev.useneptune.org, hosted on Microsoft Azure. The first visit loads the app\'s files from it, and the browser keeps them. After that the app asks the site whether a newer version is published: when you open it, about every hour while it is open, and each time you come back to it. It also asks the site for the list of open-source licences when you open that page. Like any web host, the site can log those requests, including your IP address. It receives nothing about your wallet.',
       "**The explorer, if you tap a link to it.** On Mainnet, a payment's details in History link each coin to a page about it on neptunefundamentals.org, which then knows that someone looked at that coin. The default node is on the same domain, so whoever runs both could tie the coin you looked at to your other questions. You choose whether to tap.",
-      '**Price sites, only if you turn on "Value in another currency" in Settings.** While it is on, and Home, Send, Receive or this setting is on screen, the app asks CoinGecko, or CoinPaprika when CoinGecko does not answer, for the price of NPT in the currency you chose: about every 10 minutes, or every 2 minutes while neither answers. They see your IP address and that this is a Neptune Cash wallet. They receive nothing about your wallet: no address, no balance. With the setting off, the app never contacts them.',
+      '**Price sites, only if you turn on "Value in another currency" in Settings.** While it is on, and Home, Statistics, Send, Receive or this setting is on screen, the app asks CoinGecko, or CoinPaprika when CoinGecko does not answer, for the price of NPT in the currency you chose: about every 10 minutes, or every 2 minutes while neither answers. They see your IP address and that this is a Neptune Cash wallet. They receive nothing about your wallet: no address, no balance. With the setting off, the app never contacts them.',
       "**Other links, only when you tap them.** Help, the websites under About, and GitHub (to report a problem, or to see what a new version changes) open in your browser. Those sites see your IP address, but not the page you came from.",
       '**Whoever you share with.** A payment request or its QR code carries your address, the amount, and any name or note you typed; the share sheet hands it to the app you pick. This app shows such a name to the person paying as unverified, since anyone can type any name. Nothing in a request reaches the chain.',
     ],
@@ -73,13 +73,16 @@ export const PRIVACY: PrivacySection[] = [
       'No analytics, no telemetry, no crash reporting, no advertising, no cookies for tracking. The Diagnostics and Report a problem pages show you facts about this device, the node\'s address, and how the last sync and the last failed send went; they send them nowhere, and copy them only when you ask.',
       'The camera, when you scan a code, is read on the device; no frame leaves it. The clipboard is written only when you copy something, and other apps can read it, so clear it after copying your seed phrase. The app never reads the clipboard by itself: it sees only what you paste, into a field or, as an image, into the scanner' +
         (NATIVE ? '.' : ', and the site tells the browser to refuse it clipboard reads altogether.'),
-      "Passkeys are made and kept by your device or its platform account, under that platform's own rules, and the platform may sync them; yours is listed there as Abyss followed by the wallet's network, such as Abyss (main), or as Neptune Vault if it was made before the app was renamed. The app keeps only the passkey's id and a key that is useless without it. Removing a wallet does not delete its passkey: delete it in your device's password settings.",
+      ANDROID
+        ? "Fingerprint unlock uses a key made in the phone's secure hardware, which never leaves it and which Android erases when a fingerprint is added. The app is told only whether the finger matched. Removing a wallet, or turning fingerprint unlock off, deletes its key."
+        : "Passkeys are made and kept by your device or its platform account, under that platform's own rules, and the platform may sync them; yours is listed there as Abyss followed by the wallet's network, such as Abyss (main), or as Neptune Vault if it was made before the app was renamed. The app keeps only the passkey's id and a key that is useless without it. Removing a wallet does not delete its passkey: delete it in your device's password settings.",
+      ...(ANDROID ? ['Connect through Tor, when it is on, sends every request the app makes through the Orbot app, so the node and the price sites do not see your internet address. With Orbot off, nothing is sent. Links you open go to your browser, without Tor.'] : []),
     ],
   },
   {
     title: 'Your choices',
     paragraphs: [
-      "You choose the node, and can run your own. You choose how to restore or rescan: Fast, which is preselected, tells the node which payments are yours; Private downloads the blocks and tells it nothing about your coins. You choose what goes into a payment request. Backup files are yours: written where you save them and never uploaded. The seed phrase, contacts, address names, the addresses you have given out, who each send paid with its amounts and fee, and your notes in them are encrypted with your password. Without it, anyone holding a file can still read its network, start block and date, and the file's name says the wallet's name and network. History can also be exported as a spreadsheet, and so can your contacts. Those files are yours too, written where you save them and never uploaded, but they are not encrypted: anyone holding one can read the payments in it, with the addresses, the amounts and your notes, or the names and addresses of your contacts.",
+      "You choose the node, and can run your own. You choose how to restore or rescan: Fast, which is preselected, tells the node which payments are yours; Private downloads the blocks and tells it nothing about your coins. You choose what goes into a payment request. Backup files are yours: written where you save them and never uploaded. The seed phrase, contacts, address names, the addresses you have given out, who each send paid with its amounts and fee, your notes, and your categories, budget and savings goal in them are encrypted with your password. Without it, anyone holding a file can still read its network, start block and date, and the file's name says the wallet's name and network. History can also be exported as a spreadsheet, and so can your contacts. Those files are yours too, written where you save them and never uploaded, but they are not encrypted: anyone holding one can read the payments in it, with the addresses, the amounts and your notes, or the names and addresses of your contacts.",
       'This statement describes the app as published under this version. If a later version changes what leaves the device, this page changes with it, and the date above moves.',
     ],
   },

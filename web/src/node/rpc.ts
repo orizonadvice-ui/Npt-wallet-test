@@ -7,6 +7,7 @@
 // types the handful of fields the app itself looks at.
 
 import { ANDROID } from '../app/platform';
+import { torInForce } from '../backend/native/appClient';
 import { findHeightForDate } from '../util/blockdate';
 
 export interface RpcBlockHeader {
@@ -219,6 +220,10 @@ export class NodeClient {
       paramsText === undefined
         ? JSON.stringify({ jsonrpc: '2.0', method, params, id })
         : '{"jsonrpc":"2.0","method":' + JSON.stringify(method) + ',"params":[' + paramsText + '],"id":' + id + '}';
+    // Without Tor the name would go to an ordinary name server, which could also answer it.
+    if (ANDROID && !torInForce() && /^https?:\/\/[^/]*\.onion(?::\d+)?(?:\/|$)/i.test(this.url)) {
+      throw new NodeError('This node has a .onion address. Turn on Connect through Tor in Settings, Advanced, to reach it.', 'network', method);
+    }
     let response: Response;
     try {
       response = await this.fetchImpl(this.url, {

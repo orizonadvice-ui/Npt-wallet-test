@@ -8,7 +8,12 @@ import { IconCheck, IconCopy } from '@tabler/icons-react';
 import { LINKS } from '../app/links';
 import { useCopied } from '../util/clipboard';
 
-export function FailureScreen({ title, said, error }: { title: string; said: string; error: string }) {
+export function FailureScreen({ title, said, error, withoutTor = false }: { title: string; said: string; error: string; withoutTor?: boolean }) {
+  const torOff = async () => {
+    const { setTor } = await import('../backend/native/appClient');
+    await setTor(false).catch(() => undefined);
+    location.reload();
+  };
   const [copied, copy] = useCopied();
   const details = () =>
     [`${title}: ${error}`, `Abyss ${__APP_VERSION__} (${__APP_COMMIT__})`, `Cross-origin isolated: ${self.crossOriginIsolated ? 'yes' : 'no'}`, navigator.userAgent].join('\n');
@@ -24,6 +29,11 @@ export function FailureScreen({ title, said, error }: { title: string; said: str
             {error}
           </Text>
           <Button onClick={() => location.reload()}>Reload</Button>
+          {withoutTor && (
+            <Button variant="default" onClick={() => void torOff()}>
+              Turn Tor off and start
+            </Button>
+          )}
           <Group gap="md" style={{ rowGap: 24 }}>
             <Button variant="light" className={copied ? 'vault-copied' : undefined} leftSection={copied ? <IconCheck size={16} /> : <IconCopy size={16} />} onClick={() => void copy(details(), 'Details copied')}>
               {copied ? 'Copied' : 'Copy details'}

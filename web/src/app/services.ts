@@ -48,9 +48,16 @@ export function nodeFor(url: string, network: Network): NodeClient {
   return new NodeClient(url, { isDefault: url === DEFAULT_NODE_URLS[network] });
 }
 
+/** Tor is on and cannot be used, so nothing was asked of anyone. */
+export class TorUnusableError extends Error {}
+
 export async function createServices(owner: WindowOwner): Promise<Services> {
   // Before anything can ask a node: with Tor on, no request goes out without it.
-  if (ANDROID) await applyTor();
+  if (ANDROID) {
+    await applyTor().catch((e) => {
+      throw new TorUnusableError((e as Error).message);
+    });
+  }
   const watchers = new Map<string, MempoolWatcher>();
   const db = await openVaultDb();
   const persistent = await requestPersistentStorage();

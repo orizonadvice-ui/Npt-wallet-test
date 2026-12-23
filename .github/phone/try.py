@@ -215,6 +215,9 @@ def create():
     words = words_on_screen()
     if not words:
         raise RuntimeError("les mots s'affichent mais Android ne les expose pas au script")
+    tap("^Copy words$", 20, scroll=True)
+    if find("(?i)could not (be )?cop"):
+        raise RuntimeError("la copie des mots echoue")
     tap("I have written them down", scroll=True)
     wait("Check your seed phrase")
     blanks = sorted({int(m[1]) for n in nodes() for m in [re.search(r"Word (\d+), empty", n[0])] if m})
@@ -262,6 +265,26 @@ def receive():
     sh("input keyevent BACK"); time.sleep(1)
 
 
+@step("Statistiques : ouvrir, fixer un budget et un objectif")
+def statistics():
+    tap("^Home$")
+    tap("^Statistics", 30, scroll=True)
+    wait("(?i)^spent$", 30)
+    time.sleep(1); shot("14-statistiques")
+    for button, amount, seen in (("^Set a budget$", "25", "0 of 25 NPT spent"), ("^Set a goal$", "100", "0 of 100 NPT")):
+        tap(button, 20, scroll=True)
+        time.sleep(1)
+        press(fields()[-1]); sh(f"input text {amount}"); sh("input keyevent ENTER")
+        time.sleep(3)
+        wait(seen, 30)
+    shot("15-budget")
+    for _ in range(8):
+        sh(f"input swipe {WIDTH//2} {int(HEIGHT*.35)} {WIDTH//2} {int(HEIGHT*.8)} 250")
+    tap("(?i)home$", 20)
+    wait("of your budget", 30)
+    shot("16-accueil-budget")
+
+
 @step("Activer l'empreinte dans l'app")
 def fingerprint_on():
     tap("^Settings$")
@@ -287,6 +310,7 @@ def fingerprint_unlock():
     wait("Confirm it is you", 60)
     touch()
     wait("^Receive$", 60)
+    wait("of your budget", 30)
     shot("10-rouvert-empreinte")
 
 

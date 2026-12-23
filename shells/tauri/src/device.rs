@@ -112,6 +112,13 @@ pub async fn device_biometric_forget(app: AppHandle, id: String) -> Result<()> {
     Ok(())
 }
 
+/// Copies a secret, marked as one, and clears it from the clipboard after a minute.
+#[tauri::command]
+pub async fn device_copy_secret(app: AppHandle, text: String) -> Result<()> {
+    let _: Option<Nothing> = ask(app, "copySecret", serde_json::json!({ "text": text })).await?;
+    Ok(())
+}
+
 /// Puts the saved Tor choice in force; answers once it is.
 #[tauri::command]
 pub async fn device_tor_apply(app: AppHandle) -> Result<Tor> {

@@ -24,6 +24,7 @@ import type { ContactRecord } from '../storage/db';
 import { abbreviateAddress } from '../util/address';
 import { decimalsProblem, typedTotalNau } from '../util/amount';
 import { fiatOf, formatFiat } from '../util/fiat';
+import { NARROW_SPACE } from '../util/format';
 import type { HistoryEntry } from '../util/history';
 import { ANY_TIME, periodLabel } from '../util/historyPeriod';
 import { balancesOf, bucketsOf, byCategory, byRecipient, percentOf, periodAt, stepPeriod, summaryOf, type PeriodUnit } from '../util/stats';
@@ -190,7 +191,7 @@ export function StatsView({ entries, heldNau, contacts, plan, onPlan, quote, now
             </Stat>
             {months > 1 && (
               <Stat label="Spent a month, on average">
-                <Amount nau={total.spentNau / BigInt(months)} />
+                ≈ {(Number(total.spentNau / BigInt(months)) / Number(NAU_PER_COIN)).toLocaleString('en-GB', { maximumFractionDigits: 2 }).replace(/,/g, NARROW_SPACE)} NPT
               </Stat>
             )}
             {total.largest && total.sends > 1 && (

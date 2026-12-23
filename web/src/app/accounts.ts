@@ -578,6 +578,7 @@ export class AccountService {
    */
   async deleteAccount(accountId: string): Promise<void> {
     if (this.unlockedId === accountId) await this.lock();
+    const passkey = (await this.db.get('accounts', accountId))?.passkey;
     // The sealed log first. Should the rest fail, a wallet with no log is a
     // wallet whose moved parts are empty; the other way round would leave a
     // log nobody can reach.
@@ -591,6 +592,8 @@ export class AccountService {
     const blockKeys = await tx.objectStore('blocks').index('byAccountHeight').getAllKeys(IDBKeyRange.bound([accountId, 0], [accountId, Number.MAX_SAFE_INTEGER]));
     for (const key of blockKeys) await tx.objectStore('blocks').delete(key);
     await tx.done;
+    // The phone's key for it opens nothing any more; one that will not go is harmless.
+    if (passkey) await this.passkeys?.forget?.(passkey.credentialId).catch(() => undefined);
   }
 
   /**

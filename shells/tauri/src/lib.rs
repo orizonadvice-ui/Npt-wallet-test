@@ -645,6 +645,7 @@ pub fn run() {
             device::device_biometric_seal,
             device::device_biometric_open,
             device::device_biometric_forget,
+            device::device_copy_secret,
             device::device_tor_apply,
             device::device_tor_set,
         ])

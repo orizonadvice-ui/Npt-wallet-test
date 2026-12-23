@@ -16,7 +16,7 @@ concurrency:
 jobs:
   web:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 45
     defaults:
       run:
         working-directory: web
@@ -28,6 +28,9 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
       - run: npm ci
+      # Many tests run against the wallet engine, built for the web.
+      - uses: ./.github/actions/wasm-tools
+      - run: npm run wasm:core
       - name: Types
         run: |
           npm run typecheck > "$RUNNER_TEMP/types.txt" 2>&1 || true

@@ -90,7 +90,7 @@ function StartMonth({ at }: { at: number }) {
 
 /** Copy words, under a shown phrase: it says Copied on itself for a moment. */
 export function CopyWords({ words }: { words: string[] }) {
-  const [copied, copy] = useCopied();
+  const [copied, copy] = useCopied({ secret: true });
   return (
     <UnstyledButton c={copied ? 'var(--v-ok-text)' : 'var(--v-accent-text)'} fz="sm" className="vault-tap-link vault-tap-link-start vault-link-icon" onClick={() => void copy(words.join(' '), 'Seed phrase copied')}>
       {copied ? <IconCheck size={16} aria-hidden /> : <IconCopy size={16} aria-hidden />}

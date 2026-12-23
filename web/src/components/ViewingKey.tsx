@@ -26,7 +26,7 @@ const WATCH_TYPE: Record<KeyKind, string> = {
 
 /** One of the two texts: what it is, what it gives away, the text in full, and Copy. */
 function KeyText({ name, note, text, primary }: { name: string; note: string; text: string; primary?: boolean }) {
-  const [copied, copy] = useCopied();
+  const [copied, copy] = useCopied({ secret: true });
   return (
     <Stack gap={6}>
       <div>

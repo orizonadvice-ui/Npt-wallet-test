@@ -7,12 +7,16 @@
 import { notifications } from '@mantine/notifications';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { ANDROID } from '../app/platform';
+
 // `failed` says what to do instead, where a screen has something better to
 // offer than trying again (Receive shows only a shortened address, so
 // long-pressing the text there would copy something that is not an address).
-async function write(text: string, failed: string): Promise<boolean> {
+async function write(text: string, failed: string, secret = false): Promise<boolean> {
   try {
-    await navigator.clipboard.writeText(text);
+    // Android is told that it is a secret: no preview, no keyboard history, and gone after a minute.
+    if (secret && ANDROID) await (await import('../backend/native/appClient')).copySecret(text);
+    else await navigator.clipboard.writeText(text);
     return true;
   } catch {
     // What to do instead needs longer.
@@ -37,7 +41,7 @@ const COPIED_MS = 1500;
  * A Copy button's state and its action: `copied` is true for a moment
  * after a copy, and `said` (such as "Address copied") is announced.
  */
-export function useCopied(): [boolean, (text: string, said: string, failed?: string) => Promise<void>] {
+export function useCopied({ secret = false }: { secret?: boolean } = {}): [boolean, (text: string, said: string, failed?: string) => Promise<void>] {
   const [copied, setCopied] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
@@ -48,12 +52,12 @@ export function useCopied(): [boolean, (text: string, said: string, failed?: str
     };
   }, []);
   const copy = useCallback(async (text: string, said: string, failed = FAILED) => {
-    if (!(await write(text, failed))) return;
+    if (!(await write(text, failed, secret))) return;
     announce(said);
     setCopied(true);
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => setCopied(false), COPIED_MS);
-  }, []);
+  }, [secret]);
   return [copied, copy];
 }
 
