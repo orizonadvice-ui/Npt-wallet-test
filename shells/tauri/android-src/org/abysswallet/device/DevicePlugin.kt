@@ -140,7 +140,8 @@ class DevicePlugin(private val activity: Activity) : Plugin(activity) {
             .build()
         val callback = object : BiometricPrompt.AuthenticationCallback() {
             override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
-                guarded(invoke) { then(result.cryptoObject.cipher) }
+                // The fingerprint has just unlocked this very cipher.
+                guarded(invoke) { then(cipher) }
             }
 
             override fun onAuthenticationError(code: Int, message: CharSequence) {
