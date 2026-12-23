@@ -88,6 +88,24 @@ def fields():
     return [n for n in nodes() if "EditText" in n[1]]
 
 
+def pasted_words():
+    for open_field in ("am start -a android.settings.APP_SEARCH_SETTINGS", "am start -a android.intent.action.INSERT -t vnd.android.cursor.dir/contact",
+                       "am start -a android.intent.action.SENDTO -d sms:"):
+        sh(open_field); time.sleep(5)
+        boxes = fields()
+        if boxes:
+            press(boxes[0]); sh("input keyevent 279"); time.sleep(2)
+            for n in nodes():
+                got = re.findall(r"\b[a-z]{3,8}\b", n[0])
+                if "EditText" in n[1] and len(got) >= 18:
+                    for _ in range(2):
+                        sh("input keyevent HOME"); time.sleep(1)
+                    sh(f"monkey -p {APP} -c android.intent.category.LAUNCHER 1"); time.sleep(3)
+                    return got[:18]
+        sh("input keyevent HOME"); time.sleep(1)
+    raise RuntimeError("les mots copies n'ont pas pu etre colles ailleurs")
+
+
 def shot(name, secret=False):
     (OUT / f"{name}.png").write_bytes(adb("exec-out", "screencap", "-p"))
     if not secret:
@@ -161,23 +179,10 @@ def create():
     tap("^Create a new wallet$")
     tap("Show the words", 90)
     time.sleep(1)
-    words = []
-    for _ in range(6):
-        texts = [n[0] for n in nodes()]
-        got = {}
-        for a, b in zip(texts, texts[1:]):
-            if a.isdigit() and 1 <= int(a) <= 18 and re.fullmatch("[a-z]+", b):
-                got[int(a)] = b
-        for t in texts:
-            m = re.fullmatch(r"(\d+)\.?\s+([a-z]+)", t)
-            if m:
-                got[int(m[1])] = m[2]
-        if len(got) == 18:
-            words = [got[i] for i in range(1, 19)]
-            break
-        time.sleep(1)
-    if not words:
-        raise RuntimeError(f"{len(got)} mots lus sur 18")
+    # Android gives the grid as one unread block, so the words come by the
+    # app's own Copy button, pasted into the phone's Settings search.
+    tap("(?i)^copy words", 20, scroll=True)
+    words = pasted_words()
     shot("2-mots-ecran-protege", secret=True)
     tap("I have written them down", scroll=True)
     wait("Check your seed phrase")
@@ -260,11 +265,17 @@ def password_unlock():
     wait("^Receive$", 60)
 
 
+@step("Theme sombre")
+def dark():
+    sh("cmd uimode night yes"); time.sleep(5)
+    shot("12-sombre")
+
+
 @step("Aucun plantage dans le journal d'Android")
 def crashes():
     log = adb("logcat", "-d").decode(errors="replace")
     pid_lines = [l for l in log.splitlines() if re.search(r"FATAL EXCEPTION|Fatal signal|ANR in", l) or (APP in l and "crash" in l.lower())]
-    (OUT / "journal.txt").write_text("\n".join(l for l in log.splitlines() if re.search(r"abyss|FATAL|Fatal signal|AndroidRuntime|DEBUG   :|chromium|RustStdout|Tauri", l)))
+    (OUT / "journal.txt").write_text("\n".join(l for l in log.splitlines() if re.search(r"abyss|FATAL|Fatal signal|AndroidRuntime: [^SULC>]|DEBUG   :|chromium|RustStdout|Tauri", l)))
     mine = [l for l in pid_lines if APP in l or "FATAL" in l or "Fatal signal" in l]
     if mine:
         raise RuntimeError(mine[0])
