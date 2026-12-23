@@ -88,24 +88,6 @@ def fields():
     return [n for n in nodes() if "EditText" in n[1]]
 
 
-def pasted_words():
-    for open_field in ("am start -a android.settings.APP_SEARCH_SETTINGS", "am start -a android.intent.action.INSERT -t vnd.android.cursor.dir/contact",
-                       "am start -a android.intent.action.SENDTO -d sms:"):
-        sh(open_field); time.sleep(5)
-        boxes = fields()
-        if boxes:
-            press(boxes[0]); sh("input keyevent 279"); time.sleep(2)
-            for n in nodes():
-                got = re.findall(r"\b[a-z]{3,8}\b", n[0])
-                if "EditText" in n[1] and len(got) >= 18:
-                    for _ in range(2):
-                        sh("input keyevent HOME"); time.sleep(1)
-                    sh(f"monkey -p {APP} -c android.intent.category.LAUNCHER 1"); time.sleep(3)
-                    return got[:18]
-        sh("input keyevent HOME"); time.sleep(1)
-    raise RuntimeError("les mots copies n'ont pas pu etre colles ailleurs")
-
-
 def shot(name, secret=False):
     (OUT / f"{name}.png").write_bytes(adb("exec-out", "screencap", "-p"))
     if not secret:
@@ -174,31 +156,68 @@ def launch():
     shot("1-accueil")
 
 
-@step("Creer un wallet : 18 mots, verification, mot de passe")
+def words_on_screen():
+    got = {}
+    for n in nodes():
+        for number, word in re.findall(r"(?<!\d)(\d{1,2})[.\s]*([a-z]{3,8})(?![a-z])", n[0]):
+            if 1 <= int(number) <= 18:
+                got.setdefault(int(number), word)
+    texts = [n[0] for n in nodes()]
+    for a, b in zip(texts, texts[1:]):
+        if re.fullmatch(r"\d{1,2}", a) and 1 <= int(a) <= 18 and re.fullmatch("[a-z]{3,8}", b):
+            got[int(a)] = b
+    return [got[i] for i in range(1, 19)] if len(got) == 18 else None
+
+
+made = {"by": None}
+
+
+@step("Creer un wallet : montrer les 18 mots et les verifier")
 def create():
     tap("^Create a new wallet$")
     tap("Show the words", 90)
     time.sleep(1)
-    # Android gives the grid as one unread block, so the words come by the
-    # app's own Copy button, pasted into the phone's Settings search.
-    tap("(?i)^copy words", 20, scroll=True)
-    words = pasted_words()
     shot("2-mots-ecran-protege", secret=True)
+    words = words_on_screen()
+    if not words:
+        raise RuntimeError("les mots s'affichent mais Android ne les expose pas au script")
     tap("I have written them down", scroll=True)
     wait("Check your seed phrase")
-    blanks = sorted({int(m[1]) for n in nodes() for m in [re.match(r"Word (\d+), empty", n[0])] if m})
+    blanks = sorted({int(m[1]) for n in nodes() for m in [re.search(r"Word (\d+), empty", n[0])] if m})
     if len(blanks) != 5:
         raise RuntimeError(f"cases vides : {blanks}")
     for i in blanks:
         tap(f"^{words[i-1]}$", 10, cls="Button")
+    shot("2b-verification", secret=True)
     tap("^Continue$", 10)
-    wait("Password", 20)
-    boxes = fields()
-    press(boxes[0]); sh(f"input text {PASSWORD}")
+    made["by"] = "creation"
+
+
+@step("Restaurer un wallet avec 18 mots")
+def restore():
+    if made["by"]:
+        return "pas necessaire, wallet cree"
+    from mnemonic import Mnemonic
+    sh(f"am force-stop {APP}"); time.sleep(2)
+    sh(f"monkey -p {APP} -c android.intent.category.LAUNCHER 1")
+    tap("^I already have a wallet$", 60)
+    tap("^With the seed phrase$", 20)
+    press(fields()[0])
+    for word in Mnemonic("english").generate(192).split():
+        sh(f"input text '{word}%s'")
+    time.sleep(1); sh("input keyevent 111"); time.sleep(1)
+    tap("^Continue with this seed phrase$", 20, scroll=True)
+    made["by"] = "restauration"
+
+
+@step("Choisir le mot de passe et arriver sur le solde")
+def password():
+    wait("(?i)password", 30)
+    press(fields()[0]); sh(f"input text {PASSWORD}")
     press(fields()[1]); sh(f"input text {PASSWORD}")
     sh("input keyevent 111"); time.sleep(1)
     shot("3-mot-de-passe")
-    tap("^Create wallet$", scroll=True)
+    tap("^(Create|Restore) wallet$", scroll=True)
     wait("^Receive$", 120)
     time.sleep(8)
     shot("4-solde")
@@ -274,9 +293,11 @@ def dark():
 @step("Aucun plantage dans le journal d'Android")
 def crashes():
     log = adb("logcat", "-d").decode(errors="replace")
+    ours = set(re.findall(r"Start proc (\d+):" + re.escape(APP), log))
     pid_lines = [l for l in log.splitlines() if re.search(r"FATAL EXCEPTION|Fatal signal|ANR in", l) or (APP in l and "crash" in l.lower())]
     (OUT / "journal.txt").write_text("\n".join(l for l in log.splitlines() if re.search(r"abyss|FATAL|Fatal signal|AndroidRuntime: [^SULC>]|DEBUG   :|chromium|RustStdout|Tauri", l)))
-    mine = [l for l in pid_lines if APP in l or "FATAL" in l or "Fatal signal" in l]
+    # Not the test tool's own: only lines of the app's processes, or naming it.
+    mine = [l for l in pid_lines if APP in l or l.split()[2] in ours]
     if mine:
         raise RuntimeError(mine[0])
 

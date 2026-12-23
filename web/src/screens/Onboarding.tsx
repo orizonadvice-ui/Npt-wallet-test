@@ -583,7 +583,9 @@ export function Onboarding() {
             {/* Covered until asked for, so whoever is looking, or a recording
                 of the screen, gets nothing until the person is ready: the
                 cells hold dots meanwhile, not the words. */}
-            <div className="vault-words-cover-host" ref={wordsRef} tabIndex={-1} aria-label={revealed ? 'Your seed phrase' : undefined}>
+            {/* No label of its own: Android's screen reader would say the label
+                in place of the words. */}
+            <div className="vault-words-cover-host" ref={wordsRef} tabIndex={-1}>
               <div inert={!revealed || undefined} aria-hidden={!revealed || undefined}>
                 <WordGrid words={revealed ? phrase : phrase.map(() => '••••••')} month={Date.now()} />
               </div>
