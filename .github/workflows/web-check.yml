@@ -1,0 +1,62 @@
+# The interface's own tests, and pictures of Statistics with made-up payments.
+name: Check the interface
+
+on:
+  push:
+    branches: [web-check]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-check
+  cancel-in-progress: true
+
+jobs:
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22.20.0
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - name: Types
+        run: |
+          npm run typecheck > "$RUNNER_TEMP/types.txt" 2>&1 || true
+          if grep 'error TS' "$RUNNER_TEMP/types.txt" | grep -vE "TS2307: Cannot find module '[./]*/public/wasm/"; then exit 1; fi
+          grep -q 'tsc --noEmit' "$RUNNER_TEMP/types.txt"
+      - name: Tests
+        if: always()
+        run: npx vitest run --reporter=dot 2>&1 | tail -n 150; exit ${PIPESTATUS[0]}
+      - name: Pictures
+        if: always()
+        run: |
+          npx vite --mode desktop --port 5199 --strictPort > "$RUNNER_TEMP/vite.log" 2>&1 &
+          sleep 8
+          mkdir -p "$RUNNER_TEMP/shots"
+          page=http://localhost:5199/preview/stats.html
+          shot() { google-chrome --headless=new --no-sandbox --disable-gpu --hide-scrollbars --window-size="$2,$3" --virtual-time-budget=9000 --screenshot="$RUNNER_TEMP/shots/$1.png" "$page$4" 2>> "$RUNNER_TEMP/chrome.log" || true; }
+          shot warm 500 2700 '?'
+          shot month 500 2700 '?'
+          shot year-dark 500 2700 '?unit=Year&scheme=dark'
+          shot all 500 2700 '?unit=All'
+          shot empty 500 1300 '?empty'
+          tail -n 25 "$RUNNER_TEMP/vite.log"
+          python3 -m pip install --quiet --break-system-packages pillow
+          SHOTS="$RUNNER_TEMP/shots" python3 - <<'PY'
+          import base64, io, os, pathlib
+          from PIL import Image
+          for p in sorted(pathlib.Path(os.environ["SHOTS"]).glob("*.png")):
+              b = io.BytesIO(); Image.open(p).convert("RGB").save(b, "JPEG", quality=80)
+              text = base64.b64encode(b.getvalue()).decode()
+              for i in range(0, len(text), 4000):
+                  print(f"@@{p.name}@@{text[i:i+4000]}")
+          PY

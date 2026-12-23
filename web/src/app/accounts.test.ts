@@ -12,6 +12,7 @@ import { AccountService, AlreadyHereError, clashingName, DEFAULT_LOCK_MS, lockTi
 import type { PasskeyProvider } from './passkey';
 import { readSendDetails } from './sendDetails';
 import { readReceivedNotes, writeReceivedNote } from './receivedNotes';
+import { changePlan, readPlan } from './moneyPlan';
 import { readSentNotes, writeSentNote } from './sentNotes';
 
 class FakePasskeys implements PasskeyProvider {
@@ -1045,10 +1046,13 @@ describe('account service', () => {
       await writeSentNote(core as unknown as WalletCore, service.engine, record.id, send(['beef:9'], 'Lunch'), '');
       // Back to the note typed on Send: no entry is needed.
       await writeSentNote(core as unknown as WalletCore, service.engine, record.id, send(['dad:1'], 'Gift'), 'Gift');
+      const plan = { categories: { 'c0ffee:3': 'home' as const }, budgetNau: '900', goal: { name: 'A bike', nau: '5000' } };
+      await changePlan(core as unknown as WalletCore, service.engine, record.id, () => plan);
       const file = await service.exportFile(record.id, 'pw');
       await service.lock();
       const restored = await service.importFile(file, 'pw');
       expect(await readSentNotes(core as unknown as WalletCore, service.engine, restored.id)).toEqual({ 'c0ffee:3': 'Rent for May', 'beef:9': '' });
+      expect(await readPlan(core as unknown as WalletCore, service.engine, restored.id)).toEqual(plan);
     } finally {
       vault.close();
     }

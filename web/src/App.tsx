@@ -24,6 +24,7 @@ import { Privacy } from './screens/Privacy';
 import { Receive } from './screens/Receive';
 import { Send } from './screens/Send';
 import { Settings, settingsPageTitle } from './screens/Settings';
+import { Stats } from './screens/Stats';
 import { Unlock } from './screens/Unlock';
 
 const TABS = [
@@ -38,6 +39,7 @@ const SCREEN_NAMES: Record<string, string> = {
   '/send': 'Send',
   '/receive': 'Receive',
   '/settings': 'Settings',
+  '/stats': 'Statistics',
   '/diagnostics': 'Report a problem',
   '/privacy': 'Privacy statement',
   '/onboarding': 'Set up',
@@ -332,6 +334,7 @@ export function App() {
           <Route path="/" element={gate(<Home returning={returning} />)} />
           <Route path="/receive" element={gate(<Receive />)} />
           <Route path="/send" element={gate(<Send />)} />
+          <Route path="/stats" element={gate(<Stats />)} />
           {/* Contacts is a page of Settings; the old address still leads there. */}
           <Route path="/contacts" element={gate(<Navigate to="/settings/contacts" replace />)} />
           <Route path="/settings" element={gate(<Settings />)} />

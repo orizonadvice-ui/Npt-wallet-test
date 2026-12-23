@@ -2,7 +2,7 @@
 
 import { ActionIcon, Button, Group, Menu, Paper, Select, Stack, Text, TextInput, Title, Tooltip, UnstyledButton } from '@mantine/core';
 import { useReducedMotion } from '@mantine/hooks';
-import { IconAlertCircle, IconArrowDownLeft, IconArrowUpRight, IconArrowsExchange, IconCheck, IconChevronDown, IconChevronRight, IconCircle, IconCircleCheck, IconCircleDot, IconClockPause, IconCopy, IconExternalLink, IconEye, IconEyeOff, IconHourglass, IconInfoCircle, IconRefresh, IconSearch, IconDownload, IconTable, IconWifiOff, IconX } from '@tabler/icons-react';
+import { IconAlertCircle, IconArrowDownLeft, IconArrowUpRight, IconArrowsExchange, IconChartBar, IconCheck, IconChevronDown, IconChevronRight, IconCircle, IconCircleCheck, IconCircleDot, IconClockPause, IconCopy, IconExternalLink, IconEye, IconEyeOff, IconHourglass, IconInfoCircle, IconRefresh, IconSearch, IconDownload, IconTable, IconWifiOff, IconX } from '@tabler/icons-react';
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 
@@ -16,6 +16,7 @@ import { useHistoryEntries } from '../app/historyEntries';
 import { EXPIRED_NOTE, handOver, mayStillGo, MEMPOOL_KEEPS_MS, removable, SEND_LIFETIME_MS, SEND_NOTE_MAX, type HandOver } from '../app/send';
 import { readReceivedNotes, receivedCoinOf, writeReceivedNote, type ReceivedNotes } from '../app/receivedNotes';
 import { readSentNotes, sentCoinOf, sentNoteOf, writeSentNote, type SentNotes } from '../app/sentNotes';
+import { CATEGORIES, categoriesOf, useMoneyPlan, withCategory, type Category } from '../app/moneyPlan';
 import { usePendingSends } from '../app/pending';
 import { fixedNau, useCountUp } from '../app/countUp';
 import { Amount, Figure, speakNau } from '../components/Amount';
@@ -25,6 +26,7 @@ import { QUOTE_OLD_MS, useQuote } from '../app/price';
 import { fiatOf, fiatParts } from '../util/fiat';
 import type { StoredUtxo } from '../backend/types';
 import { walletName, type AccountRecord, type ContactRecord, type HistoryRecord } from '../storage/db';
+import { budgetTone, Meter } from '../components/Meter';
 import { MoreButton } from '../components/MoreButton';
 import { csvDate, historyCsv, type CsvRow } from '../util/historyCsv';
 import { InstallNudge } from '../components/InstallNudge';
@@ -41,6 +43,7 @@ import { useCopied } from '../util/clipboard';
 import { coinKeyOfReceipt, type HistoryEntry } from '../util/history';
 import { ANY_TIME, inPeriod, periodChoices, periodLabel, totalsOf, type PeriodChoice } from '../util/historyPeriod';
 import { INCOMING_KEY_PREFIX } from '../wallet/mempool';
+import { percentOf, periodAt, summaryOf } from '../util/stats';
 import { arrivals, type Listed } from '../util/arrivals';
 import { dayAhead, dayKey, dayLabel, formatAbout, formatDate, formatDateTime, formatTime, timeAgo, whenInSentence } from '../util/time';
 
@@ -147,6 +150,12 @@ export function Home({ returning }: { returning: boolean }) {
   const entries = useHistoryEntries().map((e) =>
     e.kind === 'sent' && e.record.status === 'pending' && toSelf(e.record) ? { ...e, kind: 'self' as const, shownNau: BigInt(e.record.feeNau ?? '0') } : e,
   );
+  // What sends were for, and the monthly budget (Statistics); a category is set in a send's details.
+  const [plan, changePlan] = useMoneyPlan();
+  const categoryOf = categoriesOf(entries, plan ?? { categories: {} });
+  const [categoryError, setCategoryError] = useState<string | null>(null);
+  const monthSpentNau = summaryOf(entries, periodAt('month', Date.now())).spentNau;
+  const budgetPercent = plan?.budgetNau ? percentOf(monthSpentNau, BigInt(plan.budgetNau)) : null;
   // A payment that arrives while History is in view slides in with a brief
   // green wash (util/arrivals.ts); a wallet's first listing shows as it is.
   const listed = useRef<{ account: string; listed: Listed } | null>(null);
@@ -204,7 +213,10 @@ export function Home({ returning }: { returning: boolean }) {
   const [why, setWhy] = useState(false);
   // The sheet's technical rows are folded until asked for, and fold again for the next entry.
   const [tech, setTech] = useState(false);
-  useEffect(() => setTech(false), [opened]);
+  useEffect(() => {
+    setTech(false);
+    setCategoryError(null);
+  }, [opened]);
   const PAGE = 50;
   const location = useLocation();
   // Come back to by its tab or by going back, History is as it was left:
@@ -974,6 +986,28 @@ export function Home({ returning }: { returning: boolean }) {
         </div>
       </Paper>
 
+      {/* The way to Statistics: this month's spending, and the budget when there is one. */}
+      {loaded && (
+        <UnstyledButton className="vault-stats-link" onClick={() => navigate('/stats')}>
+          <Paper>
+            <div className="vault-stats-link-head">
+              <IconChartBar size={20} aria-hidden />
+              <span>
+                <Text span fw={600} display="block">
+                  Statistics
+                </Text>
+                <Text span size="sm" c="dimmed" display="block">
+                  <Spoken text={`${amount(monthSpentNau)} NPT spent this month`} />
+                  {budgetPercent !== null && !hidden && (budgetTone(budgetPercent) === 'over' ? ', over your budget' : `, ${Math.floor(budgetPercent)}% of your budget`)}
+                </Text>
+              </span>
+              <IconChevronRight size={20} aria-hidden />
+            </div>
+            {budgetPercent !== null && !hidden && <Meter percent={budgetPercent} tone={budgetTone(budgetPercent)} label="Budget spent this month" />}
+          </Paper>
+        </UnstyledButton>
+      )}
+
       {/* Notices about what happened and what to do, after the balance so it
           keeps the first screen: one about a send at a time, then the install offer. */}
       {/* How the last send that reached the node ended, until it confirms or is dismissed: a send that
@@ -1453,6 +1487,23 @@ export function Home({ returning }: { returning: boolean }) {
             )}
             {detail.kind === 'sent' && !detail.record.recipient && (
               <DetailRow label="Recipient" value="Not recorded. The send was made on another device or before a restore, so the amount above includes the fee." />
+            )}
+            {detail.kind === 'sent' && plan && sentCoinOf(detail.record) && (
+              <>
+                <Select
+                  label="Category"
+                  description={categoryOf(detail).guessed ? 'As your last send to them. Choose another to change it.' : undefined}
+                  allowDeselect={false}
+                  value={categoryOf(detail).category ?? 'none'}
+                  data={[{ value: 'none', label: 'No category' }, ...Object.entries(CATEGORIES).map(([value, label]) => ({ value, label }))]}
+                  onChange={(value) => {
+                    if (!value) return;
+                    setCategoryError(null);
+                    void changePlan((now) => withCategory(now, detail.record, value === 'none' ? null : (value as Category))).catch((e) => setCategoryError(errorText(e)));
+                  }}
+                />
+                {categoryError && <ErrorLine>{categoryError}</ErrorLine>}
+              </>
             )}
             {/* A note can be added or changed once the payment's coin is known; until then it is only shown. */}
             {account && detail.kind === 'received' && receivedCoinOf(detail.record) ? (

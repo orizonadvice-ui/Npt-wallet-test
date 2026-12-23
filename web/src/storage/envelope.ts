@@ -514,6 +514,8 @@ export interface BackupSecrets {
   receivedNotes?: Record<string, string>;
   /** Notes on sends as changed in History, by the first coin each spent. Absent in files from before they were kept. */
   sentNotes?: Record<string, string>;
+  /** What sends were for, a monthly budget and a savings goal (app/moneyPlan.ts). Absent in files from before it was kept. */
+  plan?: object;
   /** The wallet's name, which a restore takes when it is free. Absent in files from before it was kept. */
   name?: string;
 }
@@ -623,6 +625,7 @@ export async function openBackup(file: SealedExportFile, password: string, deriv
         sends: Array.isArray(parsed.sends) ? parsed.sends : undefined,
         receivedNotes: typeof parsed.receivedNotes === 'object' && parsed.receivedNotes !== null ? parsed.receivedNotes : undefined,
         sentNotes: typeof parsed.sentNotes === 'object' && parsed.sentNotes !== null ? parsed.sentNotes : undefined,
+        plan: typeof parsed.plan === 'object' && parsed.plan !== null ? parsed.plan : undefined,
         name: typeof parsed.name === 'string' ? parsed.name : undefined,
       },
       envelope: { version: 1, kdf: e.kdf, wrappedContentKey, seed: e.seed },

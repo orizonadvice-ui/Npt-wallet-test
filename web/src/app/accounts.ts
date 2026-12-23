@@ -23,6 +23,7 @@ import type { LastSend, SendStarted } from './send';
 import { givenFromFile, labelsFromFile, readGiven, readLabels, type AddressLabels } from './addressLabels';
 import { keepSendDetails, readSendDetails, sendDetailsForFile, sendDetailsFromFile } from './sendDetails';
 import { keepReceivedNotes, readReceivedNotes, receivedNotesFromFile, type ReceivedNotes } from './receivedNotes';
+import { keepPlan, NO_PLAN, planFromFile, planIsEmpty, readPlan } from './moneyPlan';
 import { keepSentNotes, readSentNotes, sentNotesFromFile, type SentNotes } from './sentNotes';
 
 export type LockListener = (locked: boolean) => void;
@@ -993,6 +994,7 @@ export class AccountService {
     const sends = sendDetailsForFile(history, await readSendDetails(this.core, this.engine, accountId).catch(() => []));
     const receivedNotes = await readReceivedNotes(this.core, this.engine, accountId).catch(() => ({}));
     const sentNotes = await readSentNotes(this.core, this.engine, accountId).catch(() => ({}));
+    const plan = await readPlan(this.core, this.engine, accountId).catch(() => NO_PLAN);
     // Where scanning starts is the engine's once the chain has moved: the
     // first pass, a fast restore or a rescan move it, and the record keeps
     // the height it was made with. A restore from the file starts here.
@@ -1000,7 +1002,7 @@ export class AccountService {
     return sealBackup(
       { network: record.network, birthdayHeight: scan?.birthdayHeight ?? record.birthdayHeight, exportedAt: Date.now() },
       record.envelope,
-      { contacts: contacts.map((c) => ({ name: c.name, address: c.address })), ...(record.name ? { name: record.name } : {}), ...(Object.keys(labels).length > 0 ? { labels } : {}), ...(given.length > 0 ? { given } : {}), ...(sends.length > 0 ? { sends } : {}), ...(Object.keys(receivedNotes).length > 0 ? { receivedNotes } : {}), ...(Object.keys(sentNotes).length > 0 ? { sentNotes } : {}) },
+      { contacts: contacts.map((c) => ({ name: c.name, address: c.address })), ...(record.name ? { name: record.name } : {}), ...(Object.keys(labels).length > 0 ? { labels } : {}), ...(given.length > 0 ? { given } : {}), ...(sends.length > 0 ? { sends } : {}), ...(Object.keys(receivedNotes).length > 0 ? { receivedNotes } : {}), ...(Object.keys(sentNotes).length > 0 ? { sentNotes } : {}), ...(planIsEmpty(plan) ? {} : { plan }) },
       password,
       this.derive,
     );
@@ -1076,6 +1078,7 @@ export class AccountService {
     let sends: SendDetails[] = [];
     let receivedNotes: ReceivedNotes = {};
     let sentNotes: SentNotes = {};
+    let plan = NO_PLAN;
     let namedInFile: string | undefined;
     if (file.version === 3) {
       const opened = await openBackup(file, password, this.derive);
@@ -1087,6 +1090,7 @@ export class AccountService {
       sends = sendDetailsFromFile(opened.secrets.sends);
       receivedNotes = receivedNotesFromFile(opened.secrets.receivedNotes);
       sentNotes = sentNotesFromFile(opened.secrets.sentNotes);
+      plan = planFromFile(opened.secrets.plan);
     } else {
       envelope = file.envelope;
       fromFile = file.contacts;
@@ -1164,6 +1168,7 @@ export class AccountService {
       await keepSendDetails(this.core, this.engine, record.id, sends);
       await keepReceivedNotes(this.core, this.engine, record.id, receivedNotes);
       await keepSentNotes(this.core, this.engine, record.id, sentNotes);
+      await keepPlan(this.core, this.engine, record.id, plan);
       if (epoch !== this.epoch) throw new UnlockCancelledError();
       this.setUnlocked(record.id);
       void this.strengthen(record.id, password).catch(() => undefined);
