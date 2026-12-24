@@ -205,6 +205,9 @@ describe.skipIf(!url)('on a real node', () => {
       return (await inside(toKeep.vault, ann)).totalNau === NPT;
     });
     while (Date.now() < at + 1000) await pause(1000);
+    // The wallet dates a transaction no later than the newest block, so one has to come after the date.
+    cli('mine-blocks-to-wallet', '1');
+    await pause(1000);
     await cashCheque(bens, cyd.core.vault!(forHeir.heir), await inside(forHeir.heir), cydsAddress, fee, () => undefined, true);
     await mineUntil('the heir paid', async () => (await cyd.held()) === NPT / 2n - fee);
     console.log('E2E heir paid after the date');

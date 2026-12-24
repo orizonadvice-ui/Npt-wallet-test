@@ -392,7 +392,7 @@ impl Opener {
         let lock = self.open(terms, kernel);
         if !accepts(&lock, kernel) {
             match self {
-                Opener::Heir(_) if kernel.timestamp.0.value() < terms.date_ms => bail!("The date of this vault has not come yet."),
+                Opener::Heir(_) if kernel.timestamp.0.value() < terms.date_ms => bail!("The date of this vault has not come yet. The network goes by the time of its newest block: on the day itself, wait for the next block, about ten minutes."),
                 _ => bail!("The vault did not open. Nothing was sent."),
             }
         }
