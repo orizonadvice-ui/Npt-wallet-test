@@ -33,6 +33,8 @@ const cli = (...args: string[]) => {
     throw new Error(`neptune-cli ${args[0]}: ${stdout}\n${stderr}`);
   }
 };
+/** Tenths of an NPT at most, in nau. */
+const nau = (npt: string) => ((BigInt(Math.round(Number(npt) * 10)) * NPT) / 10n).toString();
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** The wallet worker's answers, given on this thread (backend/browser/walletWorker.ts). */
@@ -137,7 +139,7 @@ describe.skipIf(!url)('on a real node', () => {
     await mineUntil('the first payment', async () => (await ann.held()) === 10n * NPT);
     console.log('E2E received 10');
 
-    const pay = (recipient: string, amount: string) => ann.send.send({ payments: [{ recipient, amount }], fee: '0.1', accept_lustration: true }, () => undefined);
+    const pay = (recipient: string, amount: string) => ann.send.send({ payments: [{ recipient, amount, amount_nau: nau(amount) }], fee: '0.1', accept_lustration: true }, () => undefined);
     await pay(await ben.core.address('ec_hybrid', 0), '2');
     await mineUntil('an ordinary send', async () => (await ben.held()) === 2n * NPT && (await ann.held()) === 10n * NPT - (NPT * 21n) / 10n);
     expect((await ann.history()).find((h) => h.kind === 'sent')?.status).toBe('confirmed');
@@ -170,7 +172,7 @@ describe.skipIf(!url)('on a real node', () => {
       await ann.held();
       return (await lookUpName(node, ben.core, 'ann', 'regtest'))?.address === mine;
     });
-    await ben.send.send({ payments: [{ recipient: nameClaim('ann', await ben.core.address('viewing', 0)), amount: '0.5' }], fee: '0.1', accept_lustration: true }, () => undefined);
+    await ben.send.send({ payments: [{ recipient: nameClaim('ann', await ben.core.address('viewing', 0)), amount: '0.5', amount_nau: nau('0.5') }], fee: '0.1', accept_lustration: true }, () => undefined);
     await mineUntil('the later claim', async () => {
       await ben.held();
       return (await ben.history()).filter((h) => h.kind === 'sent').every((h) => h.status === 'confirmed');
