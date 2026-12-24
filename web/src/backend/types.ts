@@ -300,6 +300,25 @@ export type WalletChange =
   | { op: 'putPrivate'; key: string; value: unknown }
   | { op: 'deletePrivate'; key: string };
 
+/** One part of a seed phrase cut into several (recovery.rs). Without `set` and `check` when it was typed in by its words. */
+export interface RecoveryPart {
+  index: number;
+  of: number;
+  need: number;
+  set?: string | null;
+  check?: string | null;
+  words: string[];
+}
+
+/** A second wallet beside the open one, by its seed phrase: a cheque's. Nothing of it is kept in the core. */
+export interface GuestWallet {
+  /** Its first Standard address. */
+  address(): Promise<string>;
+  announcementFlags(nextKeyIndices: NextKeyIndices): Promise<string>;
+  scanBlocks(blocksResponse: string, nextKeyIndices: NextKeyIndices, expectation: ScanExpectation): Promise<ScanResult>;
+  buildSend(inputs: StoredUtxo[], snapshotResponse: string, tipHeaderResponse: string, request: SendRequest, nowMs: number): Promise<SendPlan>;
+}
+
 /** Everything the app asks of the wallet core, unlocked or not. */
 export interface WalletCore {
   /** Version of the wasm wallet core package. */
@@ -313,6 +332,11 @@ export interface WalletCore {
   isValidAddress(encoded: string, network: string): Promise<boolean>;
   /** Why `words` cannot be a seed phrase, in plain words, or null when they can. */
   phraseProblem(words: string[]): Promise<string | null>;
+  /** Cut a phrase into `of` parts, any `need` of which give it back. */
+  splitPhrase?(words: string[], need: number, of: number): Promise<RecoveryPart[]>;
+  /** The phrase these parts give back; throws a sentence for the person when they do not. */
+  joinParts?(parts: RecoveryPart[]): Promise<string[]>;
+  guest?(phrase: string[], network: string): GuestWallet;
 
   /**
    * Load the account into memory. Replaces any previously unlocked one.

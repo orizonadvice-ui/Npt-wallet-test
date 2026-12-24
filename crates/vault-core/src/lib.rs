@@ -11,6 +11,7 @@ pub mod chain;
 pub mod kdf;
 pub mod ledger;
 pub mod migrate;
+pub mod recovery;
 pub mod scan;
 pub mod send;
 pub mod store;
@@ -33,6 +34,7 @@ mod wasm {
     use crate::kdf;
     use crate::ledger;
     use crate::migrate;
+    use crate::recovery;
     use crate::scan;
     use crate::send;
     use crate::store;
@@ -122,6 +124,21 @@ mod wasm {
     }
 
     /// An unlocked account. Holds the seed in wasm memory; drop it to lock.
+    /// Cut a phrase into parts: a `recovery::Part` array as JSON.
+    #[wasm_bindgen]
+    pub fn split_phrase(words: Vec<String>, need: usize, of: usize) -> Result<String, JsError> {
+        let parts = recovery::split(&words, need, of).map_err(js_err)?;
+        serde_json::to_string(&parts).map_err(|e| JsError::new(&e.to_string()))
+    }
+
+    /// The phrase a `recovery::Part` array (JSON) gives back.
+    #[wasm_bindgen]
+    pub fn join_parts(parts_json: &str) -> Result<Vec<String>, JsError> {
+        let parts: Vec<recovery::Part> = serde_json::from_str(parts_json)
+            .map_err(|e| JsError::new(&format!("cannot decode the parts: {e}")))?;
+        recovery::join(&parts).map_err(js_err)
+    }
+
     #[wasm_bindgen]
     pub struct Account(account::Account);
 

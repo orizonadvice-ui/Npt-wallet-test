@@ -46,6 +46,7 @@ import { StartBlockPicker, type StartLookup } from '../components/StartBlockPick
 import { MethodChoice } from '../components/MethodChoice';
 import { CopyWords, WordGrid } from '../components/WordGrid';
 import { Spoken } from '../components/Spoken';
+import { PartsSheet } from '../components/RecoveryParts';
 import { PasswordField } from '../components/PasswordField';
 import { ContactsPanel } from './Contacts';
 import { DeviceDetails } from './Diagnostics';
@@ -464,6 +465,7 @@ function SettingsSections({ section }: { section: SectionKey }) {
   // against changes, under a key only the password opens: so the export
   // asks for it, unlocked or not.
   const [exportAsking, setExportAsking] = useState(false);
+  const [partsOpen, setPartsOpen] = useState(false);
   const [exportPassword, setExportPassword] = useState('');
   const [exportPasswordError, setExportPasswordError] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
@@ -662,6 +664,14 @@ function SettingsSections({ section }: { section: SectionKey }) {
                 </Stack>
               )}
             </SettingItem>
+            <SettingItem name="Recovery parts">
+              <Text size="sm" c="dimmed">
+                Your seed phrase in parts for people you trust: some of them together bring the wallet back.
+              </Text>
+              <Button variant="light" onClick={() => setPartsOpen(true)} disabled={!account} aria-label="Make or check recovery parts">
+                Open
+              </Button>
+            </SettingItem>
             <SettingItem name="Backup file">
               <Text size="sm" c="dimmed">
                 {lastBackup ? `Saved ${lastBackup}.` : 'None saved yet.'} Also brings back the wallet&apos;s name, contacts, address names, who each send paid with its note, and your notes on payments received.
@@ -714,6 +724,7 @@ function SettingsSections({ section }: { section: SectionKey }) {
               </SettingItem>
             )}
           </div>
+            <PartsSheet opened={partsOpen} onClose={() => setPartsOpen(false)} />
             <Sheet opened={exportAsking} onClose={() => setExportAsking(false)} title="Export backup file">
               <form
                 onSubmit={(e) => {

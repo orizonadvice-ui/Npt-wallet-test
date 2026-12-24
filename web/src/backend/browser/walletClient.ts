@@ -1,7 +1,7 @@
 // Main-thread proxy for the wallet worker. Implements WalletCore by posting
 // one request per call and resolving on the matching reply.
 
-import type { InputPlan, KeyKind, LedgerAnswer, LedgerOp, NextKeyIndices, ScanExpectation, ScanResult, SendPlan, SendRequest, StoredUtxo, TwinCandidate, WalletChange, WalletCore, WalletPart, WatchAccess, MempoolScan } from '../types';
+import type { GuestWallet, InputPlan, KeyKind, LedgerAnswer, LedgerOp, NextKeyIndices, RecoveryPart, ScanExpectation, ScanResult, SendPlan, SendRequest, StoredUtxo, TwinCandidate, WalletChange, WalletCore, WalletPart, WatchAccess, MempoolScan } from '../types';
 import type { SeedEnvelope, SeedUnlock } from '../../storage/db';
 import { WrongPasswordError } from '../../storage/envelope';
 import type { WorkerRequest, WorkerResponse } from './walletWorker';
@@ -140,6 +140,20 @@ export class WalletWorkerClient implements WalletCore {
   }
   phraseProblem(words: string[]) {
     return this.call<string | null>('phraseProblem', [words]);
+  }
+  splitPhrase(words: string[], need: number, of: number) {
+    return this.call<RecoveryPart[]>('splitPhrase', [words, need, of]);
+  }
+  joinParts(parts: RecoveryPart[]) {
+    return this.call<string[]>('joinParts', [parts]);
+  }
+  guest(phrase: string[], network: string): GuestWallet {
+    return {
+      address: () => this.call<string>('guestAddress', [phrase, network]),
+      announcementFlags: (next) => this.call<string>('guestFlags', [phrase, network, next]),
+      scanBlocks: (blocks, next, expectation) => this.call<ScanResult>('guestScan', [phrase, network, blocks, next, expectation]),
+      buildSend: (inputs, snapshot, tipHeader, request, nowMs) => this.call<SendPlan>('guestBuildSend', [phrase, network, inputs, snapshot, tipHeader, request, nowMs]),
+    };
   }
   storeOpen(accountId: string) {
     return this.call<WalletPart[]>('storeOpen', [accountId]);

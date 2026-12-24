@@ -70,7 +70,7 @@ export function proofEstimate(last: LastProving | undefined, inputs: number | un
 export const MAX_SEND_ATTEMPTS = 3;
 
 /** How the core says a block arrived between the proofs and the tip it read (`TIP_MOVED` in send.rs). */
-const TIP_MOVED = 'a new block arrived while the send was being built';
+export const TIP_MOVED = 'a new block arrived while the send was being built';
 
 /** How long a note to self on a send may be: a short line. */
 export const SEND_NOTE_MAX = 120;

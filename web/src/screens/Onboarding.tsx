@@ -14,6 +14,7 @@ import { nodeFor } from '../app/services';
 import { PocLine } from '../components/PocNotice';
 import { Logo } from '../components/Logo';
 import { NewPasswordFields, newPasswordOk } from '../components/NewPasswordFields';
+import { JoinParts } from '../components/RecoveryParts';
 import { PhraseField, phraseWords } from '../components/PhraseField';
 import { Caution, ErrorLine, Info } from '../components/Notice';
 import { NATIVE } from '../app/platform';
@@ -32,7 +33,7 @@ import { PasswordField } from '../components/PasswordField';
 import { Sheet } from '../components/Sheet';
 import { useScreenWakeLock } from '../app/wakeLock';
 
-type Step = 'welcome' | 'existing' | 'show' | 'confirm' | 'password' | 'import' | 'file' | 'twin' | 'twinPassword';
+type Step = 'welcome' | 'existing' | 'show' | 'confirm' | 'password' | 'import' | 'file' | 'parts' | 'twin' | 'twinPassword';
 
 /** Change is gone once pressed: the focus goes to the choice now made, in the card it was in. */
 function openChoice(e: MouseEvent<HTMLElement>, open: () => void) {
@@ -391,6 +392,7 @@ export function Onboarding() {
     confirm: 'show',
     password: imported ? 'import' : 'confirm',
     import: 'existing',
+    parts: 'existing',
     file: 'existing',
     twin: twin?.viaFile ? 'file' : 'import',
     twinPassword: 'twin',
@@ -566,6 +568,7 @@ export function Onboarding() {
             </Text>
             <Button variant="light" onClick={() => setStep('import')}>With the seed phrase</Button>
             <Button variant="light" onClick={() => setStep('file')}>From a backup file</Button>
+            <Button variant="light" onClick={() => setStep('parts')}>With recovery parts</Button>
           </Stack>
         </Paper>
       )}
@@ -707,6 +710,26 @@ export function Onboarding() {
           nameError={nameError}
           onNameEdit={() => setNameError(null)}
         />
+      )}
+
+      {step === 'parts' && (
+        <Paper>
+          <Stack>
+            <StepTop onBack={stepBack} />
+            <Title order={2} tabIndex={-1} className="vault-step-title">Put the parts together</Title>
+            <Text size="sm" c="dimmed">
+              Ask the people you gave them to. Once there are enough, your 18 words come back: write them down again.
+            </Text>
+            <JoinParts
+              done="Bring the wallet back"
+              onPhrase={(words) => {
+                setPhrase(words);
+                setImported(true);
+                setStep('import');
+              }}
+            />
+          </Stack>
+        </Paper>
       )}
 
       {step === 'import' && (

@@ -176,6 +176,25 @@ pub fn phrase_problem(words: &[String]) -> Option<String> {
     account::phrase_problem(words)
 }
 
+/// Cut a phrase into parts, any `need` of which give it back.
+pub fn split_phrase(words: &[String], need: usize, of: usize) -> Result<Value> {
+    to_value(&vault_core::recovery::split(words, need, of)?)
+}
+
+/// The phrase that parts from `split_phrase` give back.
+pub fn join_parts(parts: Value) -> Result<Vec<String>> {
+    let parts: Vec<vault_core::recovery::Part> = from_value("the parts", parts)?;
+    vault_core::recovery::join(&parts).map_err(Into::into)
+}
+
+/// A second wallet beside the open one, for the length of one question: a
+/// cheque's, whose seed phrase is the cheque. It opens no store.
+pub fn guest(words: &[String], network: &str) -> Result<Vault> {
+    let vault = Vault::new();
+    vault.unlock(words, network)?;
+    Ok(vault)
+}
+
 /// Mock ProofCollection for mock-proof networks (regtest), bincode.
 pub fn mock_proof_collection(witness: &[u8]) -> Result<Vec<u8>> {
     send::mock_proof_collection(witness).map_err(Into::into)

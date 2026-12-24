@@ -102,6 +102,31 @@ async function handle(op: string, args: unknown[]): Promise<{ result: unknown; t
       return { result: m.is_valid_address(args[0] as string, args[1] as string) };
     case 'phraseProblem':
       return { result: m.phrase_problem(args[0] as string[]) ?? null };
+    case 'splitPhrase':
+      return { result: JSON.parse(m.split_phrase(args[0] as string[], args[1] as number, args[2] as number)) };
+    case 'joinParts':
+      return { result: m.join_parts(JSON.stringify(args[0])) };
+    // A cheque's own small wallet, opened for one question; the open wallet is not touched.
+    case 'guestAddress':
+    case 'guestFlags':
+    case 'guestScan':
+    case 'guestBuildSend': {
+      const [phrase, network, ...rest] = args as [string[], string, ...unknown[]];
+      const guest = new m.Account(phrase, network);
+      try {
+        if (op === 'guestAddress') return { result: guest.address('generation', 0n) };
+        if (op === 'guestFlags') return { result: guest.announcement_flags(JSON.stringify(rest[0])) };
+        if (op === 'guestScan') return { result: JSON.parse(guest.scan_blocks(rest[0] as string, '[]', JSON.stringify(rest[1]), JSON.stringify(rest[2]))) };
+        const plan = guest.build_send(JSON.stringify(rest[0]), rest[1] as string, rest[2] as string, JSON.stringify(rest[3]), rest[4] as number);
+        const witness = plan.witness();
+        const kernel = plan.kernel();
+        const summary = JSON.parse(plan.summary());
+        plan.free();
+        return { result: { witness, kernel, summary }, transfer: [witness.buffer, kernel.buffer] };
+      } finally {
+        guest.free();
+      }
+    }
     case 'unlock': {
       account?.free();
       account = new m.Account(args[0] as string[], args[1] as string);

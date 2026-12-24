@@ -2,7 +2,7 @@
 
 import { ActionIcon, Button, Group, Menu, Paper, Select, Stack, Text, TextInput, Title, Tooltip, UnstyledButton } from '@mantine/core';
 import { useReducedMotion } from '@mantine/hooks';
-import { IconAlertCircle, IconArrowDownLeft, IconArrowUpRight, IconArrowsExchange, IconChartBar, IconCheck, IconChevronDown, IconChevronRight, IconCircle, IconCircleCheck, IconCircleDot, IconClockPause, IconCopy, IconExternalLink, IconEye, IconEyeOff, IconHourglass, IconInfoCircle, IconRefresh, IconSearch, IconDownload, IconTable, IconWifiOff, IconX } from '@tabler/icons-react';
+import { IconAlertCircle, IconArrowDownLeft, IconArrowUpRight, IconArrowsExchange, IconChartBar, IconCheck, IconGift, IconChevronDown, IconChevronRight, IconCircle, IconCircleCheck, IconCircleDot, IconClockPause, IconCopy, IconExternalLink, IconEye, IconEyeOff, IconHourglass, IconInfoCircle, IconRefresh, IconSearch, IconDownload, IconTable, IconWifiOff, IconX } from '@tabler/icons-react';
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 
@@ -1004,6 +1004,25 @@ export function Home({ returning }: { returning: boolean }) {
               <IconChevronRight size={20} aria-hidden />
             </div>
             {budgetPercent !== null && !hidden && <Meter percent={budgetPercent} tone={budgetTone(budgetPercent)} label="Budget spent this month" />}
+          </Paper>
+        </UnstyledButton>
+      )}
+
+      {loaded && (
+        <UnstyledButton className="vault-stats-link" onClick={() => navigate('/cheques')}>
+          <Paper>
+            <div className="vault-stats-link-head">
+              <IconGift size={20} aria-hidden />
+              <span>
+                <Text span fw={600} display="block">
+                  Cheques
+                </Text>
+                <Text span size="sm" c="dimmed" display="block">
+                  Send or receive NPT by a code
+                </Text>
+              </span>
+              <IconChevronRight size={20} aria-hidden />
+            </div>
           </Paper>
         </UnstyledButton>
       )}

@@ -36,6 +36,7 @@ export function PhraseField({
   onError,
   checkPhrase,
   autoFocus,
+  label = 'Seed phrase (18 words)',
 }: {
   text: string;
   onText: (text: string) => void;
@@ -45,6 +46,7 @@ export function PhraseField({
   checkPhrase: (words: string[]) => Promise<string | null>;
   /** Focused when the dialog it is in opens. */
   autoFocus?: boolean;
+  label?: string;
 }) {
   useSecureScreen();
   const words = phraseWords(text);
@@ -64,7 +66,7 @@ export function PhraseField({
   }, [text]);
   return (
     <Textarea
-      label="Seed phrase (18 words)"
+      label={label}
       description={words.length === 0 ? undefined : words.length > 18 ? '18 words needed, you have ' + words.length : words.length + ' of 18 words'}
       autoCapitalize="none"
       autoCorrect="off"

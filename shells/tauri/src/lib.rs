@@ -85,6 +85,48 @@ fn wallet_phrase_problem(words: Vec<String>) -> Option<String> {
     vault_bridge::phrase_problem(&words)
 }
 
+#[tauri::command]
+fn wallet_split_phrase(words: Vec<String>, need: usize, of: usize) -> Result<Value> {
+    vault_bridge::split_phrase(&words, need, of)
+}
+
+#[tauri::command]
+fn wallet_join_parts(parts: Value) -> Result<Vec<String>> {
+    vault_bridge::join_parts(parts)
+}
+
+// A cheque's own small wallet, opened for each question and dropped after
+// it; the open wallet is not touched. They derive keys, so they run off the
+// thread that draws the window.
+
+#[tauri::command(async)]
+fn wallet_guest_address(phrase: Vec<String>, network: String) -> Result<String> {
+    vault_bridge::guest(&phrase, &network)?.address("generation", 0)
+}
+
+#[tauri::command(async)]
+fn wallet_guest_flags(phrase: Vec<String>, network: String, next_key_indices: Value) -> Result<String> {
+    vault_bridge::guest(&phrase, &network)?.announcement_flags(next_key_indices)
+}
+
+#[tauri::command(async)]
+fn wallet_guest_scan(phrase: Vec<String>, network: String, blocks_response: String, next_key_indices: Value, expectation: Value) -> Result<Value> {
+    vault_bridge::guest(&phrase, &network)?.scan_blocks(&blocks_response, Value::Array(Vec::new()), next_key_indices, expectation)
+}
+
+#[tauri::command(async)]
+fn wallet_guest_build_send(
+    phrase: Vec<String>,
+    network: String,
+    inputs: Value,
+    snapshot_response: String,
+    tip_header_response: String,
+    request: Value,
+    now_ms: u64,
+) -> Result<SendPlan> {
+    vault_bridge::guest(&phrase, &network)?.build_send(inputs, &snapshot_response, &tip_header_response, request, now_ms)
+}
+
 /// `content_key` comes with a new wallet, whose envelope was sealed on the
 /// page: the key its data is sealed under, handed over once.
 #[tauri::command]
@@ -608,6 +650,12 @@ pub fn run() {
             wallet_format_amount,
             wallet_is_valid_address,
             wallet_phrase_problem,
+            wallet_split_phrase,
+            wallet_join_parts,
+            wallet_guest_address,
+            wallet_guest_flags,
+            wallet_guest_scan,
+            wallet_guest_build_send,
             wallet_unlock,
             wallet_unlock_envelope,
             wallet_unlock_envelope_with_secret,

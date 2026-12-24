@@ -12,6 +12,7 @@ import { AccountService, AlreadyHereError, clashingName, DEFAULT_LOCK_MS, lockTi
 import type { PasskeyProvider } from './passkey';
 import { readSendDetails } from './sendDetails';
 import { readReceivedNotes, writeReceivedNote } from './receivedNotes';
+import { changeCheques, readCheques } from './cheques';
 import { changePlan, readPlan } from './moneyPlan';
 import { readSentNotes, writeSentNote } from './sentNotes';
 
@@ -1048,11 +1049,15 @@ describe('account service', () => {
       await writeSentNote(core as unknown as WalletCore, service.engine, record.id, send(['dad:1'], 'Gift'), 'Gift');
       const plan = { categories: { 'c0ffee:3': 'home' as const }, budgetNau: '900', goal: { name: 'A bike', nau: '5000' } };
       await changePlan(core as unknown as WalletCore, service.engine, record.id, () => plan);
+      const cheque = { id: 'c1', network: 'regtest' as const, height: 9, words: 'because curtain remove marble divide what early tilt debate evidence tag ramp acquire side tenant cloud nature index'.split(' '), address: 'nolgar1cheque', amount: '5', label: 'Lea', createdAt: 3 };
+      await changeCheques(core as unknown as WalletCore, service.engine, record.id, () => [cheque, { ...cheque, id: 'c2', goneAt: 4 }]);
       const file = await service.exportFile(record.id, 'pw');
       await service.lock();
       const restored = await service.importFile(file, 'pw');
       expect(await readSentNotes(core as unknown as WalletCore, service.engine, restored.id)).toEqual({ 'c0ffee:3': 'Rent for May', 'beef:9': '' });
       expect(await readPlan(core as unknown as WalletCore, service.engine, restored.id)).toEqual(plan);
+      // One that was cashed is not worth carrying over.
+      expect(await readCheques(core as unknown as WalletCore, service.engine, restored.id)).toEqual([cheque]);
     } finally {
       vault.close();
     }

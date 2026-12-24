@@ -5231,3 +5231,12 @@ html {
   flex: 1;
   min-width: 0;
 }
+
+/* A recovery part or a cheque: a code to scan from the screen. */
+.vault-part-qr {
+  display: block;
+  width: min(100%, 320px);
+  margin: 0 auto;
+  border-radius: var(--v-radius-xs);
+  background: #fff;
+}

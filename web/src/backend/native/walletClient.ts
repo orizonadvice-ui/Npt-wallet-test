@@ -7,7 +7,9 @@
 
 import type { SeedEnvelope, SeedUnlock } from '../../storage/db';
 import type {
+  GuestWallet,
   InputPlan,
+  RecoveryPart,
   KeyKind,
   LedgerAnswer,
   LedgerOp,
@@ -77,6 +79,26 @@ export class NativeWalletClient implements WalletCore {
 
   phraseProblem(words: string[]): Promise<string | null> {
     return call('wallet_phrase_problem', { words });
+  }
+
+  splitPhrase(words: string[], need: number, of: number): Promise<RecoveryPart[]> {
+    return call('wallet_split_phrase', { words, need, of });
+  }
+
+  joinParts(parts: RecoveryPart[]): Promise<string[]> {
+    return call('wallet_join_parts', { parts });
+  }
+
+  guest(phrase: string[], network: string): GuestWallet {
+    return {
+      address: () => call('wallet_guest_address', { phrase, network }),
+      announcementFlags: (nextKeyIndices) => call('wallet_guest_flags', { phrase, network, nextKeyIndices }),
+      scanBlocks: (blocksResponse, nextKeyIndices, expectation) => call('wallet_guest_scan', { phrase, network, blocksResponse, nextKeyIndices, expectation }),
+      buildSend: async (inputs, snapshotResponse, tipHeaderResponse, request, nowMs) => {
+        const plan = await call<WirePlan>('wallet_guest_build_send', { phrase, network, inputs, snapshotResponse, tipHeaderResponse, request, nowMs });
+        return { witness: fromBase64(plan.witness), kernel: fromBase64(plan.kernel), summary: plan.summary };
+      },
+    };
   }
 
   unlock(phrase: string[], network: string, contentKey?: Uint8Array): Promise<void> {
