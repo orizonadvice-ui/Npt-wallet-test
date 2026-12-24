@@ -1202,8 +1202,8 @@ describe('account service', () => {
 
 describe('the decoy', () => {
   it('opens in the wallet’s place with its own password, each way, and is not shown', async () => {
-    const db = await openVaultDb('decoy-' + crypto.randomUUID());
-    const service = new AccountService(db, new FakeCore() as unknown as WalletCore);
+    const db = await openVaultDb();
+    const service = new AccountService(db, new FakeCore() as unknown as WalletCore, 60_000);
     const real = await service.createAccount(await service.generatePhrase(), 'real password', 'regtest', 1);
     await expect(service.makeDecoy(real.id, 'wrong', 'other password', 5)).rejects.toBeInstanceOf(WrongPasswordError);
     await expect(service.makeDecoy(real.id, 'real password', 'real password', 5)).rejects.toThrow('differs');
