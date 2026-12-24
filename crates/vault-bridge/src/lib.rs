@@ -168,7 +168,7 @@ pub fn format_amount(nau: &str) -> Result<String> {
 /// Whether `encoded` is a valid receiving address for `network`.
 pub fn is_valid_address(encoded: &str, network: &str) -> Result<bool> {
     let network = parse_network(network)?;
-    Ok(account::parse_recipient(encoded, network).is_ok())
+    Ok(send::is_payable(encoded, network))
 }
 
 /// Why `words` cannot be a seed phrase, in plain words, or none when they can.
@@ -193,6 +193,40 @@ pub fn guest(words: &[String], network: &str) -> Result<Vault> {
     let vault = Vault::new();
     vault.unlock(words, network)?;
     Ok(vault)
+}
+
+/// Verify the newest block's proof, and with it the chain. `tip_response` is the raw text of `chain_tip`.
+pub fn check_chain(tip_response: &str, network: &str, now_ms: u64) -> Result<Value> {
+    let network = parse_network(network)?;
+    let block = result_of::<neptune_rpc_api::model::message::TipResponse>("the block", tip_response)?.block;
+    to_value(&vault_core::chainproof::check(network, block, now_ms)?)
+}
+
+/// What a node's index is asked for to find the claims of a name, as JSON text.
+pub fn name_flags(name: &str) -> Result<String> {
+    serde_json::to_string(&[vault_core::names::flag(name)?]).map_err(encoding)
+}
+
+/// The first claim of `name` in a `wallet_getBlocks` answer, or null.
+pub fn find_name(blocks_response: &str, name: &str, network: &str, expectation: Value) -> Result<Value> {
+    let network = parse_network(network)?;
+    let expectation: chain::Expectation = from_value("the expectation", expectation)?;
+    let blocks = result_of::<neptune_rpc_api::model::message::GetBlocksResponse>("blocks", blocks_response)?.blocks;
+    to_value(&vault_core::names::find(blocks, name, network, &expectation)?)
+}
+
+/// What a node's index is asked for to find a vault with an heir, as JSON text.
+pub fn vault_flags(code: &str) -> Result<String> {
+    let code = vault_core::heir::Code::parse(code)?;
+    serde_json::to_string(&[code.terms().flag()]).map_err(encoding)
+}
+
+/// The vault's coin in a `wallet_getBlocks` answer.
+pub fn vault_scan(code: &str, blocks_response: &str, expectation: Value) -> Result<Value> {
+    let code = vault_core::heir::Code::parse(code)?;
+    let expectation: chain::Expectation = from_value("the expectation", expectation)?;
+    let blocks = result_of::<neptune_rpc_api::model::message::GetBlocksResponse>("blocks", blocks_response)?.blocks;
+    to_value(&vault_core::heir::scan_blocks(code.terms(), blocks, &expectation)?)
 }
 
 /// Mock ProofCollection for mock-proof networks (regtest), bincode.
@@ -565,6 +599,47 @@ impl Vault {
         self.with(|account| {
             let plan =
                 send::build_send(account, &inputs, snapshot, tip_header, &request, now_ms)?;
+            Ok(SendPlan {
+                witness: BASE64.encode(&plan.witness),
+                kernel: BASE64.encode(&plan.kernel),
+                summary: to_value(&plan.summary)?,
+            })
+        })
+    }
+
+    /// Make up a vault with an heir. Nothing is paid yet.
+    pub fn vault_new(&self, date_ms: u64, amount_nau: &str, height: u64) -> Result<Value> {
+        let amount = amount::from_nau_string(amount_nau)?;
+        self.with(|account| to_value(&vault_core::heir::new_vault(account, date_ms, amount, height)?))
+    }
+
+    /// The same for a vault with an heir, by either of its codes.
+    pub fn vault_build_send(
+        &self,
+        code: &str,
+        inputs: Value,
+        snapshot_response: &str,
+        tip_header_response: &str,
+        request: Value,
+        now_ms: u64,
+    ) -> Result<SendPlan> {
+        let code = vault_core::heir::Code::parse(code)?;
+        let inputs: Vec<scan::StoredUtxo> = from_value("the inputs", inputs)?;
+        let snapshot =
+            result_of::<neptune_rpc_api::model::message::RestoreMembershipProofResponse>(
+                "the membership proof snapshot",
+                snapshot_response,
+            )?
+            .snapshot;
+        let tip_header = result_of::<neptune_rpc_api::model::message::TipHeaderResponse>(
+            "the tip header",
+            tip_header_response,
+        )?
+        .header;
+        let request: send::SendRequest = from_value("the send request", request)?;
+        self.with(|account| {
+            let plan =
+                send::build_vault_send(account, &code, &inputs, snapshot, tip_header, &request, now_ms)?;
             Ok(SendPlan {
                 witness: BASE64.encode(&plan.witness),
                 kernel: BASE64.encode(&plan.kernel),

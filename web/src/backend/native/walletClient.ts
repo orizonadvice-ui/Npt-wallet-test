@@ -7,7 +7,7 @@
 
 import type { SeedEnvelope, SeedUnlock } from '../../storage/db';
 import type {
-  GuestWallet,
+  CheckedChain, NameClaim, NewVault, GuestWallet,
   InputPlan,
   RecoveryPart,
   KeyKind,
@@ -96,6 +96,33 @@ export class NativeWalletClient implements WalletCore {
       scanBlocks: (blocksResponse, nextKeyIndices, expectation) => call('wallet_guest_scan', { phrase, network, blocksResponse, nextKeyIndices, expectation }),
       buildSend: async (inputs, snapshotResponse, tipHeaderResponse, request, nowMs) => {
         const plan = await call<WirePlan>('wallet_guest_build_send', { phrase, network, inputs, snapshotResponse, tipHeaderResponse, request, nowMs });
+        return { witness: fromBase64(plan.witness), kernel: fromBase64(plan.kernel), summary: plan.summary };
+      },
+    };
+  }
+
+  checkChain(tipResponse: string, network: string, nowMs: number): Promise<CheckedChain> {
+    return call('wallet_check_chain', { tipResponse, network, nowMs });
+  }
+
+  nameFlags(name: string): Promise<string> {
+    return call('wallet_name_flags', { name });
+  }
+
+  findName(blocksResponse: string, name: string, network: string, expectation: ScanExpectation): Promise<NameClaim | null> {
+    return call('wallet_find_name', { blocksResponse, name, network, expectation });
+  }
+
+  vaultNew(dateMs: number, amountNau: string, height: number): Promise<NewVault> {
+    return call('wallet_vault_new', { dateMs, amountNau, height });
+  }
+
+  vault(code: string): Omit<GuestWallet, 'address'> {
+    return {
+      announcementFlags: () => call('wallet_vault_flags', { code }),
+      scanBlocks: (blocksResponse, _next, expectation) => call('wallet_vault_scan', { code, blocksResponse, expectation }),
+      buildSend: async (inputs, snapshotResponse, tipHeaderResponse, request, nowMs) => {
+        const plan = await call<WirePlan>('wallet_vault_build_send', { code, inputs, snapshotResponse, tipHeaderResponse, request, nowMs });
         return { witness: fromBase64(plan.witness), kernel: fromBase64(plan.kernel), summary: plan.summary };
       },
     };

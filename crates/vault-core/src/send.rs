@@ -9,9 +9,11 @@ use anyhow::Context;
 use anyhow::Result;
 use neptune_consensus::block::block_header::BlockHeader;
 use neptune_consensus::transaction::announcement::Announcement;
+use neptune_consensus::transaction::lock_script::LockScriptAndWitness;
 use neptune_consensus::transaction::primitive_witness::PrimitiveWitness;
 use neptune_consensus::transaction::transaction_kernel::TransactionKernel;
 use neptune_primitives::mast_hash::MastHash;
+use neptune_primitives::network::Network;
 use num_traits::CheckedAdd;
 use num_traits::CheckedSub;
 use num_traits::Zero;
@@ -28,6 +30,7 @@ use neptune_rpc_api::model::block::transaction_kernel::RpcAbsoluteIndexSet;
 use neptune_rpc_api::model::wallet::mutator_set::RpcMsMembershipSnapshot;
 use neptune_rpc_api::model::wallet::transaction::RpcTransaction;
 use neptune_wallet::address::ReceivingAddress;
+use neptune_wallet::tasm_lib::prelude::Digest;
 use neptune_wallet::transaction_details::TransactionDetails;
 use neptune_wallet::transaction_output::TxOutput;
 use neptune_wallet::transaction_output::TxOutputList;
@@ -36,9 +39,12 @@ use neptune_wallet::utxo_notification::UtxoNotificationMethod;
 use serde::Deserialize;
 use serde::Serialize;
 
+use crate::account::parse_recipient;
 use crate::account::Account;
 use crate::account::KeyKind;
 use crate::amount;
+use crate::heir;
+use crate::names;
 use crate::scan::StoredUtxo;
 
 /// How a send that met a new block between its two questions to the node
@@ -238,6 +244,49 @@ pub fn change_output(account: &mut Account, request: &SendRequest, build_height:
     TxOutput::onchain_native_currency(amount, randomness, address, true)
 }
 
+/// Where one payment of a send goes: an address, a vault with an heir, or an
+/// address of one's own that is being given a name on the way.
+enum Payee {
+    Address(Box<ReceivingAddress>),
+    Named(Box<ReceivingAddress>, Announcement),
+    Vault(Box<heir::Terms>),
+}
+
+/// `abyss-name:1:<name>:<address>`: pay the address, and claim the name for it.
+pub const NAME_PREFIX: &str = "abyss-name:1:";
+
+impl Payee {
+    fn parse(text: &str, network: Network) -> Result<Self> {
+        let text = text.trim();
+        if text.starts_with(heir::HEIR_PREFIX) {
+            bail!("this is an heir's code, which takes money out of a vault and is not an address to pay to");
+        }
+        if text.starts_with(heir::VAULT_PREFIX) {
+            let code = heir::Code::parse(text)?;
+            code.terms().payable(network)?;
+            return Ok(Payee::Vault(Box::new(*code.terms())));
+        }
+        if let Some(rest) = text.strip_prefix(NAME_PREFIX) {
+            let (name, address) = rest.split_once(':').ok_or_else(|| anyhow!("this claim of a name is cut short"))?;
+            return Ok(Payee::Named(Box::new(parse_recipient(address, network)?), names::claim(name, address, network)?));
+        }
+        Ok(Payee::Address(Box::new(parse_recipient(text, network)?)))
+    }
+
+    /// The one who gets it, for telling two payments of a send apart.
+    fn digest(&self) -> Digest {
+        match self {
+            Payee::Address(address) | Payee::Named(address, _) => address.privacy_digest(),
+            Payee::Vault(terms) => terms.receiver_preimage().hash(),
+        }
+    }
+}
+
+/// Whether a send can pay `text`.
+pub fn is_payable(text: &str, network: Network) -> bool {
+    Payee::parse(text, network).is_ok()
+}
+
 /// Build the transaction details and primitive witness for a send.
 ///
 /// `snapshot` must be the node's answer to the membership-proof request from
@@ -250,6 +299,36 @@ pub fn build_send(
     request: &SendRequest,
     now_ms: u64,
 ) -> Result<SendPlan> {
+    build(account, inputs, snapshot, tip_header, request, now_ms, None)
+}
+
+/// The same for the coin of a vault with an heir, opened with the owner's
+/// seed phrase or the heir's code.
+pub fn build_vault_send(
+    account: &mut Account,
+    code: &heir::Code,
+    inputs: &[StoredUtxo],
+    snapshot: RpcMsMembershipSnapshot,
+    tip_header: RpcBlockHeader,
+    request: &SendRequest,
+    now_ms: u64,
+) -> Result<SendPlan> {
+    if code.terms().network != account.network() {
+        bail!("this vault is on another network");
+    }
+    let opener = code.opener(account)?;
+    build(account, inputs, snapshot, tip_header, request, now_ms, Some((code.terms(), opener)))
+}
+
+fn build(
+    account: &mut Account,
+    inputs: &[StoredUtxo],
+    snapshot: RpcMsMembershipSnapshot,
+    tip_header: RpcBlockHeader,
+    request: &SendRequest,
+    now_ms: u64,
+    vault: Option<(&heir::Terms, heir::Opener)>,
+) -> Result<SendPlan> {
     let network = account.network();
     let (amount, fee) = request.amounts()?;
     // Every address is read before anything else, so a bad one stops the
@@ -259,11 +338,16 @@ pub fn build_send(
     // payment of the sum does the same job.
     let mut payments = Vec::new();
     for (text, value) in request.payments()? {
-        let recipient = account.parse_address(&text)?;
-        if payments.iter().any(|(earlier, _): &(ReceivingAddress, NativeCurrencyAmount)| earlier.privacy_digest() == recipient.privacy_digest()) {
+        let payee = Payee::parse(&text, network)?;
+        if payments.iter().any(|(earlier, _): &(Payee, NativeCurrencyAmount)| earlier.digest() == payee.digest()) {
             bail!("the same address is paid twice in this send; pay it once, with the two amounts together");
         }
-        payments.push((recipient, value));
+        if let Payee::Vault(terms) = &payee {
+            if terms.amount != value {
+                bail!("this vault is made for {} NPT, and only for that", amount::format(terms.amount));
+            }
+        }
+        payments.push((payee, value));
     }
 
     let tip_header: BlockHeader = tip_header.into();
@@ -300,21 +384,47 @@ pub fn build_send(
         if !mutator_set.verify(neptune_wallet::tasm_lib::prelude::Tip5::hash(&recovery.utxo), &membership_proof) {
             bail!("Nothing was sent: what the node says about one of your coins does not add up. The coin may have been spent already, or a block may have arrived at the wrong moment. Wait for the next block, then try again; if it keeps happening, try another node.");
         }
-        let key = account.key(input.key_kind, input.key_index).clone();
-        if key.lock_script_hash() != recovery.utxo.lock_script_hash() {
-            bail!("input {} does not belong to {:?} key {}", input.hash, input.key_kind, input.key_index);
-        }
-        unlocked.push(UnlockedUtxo::unlock(
-            recovery.utxo.clone(),
-            key.lock_script_and_witness(),
-            membership_proof,
-        ));
+        let lock = if let Some((terms, _)) = &vault {
+            // What opens it depends on the finished transaction: filled in below.
+            if recovery.utxo != terms.utxo() {
+                bail!("input {} is not this vault's", input.hash);
+            }
+            LockScriptAndWitness::new(terms.program())
+        } else {
+            let key = account.key(input.key_kind, input.key_index).clone();
+            if key.lock_script_hash() != recovery.utxo.lock_script_hash() {
+                bail!("input {} does not belong to {:?} key {}", input.hash, input.key_kind, input.key_index);
+            }
+            key.lock_script_and_witness()
+        };
+        unlocked.push(UnlockedUtxo::unlock(recovery.utxo.clone(), lock, membership_proof));
     }
 
     // One output per payment, in the request's order, each announced on
     // chain. Owned when it pays one of our own keys.
     let mut outputs: Vec<TxOutput> = Vec::with_capacity(payments.len() + 1);
-    for (recipient, value) in &payments {
+    let mut extra: Vec<Announcement> = Vec::new();
+    for (payee, value) in &payments {
+        let recipient = match payee {
+            Payee::Address(recipient) => recipient,
+            Payee::Named(recipient, claim) => {
+                extra.push(claim.clone());
+                recipient
+            }
+            Payee::Vault(terms) => {
+                // Nobody's address: the owner and the heir find it by the vault's code.
+                extra.push(terms.announcement());
+                outputs.push(TxOutput::new(
+                    terms.utxo(),
+                    terms.sender_randomness(),
+                    terms.receiver_preimage().hash(),
+                    UtxoNotificationMethod::None,
+                    false,
+                    false,
+                ));
+                continue;
+            }
+        };
         let utxo = Utxo::new_native_currency(recipient.lock_script_hash(), *value);
         let owned = account.key_for_lock_script_hash(utxo.lock_script_hash()).is_some();
         let sender_randomness = account
@@ -324,7 +434,7 @@ pub fn build_send(
             utxo,
             sender_randomness,
             recipient.privacy_digest(),
-            UtxoNotificationMethod::OnChain(recipient.clone()),
+            UtxoNotificationMethod::OnChain((**recipient).clone()),
             owned,
             false,
         ));
@@ -358,7 +468,8 @@ pub fn build_send(
         timestamp,
         mutator_set,
         network,
-    );
+    )
+    .with_announcements(extra);
 
     let mut requires_lustration = false;
     if let Ok(status) = tip_header.pow.lustration_status() {
@@ -373,8 +484,12 @@ pub fn build_send(
         }
     }
 
-    let witness = details.primitive_witness();
+    let mut witness = details.primitive_witness();
     let kernel = witness.kernel.clone();
+    if let Some((terms, opener)) = &vault {
+        let opened = opener.opened(terms, &kernel)?;
+        witness.lock_scripts_and_witnesses.iter_mut().for_each(|lock| *lock = opened.clone());
+    }
     // The node identifies a transaction by its kernel MAST hash.
     let txid = kernel.mast_hash().to_hex();
 

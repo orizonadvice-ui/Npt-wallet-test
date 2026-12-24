@@ -1,7 +1,7 @@
 // Main-thread proxy for the wallet worker. Implements WalletCore by posting
 // one request per call and resolving on the matching reply.
 
-import type { GuestWallet, InputPlan, KeyKind, LedgerAnswer, LedgerOp, NextKeyIndices, RecoveryPart, ScanExpectation, ScanResult, SendPlan, SendRequest, StoredUtxo, TwinCandidate, WalletChange, WalletCore, WalletPart, WatchAccess, MempoolScan } from '../types';
+import type { CheckedChain, NameClaim, NewVault, GuestWallet, InputPlan, KeyKind, LedgerAnswer, LedgerOp, NextKeyIndices, RecoveryPart, ScanExpectation, ScanResult, SendPlan, SendRequest, StoredUtxo, TwinCandidate, WalletChange, WalletCore, WalletPart, WatchAccess, MempoolScan } from '../types';
 import type { SeedEnvelope, SeedUnlock } from '../../storage/db';
 import { WrongPasswordError } from '../../storage/envelope';
 import type { WorkerRequest, WorkerResponse } from './walletWorker';
@@ -153,6 +153,25 @@ export class WalletWorkerClient implements WalletCore {
       announcementFlags: (next) => this.call<string>('guestFlags', [phrase, network, next]),
       scanBlocks: (blocks, next, expectation) => this.call<ScanResult>('guestScan', [phrase, network, blocks, next, expectation]),
       buildSend: (inputs, snapshot, tipHeader, request, nowMs) => this.call<SendPlan>('guestBuildSend', [phrase, network, inputs, snapshot, tipHeader, request, nowMs]),
+    };
+  }
+  checkChain(tipResponse: string, network: string, nowMs: number) {
+    return this.call<CheckedChain>('checkChain', [tipResponse, network, nowMs]);
+  }
+  nameFlags(name: string) {
+    return this.call<string>('nameFlags', [name]);
+  }
+  findName(blocksResponse: string, name: string, network: string, expectation: ScanExpectation) {
+    return this.call<NameClaim | null>('findName', [blocksResponse, name, network, expectation]);
+  }
+  vaultNew(dateMs: number, amountNau: string, height: number) {
+    return this.call<NewVault>('vaultNew', [dateMs, amountNau, height]);
+  }
+  vault(code: string): Omit<GuestWallet, 'address'> {
+    return {
+      announcementFlags: () => this.call<string>('vaultFlags', [code]),
+      scanBlocks: (blocks, _next, expectation) => this.call<ScanResult>('vaultScan', [code, blocks, expectation]),
+      buildSend: (inputs, snapshot, tipHeader, request, nowMs) => this.call<SendPlan>('vaultBuildSend', [code, inputs, snapshot, tipHeader, request, nowMs]),
     };
   }
   storeOpen(accountId: string) {

@@ -11,6 +11,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 import { cashCheque, findCheque, type CashDeps } from './app/cheques';
+import { lookUpName, nameClaim } from './app/names';
 import { SendService } from './app/send';
 import { AccountService } from './app/accounts';
 import { EngineHost } from './backend/browser/engineHost';
@@ -74,6 +75,15 @@ export function wholeCore(m: CoreModule, name: string): WalletCore {
     storeCommit: (id: string, changes: WalletChange[]) => host.commit(id, changes),
     storeRemove: (id: string) => host.remove(id),
     ledger: (id: string, op: LedgerOp) => host.ledger(id, op),
+    checkChain: async (tip: string, network: string, now: number) => JSON.parse(m.check_chain(tip, network, now)),
+    nameFlags: async (name: string) => m.name_flags(name),
+    findName: async (blocks: string, name: string, network: string, expectation: unknown) => JSON.parse(m.find_name(blocks, name, network, JSON.stringify(expectation))),
+    vaultNew: async (date: number, nau: string, height: number) => JSON.parse(open().vault_new(date, nau, height)),
+    vault: (code: string) => ({
+      announcementFlags: async () => m.vault_flags(code),
+      scanBlocks: async (blocks: string, _next: unknown, expectation: unknown) => JSON.parse(m.vault_scan(code, blocks, JSON.stringify(expectation))),
+      buildSend: async (inputs: unknown[], snapshot: string, tip: string, request: unknown, now: number) => plan(open().vault_build_send(code, JSON.stringify(inputs), snapshot, tip, JSON.stringify(request), now)),
+    }),
     guest(phrase: string[], network: string): GuestWallet {
       const guest = new m.Account(phrase, network);
       return {
@@ -151,5 +161,58 @@ describe.skipIf(!url)('on a real node', () => {
     await mineUntil('the cheque cashed', async () => (await ben.held()) === 5n * NPT - fee);
     expect(await look()).toEqual({ coins: [], totalNau: 0n, everPaid: true });
     console.log('E2E cheque cashed');
-  }, 1_500_000);
+
+    // A name on the chain, then somebody else's later claim of it, which counts for nothing.
+    const mine = await ann.core.address('viewing', 0);
+    expect(await lookUpName(node, ben.core, 'ann', 'regtest')).toBeNull();
+    await pay(nameClaim('ann', mine), '0.5');
+    await mineUntil('the name', async () => {
+      await ann.held();
+      return (await lookUpName(node, ben.core, 'ann', 'regtest'))?.address === mine;
+    });
+    await ben.send.send({ payments: [{ recipient: nameClaim('ann', await ben.core.address('viewing', 0)), amount: '0.5' }], fee: '0.1', accept_lustration: true }, () => undefined);
+    await mineUntil('the later claim', async () => {
+      await ben.held();
+      return (await ben.history()).filter((h) => h.kind === 'sent').every((h) => h.status === 'confirmed');
+    });
+    expect((await lookUpName(node, ben.core, 'ann', 'regtest'))?.address).toBe(mine);
+    console.log('E2E name claimed, looked up, kept');
+
+    // A vault with an heir: refused before its date, taken after it; and another taken back by its owner.
+    const cyd = await wallet(m, node, 'cyd');
+    const bens = { ...deps, core: cyd.core };
+    const at = Date.now() + 150_000;
+    const start = (await node.tipHeader()).height;
+    const forHeir = await ann.core.vaultNew!(at, (NPT / 2n).toString(), start);
+    const toKeep = await ann.core.vaultNew!(at + 86_400_000, NPT.toString(), start);
+    const inside = (code: string, by = cyd) => findCheque(node, by.core, by.core.vault!(code), start);
+    await pay(forHeir.vault, '0.5');
+    await mineUntil('money in the first vault', async () => {
+      await ann.held();
+      return (await inside(forHeir.heir)).totalNau === NPT / 2n;
+    });
+    const cydsAddress = await cyd.core.address('generation', 0);
+    if (Date.now() < at) {
+      await expect(cashCheque(bens, cyd.core.vault!(forHeir.heir), await inside(forHeir.heir), cydsAddress, fee, () => undefined, true)).rejects.toThrow('has not come');
+      console.log('E2E heir refused before the date');
+    } else console.log('E2E the date passed too soon to try it early');
+    await expect(cashCheque(bens, cyd.core.vault!(forHeir.vault), await inside(forHeir.vault), cydsAddress, fee, () => undefined, true)).rejects.toThrow('another wallet');
+    await pay(toKeep.vault, '1');
+    await mineUntil('money in the second vault', async () => {
+      await ann.held();
+      return (await inside(toKeep.vault, ann)).totalNau === NPT;
+    });
+    while (Date.now() < at + 1000) await pause(1000);
+    await cashCheque(bens, cyd.core.vault!(forHeir.heir), await inside(forHeir.heir), cydsAddress, fee, () => undefined, true);
+    await mineUntil('the heir paid', async () => (await cyd.held()) === NPT / 2n - fee);
+    console.log('E2E heir paid after the date');
+    const before = await ann.held();
+    await cashCheque({ ...deps, core: ann.core }, ann.core.vault!(toKeep.vault), await inside(toKeep.vault, ann), await ann.core.address('generation', 0), fee, () => undefined, true);
+    await mineUntil('the owner paid back', async () => (await ann.held()) === before + NPT - fee);
+    console.log('E2E owner took the other back');
+
+    const checked = await ann.core.checkChain!(await node.tipBlockRaw(), 'regtest', Date.now());
+    expect(checked).toMatchObject({ mock: true, height: (await node.tipHeader()).height });
+    console.log('E2E newest block checked', JSON.stringify(checked));
+  }, 3_000_000);
 });

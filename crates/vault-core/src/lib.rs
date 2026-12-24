@@ -8,9 +8,12 @@
 pub mod account;
 pub mod amount;
 pub mod chain;
+pub mod chainproof;
+pub mod heir;
 pub mod kdf;
 pub mod ledger;
 pub mod migrate;
+pub mod names;
 pub mod recovery;
 pub mod scan;
 pub mod send;
@@ -31,9 +34,12 @@ mod wasm {
     use crate::account;
     use crate::amount;
     use crate::chain;
+    use crate::chainproof;
+    use crate::heir;
     use crate::kdf;
     use crate::ledger;
     use crate::migrate;
+    use crate::names;
     use crate::recovery;
     use crate::scan;
     use crate::send;
@@ -114,7 +120,7 @@ mod wasm {
     #[wasm_bindgen]
     pub fn is_valid_address(encoded: &str, network: &str) -> Result<bool, JsError> {
         let network = parse_network(network)?;
-        Ok(account::parse_recipient(encoded, network).is_ok())
+        Ok(send::is_payable(encoded, network))
     }
 
     /// Why `words` cannot be a seed phrase, or undefined when they can.
@@ -123,7 +129,54 @@ mod wasm {
         account::phrase_problem(&words)
     }
 
-    /// An unlocked account. Holds the seed in wasm memory; drop it to lock.
+    /// Verify the newest block's proof, and with it the chain. `tip_response`
+    /// is the raw text of `chain_tip`. Returns a `chainproof::Checked` as JSON.
+    #[wasm_bindgen]
+    pub fn check_chain(tip_response: &str, network: &str, now_ms: f64) -> Result<String, JsError> {
+        let network = parse_network(network)?;
+        let envelope: Envelope<neptune_rpc_api::model::message::TipResponse> =
+            serde_json::from_str(tip_response).map_err(|e| JsError::new(&format!("cannot decode the block: {e}")))?;
+        let checked = chainproof::check(network, envelope.result.block, now_ms as u64).map_err(js_err)?;
+        serde_json::to_string(&checked).map_err(|e| JsError::new(&e.to_string()))
+    }
+
+    /// What a node's index is asked for to find the claims of a name, as JSON text.
+    #[wasm_bindgen]
+    pub fn name_flags(name: &str) -> Result<String, JsError> {
+        serde_json::to_string(&[names::flag(name).map_err(js_err)?]).map_err(|e| JsError::new(&e.to_string()))
+    }
+
+    /// The first claim of `name` in a `wallet_getBlocks` answer: a `names::Claim` as JSON, or `null`.
+    #[wasm_bindgen]
+    pub fn find_name(blocks_response: &str, name: &str, network: &str, expectation_json: &str) -> Result<String, JsError> {
+        let network = parse_network(network)?;
+        let expectation: chain::Expectation = serde_json::from_str(expectation_json)
+            .map_err(|e| JsError::new(&format!("cannot decode the expectation: {e}")))?;
+        let envelope: Envelope<neptune_rpc_api::model::message::GetBlocksResponse> =
+            serde_json::from_str(blocks_response).map_err(|e| JsError::new(&format!("cannot decode blocks: {e}")))?;
+        let claim = names::find(envelope.result.blocks, name, network, &expectation).map_err(js_err)?;
+        serde_json::to_string(&claim).map_err(|e| JsError::new(&e.to_string()))
+    }
+
+    /// What a node's index is asked for to find a vault, by either of its codes, as JSON text.
+    #[wasm_bindgen]
+    pub fn vault_flags(code: &str) -> Result<String, JsError> {
+        let code = heir::Code::parse(code).map_err(js_err)?;
+        serde_json::to_string(&[code.terms().flag()]).map_err(|e| JsError::new(&e.to_string()))
+    }
+
+    /// The vault's coin in a `wallet_getBlocks` answer: a `ScanResult` as JSON.
+    #[wasm_bindgen]
+    pub fn vault_scan(code: &str, blocks_response: &str, expectation_json: &str) -> Result<String, JsError> {
+        let code = heir::Code::parse(code).map_err(js_err)?;
+        let expectation: chain::Expectation = serde_json::from_str(expectation_json)
+            .map_err(|e| JsError::new(&format!("cannot decode the expectation: {e}")))?;
+        let envelope: Envelope<neptune_rpc_api::model::message::GetBlocksResponse> =
+            serde_json::from_str(blocks_response).map_err(|e| JsError::new(&format!("cannot decode blocks: {e}")))?;
+        let result = heir::scan_blocks(code.terms(), envelope.result.blocks, &expectation).map_err(js_err)?;
+        serde_json::to_string(&result).map_err(|e| JsError::new(&e.to_string()))
+    }
+
     /// Cut a phrase into parts: a `recovery::Part` array as JSON.
     #[wasm_bindgen]
     pub fn split_phrase(words: Vec<String>, need: usize, of: usize) -> Result<String, JsError> {
@@ -139,6 +192,7 @@ mod wasm {
         recovery::join(&parts).map_err(js_err)
     }
 
+    /// An unlocked account. Holds the seed in wasm memory; drop it to lock.
     #[wasm_bindgen]
     pub struct Account(account::Account);
 
@@ -289,6 +343,43 @@ mod wasm {
             let request: send::SendRequest = serde_json::from_str(request_json)
                 .map_err(|e| JsError::new(&format!("cannot decode send request: {e}")))?;
             send::build_send(&mut self.0, &inputs, snapshot, tip_header, &request, now_ms as u64)
+                .map(SendPlan)
+                .map_err(js_err)
+        }
+
+        /// Make up a vault with an heir: a `heir::NewVault` as JSON. Nothing is paid yet.
+        pub fn vault_new(&self, date_ms: f64, amount_nau: &str, height: f64) -> Result<String, JsError> {
+            let amount = amount::from_nau_string(amount_nau).map_err(js_err)?;
+            let new = heir::new_vault(&self.0, date_ms as u64, amount, height as u64).map_err(js_err)?;
+            serde_json::to_string(&new).map_err(|e| JsError::new(&e.to_string()))
+        }
+
+        /// The same for a vault with an heir, by either of its codes. `snapshot_response` is the node's raw
+        /// JSON-RPC response text for `wallet_restoreMembershipProof`,
+        /// `tip_header_response` the raw text for `chain_tipHeader`.
+        pub fn vault_build_send(
+            &mut self,
+            code: &str,
+            inputs_json: &str,
+            snapshot_response: &str,
+            tip_header_response: &str,
+            request_json: &str,
+            now_ms: f64,
+        ) -> Result<SendPlan, JsError> {
+            let code = heir::Code::parse(code).map_err(js_err)?;
+            let inputs: Vec<scan::StoredUtxo> = serde_json::from_str(inputs_json)
+                .map_err(|e| JsError::new(&format!("cannot decode inputs: {e}")))?;
+            let snapshot: Envelope<neptune_rpc_api::model::message::RestoreMembershipProofResponse> =
+                serde_json::from_str(snapshot_response)
+                    .map_err(|e| JsError::new(&format!("cannot decode membership proof snapshot: {e}")))?;
+            let snapshot = snapshot.result.snapshot;
+            let tip_header: Envelope<neptune_rpc_api::model::message::TipHeaderResponse> =
+                serde_json::from_str(tip_header_response)
+                    .map_err(|e| JsError::new(&format!("cannot decode tip header: {e}")))?;
+            let tip_header = tip_header.result.header;
+            let request: send::SendRequest = serde_json::from_str(request_json)
+                .map_err(|e| JsError::new(&format!("cannot decode send request: {e}")))?;
+            send::build_vault_send(&mut self.0, &code, &inputs, snapshot, tip_header, &request, now_ms as u64)
                 .map(SendPlan)
                 .map_err(js_err)
         }

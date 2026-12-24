@@ -319,6 +319,33 @@ export interface GuestWallet {
   buildSend(inputs: StoredUtxo[], snapshotResponse: string, tipHeaderResponse: string, request: SendRequest, nowMs: number): Promise<SendPlan>;
 }
 
+/** What verifying the newest block's proof showed (chainproof.rs). */
+export interface CheckedChain {
+  height: number;
+  hash: string;
+  previous: string;
+  /** The first height the proof covers. */
+  from: number;
+  builtOn: string;
+  timestampMs: number;
+  work: string;
+  /** The network's own test proofs, which show nothing. */
+  mock: boolean;
+}
+
+/** The first claim of a name on the chain (names.rs). */
+export interface NameClaim {
+  name: string;
+  address: string;
+  height: number;
+}
+
+/** The two codes of a new vault with an heir (heir.rs). */
+export interface NewVault {
+  vault: string;
+  heir: string;
+}
+
 /** Everything the app asks of the wallet core, unlocked or not. */
 export interface WalletCore {
   /** Version of the wasm wallet core package. */
@@ -337,6 +364,15 @@ export interface WalletCore {
   /** The phrase these parts give back; throws a sentence for the person when they do not. */
   joinParts?(parts: RecoveryPart[]): Promise<string[]>;
   guest?(phrase: string[], network: string): GuestWallet;
+  /** Verify the newest block's proof, and with it the chain. `tipResponse` is the raw text of `chain_tip`. */
+  checkChain?(tipResponse: string, network: string, nowMs: number): Promise<CheckedChain>;
+  /** What the node's index is asked for to find the claims of a name, as JSON text. Throws a sentence for a name that cannot be one. */
+  nameFlags?(name: string): Promise<string>;
+  findName?(blocksResponse: string, name: string, network: string, expectation: ScanExpectation): Promise<NameClaim | null>;
+  /** Make up a vault with an heir for the unlocked wallet. Nothing is paid yet. */
+  vaultNew?(dateMs: number, amountNau: string, height: number): Promise<NewVault>;
+  /** The coin of a vault with an heir, by either of its codes; the owner's opens only with the owner's wallet unlocked. */
+  vault?(code: string): Omit<GuestWallet, 'address'>;
 
   /**
    * Load the account into memory. Replaces any previously unlocked one.

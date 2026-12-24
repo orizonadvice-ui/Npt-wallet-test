@@ -83,7 +83,7 @@ export async function changeCheques(core: WalletCore, engine: EngineParts, accou
  * cashed, as far as this wallet has seen.
  */
 export type ChequeState = 'unpaid' | 'waiting' | 'open' | 'gone';
-export function chequeState(cheque: Cheque, history: HistoryRecord[]): ChequeState {
+export function chequeState(cheque: Pick<Cheque, 'address' | 'goneAt'>, history: HistoryRecord[]): ChequeState {
   if (cheque.goneAt) return 'gone';
   const paid = history.filter((h) => h.kind === 'sent' && (h.recipient === cheque.address || h.payments?.some((p) => p.recipient === cheque.address)));
   if (paid.some((h) => h.status === 'confirmed')) return 'open';
@@ -98,10 +98,12 @@ export interface FoundCheque {
   everPaid: boolean;
 }
 
+/** A cheque's small wallet, or a vault with an heir (vaults.ts), which has no address of its own. */
+type Guest = Omit<GuestWallet, 'address'>;
 type FindNode = Pick<NodeClient, 'tipHeader' | 'hasCoinIndex' | 'blockHeightsByFlags' | 'getBlocksRaw' | 'batchAreBloomIndicesSet'>;
 
 /** Look a cheque up on the chain. The node learns which coin the cheque is, not who asks for whom. */
-export async function findCheque(node: FindNode, core: Pick<WalletCore, 'absoluteIndexSets'>, guest: GuestWallet, height: number): Promise<FoundCheque> {
+export async function findCheque(node: FindNode, core: Pick<WalletCore, 'absoluteIndexSets'>, guest: Guest, height: number): Promise<FoundCheque> {
   const coins = new Map<string, StoredUtxo>();
   const read = async (from: number, to: number) => {
     const blocks = await node.getBlocksRaw(from, to);
@@ -149,7 +151,7 @@ export class ChequeUnconfirmedError extends Error {
  * Throws RequiresLustrationError when the chain asks for the cheque's coin
  * to be made public and `acceptPublic` does not allow it.
  */
-export async function cashCheque(deps: CashDeps, guest: GuestWallet, found: FoundCheque, to: string, feeNau: bigint, onStage: (stage: CashStage) => void, acceptPublic = false): Promise<string> {
+export async function cashCheque(deps: CashDeps, guest: Guest, found: FoundCheque, to: string, feeNau: bigint, onStage: (stage: CashStage) => void, acceptPublic = false): Promise<string> {
   const { node, core, prover } = deps;
   const amountNau = found.totalNau - feeNau;
   if (amountNau <= 0n) throw new Error('The cheque holds less than the network fee, so it cannot be cashed.');

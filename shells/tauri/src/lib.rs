@@ -127,6 +127,50 @@ fn wallet_guest_build_send(
     vault_bridge::guest(&phrase, &network)?.build_send(inputs, &snapshot_response, &tip_header_response, request, now_ms)
 }
 
+/// Verify the newest block's proof: seconds of work, so off the thread that draws the window.
+#[tauri::command(async)]
+fn wallet_check_chain(tip_response: String, network: String, now_ms: u64) -> Result<Value> {
+    vault_bridge::check_chain(&tip_response, &network, now_ms)
+}
+
+#[tauri::command]
+fn wallet_name_flags(name: String) -> Result<String> {
+    vault_bridge::name_flags(&name)
+}
+
+#[tauri::command(async)]
+fn wallet_find_name(blocks_response: String, name: String, network: String, expectation: Value) -> Result<Value> {
+    vault_bridge::find_name(&blocks_response, &name, &network, expectation)
+}
+
+#[tauri::command(async)]
+fn wallet_vault_new(app: State<'_, App>, date_ms: u64, amount_nau: String, height: u64) -> Result<Value> {
+    app.vault.vault_new(date_ms, &amount_nau, height)
+}
+
+#[tauri::command]
+fn wallet_vault_flags(code: String) -> Result<String> {
+    vault_bridge::vault_flags(&code)
+}
+
+#[tauri::command(async)]
+fn wallet_vault_scan(code: String, blocks_response: String, expectation: Value) -> Result<Value> {
+    vault_bridge::vault_scan(&code, &blocks_response, expectation)
+}
+
+#[tauri::command(async)]
+fn wallet_vault_build_send(
+    app: State<'_, App>,
+    code: String,
+    inputs: Value,
+    snapshot_response: String,
+    tip_header_response: String,
+    request: Value,
+    now_ms: u64,
+) -> Result<SendPlan> {
+    app.vault.vault_build_send(&code, inputs, &snapshot_response, &tip_header_response, request, now_ms)
+}
+
 /// `content_key` comes with a new wallet, whose envelope was sealed on the
 /// page: the key its data is sealed under, handed over once.
 #[tauri::command]
@@ -656,6 +700,13 @@ pub fn run() {
             wallet_guest_flags,
             wallet_guest_scan,
             wallet_guest_build_send,
+            wallet_check_chain,
+            wallet_name_flags,
+            wallet_find_name,
+            wallet_vault_new,
+            wallet_vault_flags,
+            wallet_vault_scan,
+            wallet_vault_build_send,
             wallet_unlock,
             wallet_unlock_envelope,
             wallet_unlock_envelope_with_secret,

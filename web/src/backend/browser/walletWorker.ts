@@ -106,6 +106,27 @@ async function handle(op: string, args: unknown[]): Promise<{ result: unknown; t
       return { result: JSON.parse(m.split_phrase(args[0] as string[], args[1] as number, args[2] as number)) };
     case 'joinParts':
       return { result: m.join_parts(JSON.stringify(args[0])) };
+    case 'checkChain':
+      return { result: JSON.parse(m.check_chain(args[0] as string, args[1] as string, args[2] as number)) };
+    case 'nameFlags':
+      return { result: m.name_flags(args[0] as string) };
+    case 'findName':
+      return { result: JSON.parse(m.find_name(args[0] as string, args[1] as string, args[2] as string, JSON.stringify(args[3]))) };
+    case 'vaultNew':
+      return { result: JSON.parse(requireAccount().vault_new(args[0] as number, args[1] as string, args[2] as number)) };
+    case 'vaultFlags':
+      return { result: m.vault_flags(args[0] as string) };
+    case 'vaultScan':
+      return { result: JSON.parse(m.vault_scan(args[0] as string, args[1] as string, JSON.stringify(args[2]))) };
+    case 'vaultBuildSend': {
+      const [code, inputs, snapshotResponse, tipHeaderResponse, request, nowMs] = args as [string, unknown[], string, string, unknown, number];
+      const plan = requireAccount().vault_build_send(code, JSON.stringify(inputs), snapshotResponse, tipHeaderResponse, JSON.stringify(request), nowMs);
+      const witness = plan.witness();
+      const kernel = plan.kernel();
+      const summary = JSON.parse(plan.summary());
+      plan.free();
+      return { result: { witness, kernel, summary }, transfer: [witness.buffer, kernel.buffer] };
+    }
     // A cheque's own small wallet, opened for one question; the open wallet is not touched.
     case 'guestAddress':
     case 'guestFlags':

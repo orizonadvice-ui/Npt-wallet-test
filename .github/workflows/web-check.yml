@@ -73,6 +73,15 @@ jobs:
       - name: Engine tests
         run: cargo test --release --locked -p vault-core -p vault-qr -p vault-bridge 2>&1 | grep -vE "Compiling|Download" | tail -n 120; exit ${PIPESTATUS[0]}
 
+      # The real chain's newest block, from the wallet's own node: its proof must hold, and a changed one must not.
+      - name: The real chain's proof
+        if: always()
+        run: |
+          node=$(grep -A4 'DEFAULT_NODE_URLS' web/src/storage/db.ts | grep -oE "https://[^'\"]+" | head -1); echo "$node"
+          curl -sS -m 120 -X POST -H 'content-type: application/json' -d '{"jsonrpc":"2.0","method":"chain_tip","params":[],"id":1}' "$node" > "$RUNNER_TEMP/tip.json"; ls -l "$RUNNER_TEMP/tip.json"; head -c 300 "$RUNNER_TEMP/tip.json"; echo
+          curl -sS -m 60 -X POST -H 'content-type: application/json' -d '{"jsonrpc":"2.0","method":"archival_getBlockHeader","params":[62500],"id":1}' "$node" | head -c 1500; echo
+          TIP_JSON="$RUNNER_TEMP/tip.json" cargo test --release --locked -p vault-core --test realchain -- --nocapture 2>&1 | grep -vE "Compiling|Download" | tail -n 30; exit ${PIPESTATUS[0]}
+
   # Published flaws in what the app is built from, and which of them the Android app holds.
   flaws:
     runs-on: ubuntu-24.04

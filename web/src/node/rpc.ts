@@ -372,6 +372,11 @@ export class NodeClient {
     return (JSON.parse(text) as { result: { blockHeights: number[] } }).result.blockHeights;
   }
 
+  /** The newest block whole, its proof with it, as raw response text for the core to verify. A few megabytes. */
+  async tipBlockRaw(): Promise<string> {
+    return this.callRaw('chain_tip', [], this.timeoutMs * 6);
+  }
+
   /** The tip header as raw response text, plus its height and time for the app. */
   async tipHeaderRaw(): Promise<{ raw: string; height: number; timestampMs: number | null }> {
     const raw = await this.callRaw('chain_tipHeader');
