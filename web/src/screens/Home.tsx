@@ -70,12 +70,12 @@ const LISTINGS: [Listing, string][] = [
   ['waiting', 'Waiting'],
 ];
 
-/** What else the wallet does, a row each under Statistics. */
+/** What else the wallet does, under Statistics. */
 const MORE = [
-  { to: '/cheques', icon: IconGift, name: 'Cheques', what: 'Send or receive NPT by a code' },
-  { to: '/names', icon: IconAt, name: 'Names', what: 'Be paid as yourname.npt' },
-  { to: '/shared', icon: IconUsersGroup, name: 'Shared vaults', what: 'NPT that moves only when enough of you agree' },
-  { to: '/vaults', icon: IconBuildingBank, name: 'Vaults with an heir', what: 'Pass NPT on at a date you choose' },
+  { to: '/cheques', icon: IconGift, name: 'Cheques' },
+  { to: '/names', icon: IconAt, name: 'Names' },
+  { to: '/shared', icon: IconUsersGroup, name: 'Shared vaults' },
+  { to: '/vaults', icon: IconBuildingBank, name: 'Vaults with an heir' },
 ];
 
 export function Home({ returning }: { returning: boolean }) {
@@ -1017,25 +1017,21 @@ export function Home({ returning }: { returning: boolean }) {
         </UnstyledButton>
       )}
 
-      {loaded &&
-        MORE.map(({ to, icon: Icon, name, what }) => (
-          <UnstyledButton key={to} className="vault-stats-link" onClick={() => navigate(to)}>
-            <Paper>
-              <div className="vault-stats-link-head">
-                <Icon size={20} aria-hidden />
-                <span>
-                  <Text span fw={600} display="block">
-                    {name}
-                  </Text>
-                  <Text span size="sm" c="dimmed" display="block">
-                    {what}
-                  </Text>
-                </span>
-                <IconChevronRight size={20} aria-hidden />
-              </div>
-            </Paper>
-          </UnstyledButton>
-        ))}
+      {/* Two to a row and one line each, so that History stays in sight. */}
+      {loaded && (
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--mantine-spacing-sm)' }}>
+          {MORE.map(({ to, icon: Icon, name }) => (
+            <UnstyledButton key={to} className="vault-stats-link" onClick={() => navigate(to)} style={{ display: 'grid' }}>
+              <Paper p="sm" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <Icon size={20} aria-hidden style={{ flex: 'none' }} />
+                <Text span fw={600} size="sm">
+                  {name}
+                </Text>
+              </Paper>
+            </UnstyledButton>
+          ))}
+        </div>
+      )}
 
       {/* Notices about what happened and what to do, after the balance so it
           keeps the first screen: one about a send at a time, then the install offer. */}
