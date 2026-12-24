@@ -1,3 +1,4 @@
+import { said } from '../i18n/translate';
 import { Badge, Button, Divider, Group, Menu, Paper, Stack, Text, Title, UnstyledButton } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { IconFingerprint } from '@tabler/icons-react';
@@ -246,12 +247,12 @@ function ForgotPassword({ account, opened, onClose }: { account: AccountRecord; 
     try {
       await services.accounts.resetPassword(account.id, words, password);
       // Advice stays until closed; Settings, Backup says it too until a new file is saved.
-      notifications.show({ color: 'green', message: PASSWORD_RESET_DONE, autoClose: false });
+      notifications.show(said({ color: 'green', message: PASSWORD_RESET_DONE, autoClose: false }));
       close();
     } catch (e) {
       // Overtaken by a lock after the new password was set: it stays set, and the wallet locked.
       if (e instanceof UnlockCancelledError) {
-        notifications.show({ color: 'green', message: 'Password changed. Unlock with the new one.', autoClose: 10_000 });
+        notifications.show(said({ color: 'green', message: 'Password changed. Unlock with the new one.', autoClose: 10_000 }));
         close();
       } else setError(errorText(e));
     } finally {

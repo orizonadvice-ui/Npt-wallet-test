@@ -1,8 +1,10 @@
-// Dates and times, for every screen. The app is in English, so day and
-// month names are English whatever the device's language; left to the
+// Dates and times, for every screen. Day and month names are in the app's
+// language (i18n/translate.ts), whatever the device's; left to the
 // device, a Finnish phone wrote "lauantai" under "Yesterday". Only the clock
 // follows the device: 12 hours with AM and PM where it uses them ("8:55 PM"),
 // otherwise 24 ("20:55"). Dates put the day first: "22 Sept 2026".
+
+import { LANG } from '../i18n/translate';
 
 const deviceUses12Hours = (() => {
   try {
@@ -12,8 +14,9 @@ const deviceUses12Hours = (() => {
     return false;
   }
 })();
-const TIME_LOCALE = deviceUses12Hours ? 'en-US' : 'en-GB';
-const DATE_LOCALE = 'en-GB';
+const TIME_LOCALE = LANG === 'fr' ? 'fr-FR' : deviceUses12Hours ? 'en-US' : 'en-GB';
+const FRENCH = LANG === 'fr';
+const DATE_LOCALE = FRENCH ? 'fr-FR' : 'en-GB';
 
 /** A time of day: "8:55 PM", or "20:55" where the device keeps a 24-hour clock. */
 export function formatTime(ms: number): string {
@@ -69,8 +72,8 @@ const weekday = (ms: number, width: 'long' | 'short') => new Date(ms).toLocaleDa
  */
 export function dayLabel(ms: number, now = Date.now()): string {
   const days = daysBack(ms, now);
-  if (days === 0) return 'Today';
-  if (days === 1) return 'Yesterday';
+  if (days === 0) return FRENCH ? 'Aujourd’hui' : 'Today';
+  if (days === 1) return FRENCH ? 'Hier' : 'Yesterday';
   if (days !== null) return weekday(ms, 'long');
   if (new Date(ms).getFullYear() === new Date(now).getFullYear()) return dayMonth(ms);
   return formatDate(ms);
@@ -80,8 +83,8 @@ export function dayLabel(ms: number, now = Date.now()): string {
 export function formatWhen(ms: number, now = Date.now()): string {
   const time = formatTime(ms);
   const days = daysBack(ms, now);
-  if (days === 0) return `Today ${time}`;
-  if (days === 1) return `Yesterday ${time}`;
+  if (days === 0) return `${FRENCH ? 'Aujourd’hui' : 'Today'} ${time}`;
+  if (days === 1) return `${FRENCH ? 'Hier' : 'Yesterday'} ${time}`;
   if (days !== null) return `${weekday(ms, 'short')} ${time}`;
   if (new Date(ms).getFullYear() === new Date(now).getFullYear()) return `${dayMonth(ms)} ${time}`;
   return formatDate(ms);
@@ -95,6 +98,12 @@ export function formatWhen(ms: number, now = Date.now()): string {
 export function whenInSentence(ms: number, now = Date.now()): string {
   const time = formatTime(ms);
   const days = daysBack(ms, now);
+  if (FRENCH) {
+    if (days === 0) return `aujourd’hui à ${time}`;
+    if (days === 1) return `hier à ${time}`;
+    if (days !== null) return `${weekday(ms, 'long')} à ${time}`;
+    return `le ${new Date(ms).getFullYear() === new Date(now).getFullYear() ? dayMonth(ms) : formatDate(ms)} à ${time}`;
+  }
   if (days === 0) return `today at ${time}`;
   if (days === 1) return `yesterday at ${time}`;
   if (days !== null) return `on ${weekday(ms, 'long')} at ${time}`;
@@ -106,19 +115,20 @@ export function whenInSentence(ms: number, now = Date.now()): string {
 export function dayAhead(ms: number, now = Date.now()): string {
   const d = new Date(ms);
   const n = new Date(now);
-  if (sameDay(d, n)) return 'today';
+  if (sameDay(d, n)) return FRENCH ? 'aujourd’hui' : 'today';
   const next = new Date(n);
   next.setDate(n.getDate() + 1);
-  if (sameDay(d, next)) return 'tomorrow';
+  if (sameDay(d, next)) return FRENCH ? 'demain' : 'tomorrow';
+  if (FRENCH) return `le ${d.getFullYear() === n.getFullYear() ? dayMonth(ms) : formatDate(ms)}`;
   return d.getFullYear() === n.getFullYear() ? `on ${dayMonth(ms)}` : `on ${formatDate(ms)}`;
 }
 
 /** How long ago a moment was: "just now", "4 min ago", "2 h ago". */
 export function timeAgo(ms: number, now = Date.now()): string {
   const s = Math.max(0, Math.round((now - ms) / 1000));
-  if (s < 45) return 'just now';
-  if (s < 3600) return `${Math.round(s / 60)} min ago`;
-  return `${Math.round(s / 3600)} h ago`;
+  if (s < 45) return FRENCH ? 'à l’instant' : 'just now';
+  const length = s < 3600 ? `${Math.round(s / 60)} min` : `${Math.round(s / 3600)} h`;
+  return FRENCH ? `il y a ${length}` : `${length} ago`;
 }
 
 /**
@@ -136,5 +146,6 @@ export function formatDuration(seconds: number): string {
 /** An estimate, rounded as people say one: "about 40 s", "about 2 min". */
 export function formatAbout(seconds: number): string {
   const s = Math.max(1, Math.round(seconds));
-  return s < 90 ? `about ${s} s` : `about ${Math.round(s / 60)} min`;
+  const about = FRENCH ? 'environ' : 'about';
+  return s < 90 ? `${about} ${s} s` : `${about} ${Math.round(s / 60)} min`;
 }

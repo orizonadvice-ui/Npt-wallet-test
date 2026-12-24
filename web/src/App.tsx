@@ -24,6 +24,7 @@ import { Privacy } from './screens/Privacy';
 import { Receive } from './screens/Receive';
 import { Send } from './screens/Send';
 import { Settings, settingsPageTitle } from './screens/Settings';
+import { LANG, t } from './i18n/translate';
 import { Cheques } from './screens/Cheques';
 import { Names } from './screens/Names';
 import { Vaults } from './screens/Vaults';
@@ -108,7 +109,8 @@ export function App() {
   const hasWallet = Boolean(account);
   useEffect(() => {
     const name = screenName(pathname, hasWallet, locked, account);
-    document.title = name ? `${name} · Abyss` : 'Abyss';
+    document.title = name ? `${t(name)} · Abyss` : 'Abyss';
+    document.documentElement.lang = LANG;
   }, [pathname, hasWallet, locked, account]);
 
   // A new screen takes focus at its heading (every screen has an h2, some

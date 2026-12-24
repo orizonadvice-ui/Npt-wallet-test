@@ -6,6 +6,7 @@ import { Paper, Stack, Text, Title, UnstyledButton } from '@mantine/core';
 import { IconChevronLeft } from '@tabler/icons-react';
 import { useNavigate } from 'react-router-dom';
 
+import { LANG } from '../i18n/translate';
 import { PRIVACY, PRIVACY_SUMMARY, PRIVACY_UPDATED } from '../content/privacy';
 import { formatDate } from '../util/time';
 
@@ -34,6 +35,11 @@ export function PrivacyStatement() {
           What this wallet keeps, what it sends and to whom, and what is public. Last changed {formatDate(Date.parse(`${PRIVACY_UPDATED}T12:00:00`))}.
         </Text>
         <Paragraph text={PRIVACY_SUMMARY} />
+        {LANG === 'fr' && (
+          <Text size="sm" c="dimmed">
+            The full statement below is in English.
+          </Text>
+        )}
         {PRIVACY.map((section) => (
           <Stack key={section.title} gap="xs">
             <Title order={3} className="vault-prose-heading">

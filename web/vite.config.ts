@@ -149,8 +149,10 @@ export default defineConfig(({ mode }) => ({
     __APP_COMMIT__: JSON.stringify(commit),
     __APP_BUILT_AT__: JSON.stringify(builtAt),
   },
+  resolve: { alias: { '@abyss': fileURLToPath(new URL('./src/i18n', import.meta.url)) } },
   plugins: [
-    react(),
+    // JSX by way of the app's languages (src/i18n/jsx-runtime.ts).
+    react({ jsxImportSource: '@abyss' }),
     versionJson(),
     collectPackages(),
     licencesFile(mode),

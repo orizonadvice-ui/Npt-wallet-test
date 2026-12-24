@@ -164,3 +164,4 @@ export function suggestWords(typed: string): string[] {
 }
 
 export const SEED_WORD_COUNT = WORDS.length;
+export const SEED_WORDS: readonly string[] = WORDS;

@@ -11,7 +11,7 @@ export interface PrivacySection {
   paragraphs: string[];
 }
 
-export const PRIVACY_UPDATED = '2026-12-23';
+export const PRIVACY_UPDATED = '2026-12-24';
 
 /** The statement in a few lines, before its sections. */
 export const PRIVACY_SUMMARY =
@@ -46,6 +46,11 @@ export const PRIVACY: PrivacySection[] = [
       "**The explorer, if you tap a link to it.** On Mainnet, a payment's details in History link each coin to a page about it on neptunefundamentals.org, which then knows that someone looked at that coin. The default node is on the same domain, so whoever runs both could tie the coin you looked at to your other questions. You choose whether to tap.",
       '**Price sites, only if you turn on "Value in another currency" in Settings.** While it is on, and Home, Statistics, Send, Receive or this setting is on screen, the app asks CoinGecko, or CoinPaprika when CoinGecko does not answer, for the price of NPT in the currency you chose: about every 10 minutes, or every 2 minutes while neither answers. They see your IP address and that this is a Neptune Cash wallet. They receive nothing about your wallet: no address, no balance. With the setting off, the app never contacts them.',
       "**Other links, only when you tap them.** Help, the websites under About, and GitHub (to report a problem, or to see what a new version changes) open in your browser. Those sites see your IP address, but not the page you came from.",
+      "**Names ending in .npt.** Looking a name up asks the node which blocks carry it, so the node learns which name you looked for. Taking a name writes it on the chain with one of your addresses, for everyone to read, for good: anyone can then count the payments made to that address, though not their amounts.",
+      "**Cheques and vaults with an heir.** Looking one up asks the node about that one coin, so the node learns that someone at your internet address looks at it. Whoever holds a cheque's code can take its money, and whoever holds an heir's code can take the vault's from its date on. Both are kept encrypted here and in your backup files.",
+      ...(ANDROID
+        ? ["**Notifications, only if you turn them on.** About every half hour, with the app closed, the phone asks your node for the public messages of the new blocks, all of them, through Tor when that is on, and looks here for one that carries a mark of your addresses. The node learns no address from it. Those marks and the node's address are kept in the app's own storage without encryption, since the wallet stays locked: they open nothing, but they show which payments on the chain were made to you. No push service is used, and the notice shows no amount."]
+        : []),
       '**Whoever you share with.** A payment request or its QR code carries your address, the amount, and any name or note you typed; the share sheet hands it to the app you pick. This app shows such a name to the person paying as unverified, since anyone can type any name. Nothing in a request reaches the chain.',
     ],
   },
@@ -53,7 +58,7 @@ export const PRIVACY: PrivacySection[] = [
     title: 'What the node is trusted for',
     paragraphs: [
       'This wallet keeps no copy of the chain, so what it shows comes from the node. It checks what it cheaply can: that the blocks are the ones it asked for, that each follows the last one it scanned, that on Mainnet each carries real proof of work, that a payment it shows is announced to your key and carried by that block, and that the node runs the network your wallet is on. So on Mainnet a node cannot simply invent a confirmed payment; it would have to mine a block for it. It can show a pending payment that never confirms, and on the test networks it could invent either.',
-      'What it cannot check: the proof inside a block, and whether the node shows the heaviest chain or all of it. A dishonest node can hide payments or spends from you, show you a stale chain, and see which blocks you ask for. It can never spend your coins or learn your keys. For amounts that matter, wait until History shows several blocks since the payment confirmed (blocks come about every ten minutes), and use a node you trust or run your own.',
+      'The proof inside a block it checks when you ask: Check the chain, in Settings, Advanced, downloads the newest block from the node and verifies on this device that every block since a fixed one follows the rules. What it cannot check is whether the node shows the heaviest chain or all of it. A dishonest node can hide payments or spends from you, show you a stale chain, and see which blocks you ask for. It can never spend your coins or learn your keys. For amounts that matter, wait until History shows several blocks since the payment confirmed (blocks come about every ten minutes), and use a node you trust or run your own.',
     ],
   },
   {

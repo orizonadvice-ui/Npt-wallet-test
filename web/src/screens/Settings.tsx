@@ -34,6 +34,7 @@ import { BACKGROUND_LOCK_CHOICES_MS, backgroundLockOf, LOCK_CHOICES_MS, lockTime
 import { showBlock, showNau, useApp } from '../app/AppContext';
 import { errorText } from '../app/errorText';
 import { NewPasswordFields, newPasswordOk } from '../components/NewPasswordFields';
+import { chooseLang, LANG } from '../i18n/translate';
 import { Caution, Done, ErrorLine, Info } from '../components/Notice';
 import { ANDROID, DESKTOP, NATIVE } from '../app/platform';
 import { SETTINGS_SPLIT, useLayout } from '../app/layout';
@@ -875,6 +876,7 @@ function SettingsSections({ section }: { section: SectionKey }) {
         <Paper>
           <Stack>
             <AppearanceCard />
+            <LanguageField />
           </Stack>
         </Paper>
       )}
@@ -1300,6 +1302,30 @@ function AppearanceCard() {
         </label>
       ))}
     </fieldset>
+  );
+}
+
+// English or French (i18n/translate.ts). The texts are chosen as the app
+// starts, so a change starts it again, with the wallet locked.
+function LanguageField() {
+  const { services } = useApp();
+  return (
+    <Select
+      label="Language"
+      description="The app starts again in the new language. You unlock the wallet once more."
+      data={[
+        { value: 'en', label: 'English' },
+        { value: 'fr', label: 'Français' },
+      ]}
+      value={LANG}
+      allowDeselect={false}
+      onChange={(v) => {
+        if (v !== 'en' && v !== 'fr') return;
+        if (v === LANG) return;
+        chooseLang(v);
+        void services.core.lock().catch(() => undefined).then(() => window.location.reload());
+      }}
+    />
   );
 }
 

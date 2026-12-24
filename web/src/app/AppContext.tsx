@@ -1,6 +1,7 @@
 // App-wide state: the services, the current account, lock state, sync
 // progress, and the derived balance and history. Screens subscribe here.
 
+import { said } from '../i18n/translate';
 import { notifications } from '@mantine/notifications';
 import { groupDigits, showInt } from '../util/format';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -542,7 +543,7 @@ export function AppProvider({ services, children }: { services: Services; childr
         const seen = document.visibilityState === 'visible' && services.accounts.currentAccountId === accountId && !services.accounts.lockWaiting;
         noteLastSend(accountId, seen ? null : noteOf(outcome.txid, 'submitted'));
         if (window.location.pathname !== '/send' && document.visibilityState === 'visible') {
-          notifications.show({ color: 'green', title: SENT_WAITING, message: <Spoken text={`${sentText(paymentsTotalNau(request), BigInt(request.fee_nau ?? '0'), services.settings.hideBalance)} ${SENDING_UNTIL_CONFIRMED}`} /> });
+          notifications.show(said({ color: 'green', title: SENT_WAITING, message: <Spoken text={`${sentText(paymentsTotalNau(request), BigInt(request.fee_nau ?? '0'), services.settings.hideBalance)} ${SENDING_UNTIL_CONFIRMED}`} /> }));
         }
         await refresh();
         return outcome;
@@ -571,7 +572,7 @@ export function AppProvider({ services, children }: { services: Services; childr
             .catch(() => {});
           await refresh();
           if (window.location.pathname !== '/send' && document.visibilityState === 'visible') {
-            notifications.show({ color: 'yellow', title: UNANSWERED_TITLE, message: e.message, autoClose: 10_000 });
+            notifications.show(said({ color: 'yellow', title: UNANSWERED_TITLE, message: e.message, autoClose: 10_000 }));
           }
           throw e;
         }
@@ -595,7 +596,7 @@ export function AppProvider({ services, children }: { services: Services; childr
           const again = { payments: request.payments.map((p) => ({ recipient: p.recipient, amount: p.amount })), fee: request.fee, note };
           noteSendFailure(accountId, { at: Date.now(), accountId, amount: showNau(paymentsTotalNau(request)), recipient: request.payments[0]?.recipient ?? '', others: request.payments.length - 1, message, again, ...(seen ? { seen } : {}) });
         }
-        if (message && window.location.pathname !== '/send' && document.visibilityState === 'visible') notifications.show({ color: 'red', title: 'Not sent', message: notSentReason(message), autoClose: 10_000 });
+        if (message && window.location.pathname !== '/send' && document.visibilityState === 'visible') notifications.show(said({ color: 'red', title: 'Not sent', message: notSentReason(message), autoClose: 10_000 }));
         throw e;
       } finally {
         // However it ended, it is no longer running: the note that said so goes.
@@ -670,12 +671,12 @@ export function AppProvider({ services, children }: { services: Services; childr
       if (r.incoming > 0 && document.visibilityState === 'visible' && window.location.pathname !== '/' && window.location.pathname !== '/receive') {
         const hide = services.settings.hideBalance;
         // On its way, not yet done: the colour of the notes that say so on Home.
-        notifications.show({
+        notifications.show(said({
           title: 'Payment pending',
           message: hide
             ? 'A payment to you is pending until a block confirms it.'
             : `${formatNau(BigInt(r.incomingNau))} NPT to you is pending until a block confirms it.${BigInt(r.lockedNau) > 0n ? ` ${formatNau(BigInt(r.lockedNau))} NPT of it cannot be spent before a date the sender set.` : ''}`,
-        });
+        }));
       }
     } catch (e) {
       console.debug('mempool watch', (e as Error).message);
@@ -718,12 +719,12 @@ export function AppProvider({ services, children }: { services: Services; childr
         // A send no block took in time has been released: said once, here,
         // since the person may have dismissed every other note about it.
         if (result.expired?.length && document.visibilityState === 'visible') {
-          notifications.show({
+          notifications.show(said({
             color: 'yellow',
             title: result.expired.length === 1 ? 'A send expired' : `${result.expired.length} sends expired`,
             message: `${EXPIRED_NOTE} It is unlikely to go through now, but it still can until one of those coins is spent.`,
             autoClose: 10_000,
-          });
+          }));
         }
         await watchMempool();
       } finally {

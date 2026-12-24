@@ -4,6 +4,7 @@
 // (a menu's item) or that is not a button (text copied by hand) confirms
 // with a short toast (copyText).
 
+import { said } from '../i18n/translate';
 import { notifications } from '@mantine/notifications';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
@@ -20,7 +21,7 @@ async function write(text: string, failed: string, secret = false): Promise<bool
     return true;
   } catch {
     // What to do instead needs longer.
-    notifications.show({ message: failed, color: 'red', autoClose: 10_000 });
+    notifications.show(said({ message: failed, color: 'red', autoClose: 10_000 }));
     return false;
   }
 }
@@ -30,7 +31,7 @@ const FAILED = 'Could not copy. Try again.';
 export async function copyText(text: string, message = 'Copied', failed = FAILED): Promise<boolean> {
   const ok = await write(text, failed);
   // Long enough to be read, or heard, before it goes.
-  if (ok) notifications.show({ message, color: 'green', autoClose: 4000 });
+  if (ok) notifications.show(said({ message, color: 'green', autoClose: 4000 }));
   return ok;
 }
 

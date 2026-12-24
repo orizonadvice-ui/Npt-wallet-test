@@ -3,7 +3,7 @@
 What this wallet keeps, what it sends and to whom, and what is public. The
 same text is shown in the app under Settings, About, Privacy statement; the
 app's copy (`web/src/content/privacy.ts`) is the reference and this file
-mirrors it. Last changed 2026-12-23.
+mirrors it. Last changed 2026-12-24.
 
 The desktop and Android apps show the same statement with a few sentences
 changed where they differ from a browser; those are marked below.
@@ -123,6 +123,27 @@ and GitHub (to report a problem, or to see what a new version changes) open
 in your browser. Those sites see your IP address, but not the page
 you came from.
 
+**Names ending in .npt.** Looking a name up asks the node which blocks
+carry it, so the node learns which name you looked for. Taking a name writes
+it on the chain with one of your addresses, for everyone to read, for good:
+anyone can then count the payments made to that address, though not their
+amounts.
+
+**Cheques and vaults with an heir.** Looking one up asks the node about that
+one coin, so the node learns that someone at your internet address looks at
+it. Whoever holds a cheque's code can take its money, and whoever holds an
+heir's code can take the vault's from its date on. Both are kept encrypted
+here and in your backup files.
+
+**Notifications, only if you turn them on** (Android app). About every half
+hour, with the app closed, the phone asks your node for the public messages
+of the new blocks, all of them, through Tor when that is on, and looks here
+for one that carries a mark of your addresses. The node learns no address
+from it. Those marks and the node's address are kept in the app's own storage
+without encryption, since the wallet stays locked: they open nothing, but
+they show which payments on the chain were made to you. No push service is
+used, and the notice shows no amount.
+
 **Whoever you share with.** A payment request or its QR code carries your
 address, the amount, and any name or note you typed; the share sheet hands
 it to the app you pick. This app shows such a name to the person paying as
@@ -140,8 +161,10 @@ wallet is on. So on Mainnet a node cannot simply invent a confirmed payment;
 it would have to mine a block for it. It can show a pending payment that
 never confirms, and on the test networks it could invent either.
 
-What it cannot check: the proof inside a block, and whether the node shows
-the heaviest chain or all of it. A dishonest node can hide payments or
+The proof inside a block it checks when you ask: Check the chain, in
+Settings, Advanced, downloads the newest block from the node and verifies on
+this device that every block since a fixed one follows the rules. What it
+cannot check is whether the node shows the heaviest chain or all of it. A dishonest node can hide payments or
 spends from you, show you a stale chain, and see which blocks you ask for.
 It can never spend your coins or learn your keys. For amounts that matter,
 wait until History shows several blocks since the payment confirmed
