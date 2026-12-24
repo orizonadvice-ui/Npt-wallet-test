@@ -590,6 +590,18 @@ describe('send service', () => {
     expect((await view.get('history', 'acc:sent:tx-abc'))?.inputHashes).toEqual(['a', 'c']);
   });
 
+  it('joins the coins it is given, those and no others, or sends nothing', async () => {
+    const { core, node, service } = await setup();
+    core.largestFirst = true;
+    await view.put('utxos', row(stored('c', '1', 6)));
+    // Free: a (4), b (3), c (1). On its own the core would take a.
+    const join: SendRequest = { payments: [{ recipient: 'nolgar1x', amount: '3', amount_nau: '3' }], fee: '1', fee_nau: '1', accept_lustration: false, coins: ['b', 'c'] };
+    await expect(service.send({ ...join, coins: ['b', 'gone'] }, () => {})).rejects.toThrow('Nothing was sent');
+    expect(node.submitted).toHaveLength(0);
+    await service.send(join, () => {});
+    expect((await view.get('history', 'acc:sent:tx-abc'))?.inputHashes).toEqual(['b', 'c']);
+  });
+
   it('forget releases the inputs of a pending send', async () => {
     const { service } = await setup();
     await service.send(request, () => {});

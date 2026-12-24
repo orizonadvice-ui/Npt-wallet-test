@@ -11,13 +11,14 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 import { cashCheque, findCheque, type CashDeps } from './app/cheques';
+import { nextJoin } from './app/joinCoins';
 import { lookUpName, nameClaim } from './app/names';
 import { SendService } from './app/send';
 import { AccountService } from './app/accounts';
 import { EngineHost } from './backend/browser/engineHost';
 import type { GuestWallet, KeyKind, LedgerOp, Prover, WalletChange, WalletCore, WalletPart } from './backend/types';
 import { NodeClient } from './node/rpc';
-import { openVaultDb, type HistoryRecord } from './storage/db';
+import { openVaultDb, type HistoryRecord , type UtxoRecord } from './storage/db';
 import { LogStore } from './storage/logStore';
 import { SyncEngine } from './wallet/sync';
 
@@ -145,6 +146,7 @@ describe.skipIf(!url)('on a real node', () => {
     await mineUntil('the first payment', async () => (await ann.held()) === 10n * NPT);
     console.log('E2E received 10');
 
+    const nau01 = NPT / 10n;
     const pay = (recipient: string, amount: string) => ann.send.send({ payments: [{ recipient, amount, amount_nau: nau(amount) }], fee: '0.1', accept_lustration: true }, () => undefined);
     await pay(await ben.core.address('ec_hybrid', 0), '2');
     await mineUntil('an ordinary send', async () => (await ben.held()) === 2n * NPT && (await ann.held()) === 10n * NPT - (NPT * 21n) / 10n);
@@ -247,6 +249,16 @@ describe.skipIf(!url)('on a real node', () => {
     await mineUntil('the shared vault emptied', async () => (await cyd.held()) === cydHad + NPT - fee);
     expect(await held()).toMatchObject({ totalNau: 0n, everPaid: true });
     console.log('E2E two of three opened a shared vault');
+
+    const annsCoins = async () => ((await ann.core.storeRead!(ann.account.id, 'utxos')) as UtxoRecord[]).filter((u) => u.spentHeight === null);
+    await pay(await ann.core.address('viewing', 0), '1');
+    await mineUntil('a coin to join', async () => (await ann.held(), (await annsCoins()).length > 1 && (await annsCoins()).every((u) => !u.pendingTxid)));
+    const join = nextJoin(await annsCoins(), nau01, Date.now())!;
+    const before = (await annsCoins()).length;
+    const joined = (join.sumNau - nau01).toString();
+    await ann.send.send({ payments: [{ recipient: await ann.core.address('generation', 0), amount: joined, amount_nau: joined }], fee: '0.1', fee_nau: nau01.toString(), accept_lustration: true, coins: join.coins }, () => undefined);
+    await mineUntil('the small coins joined', async () => (await ann.held(), (await annsCoins()).length === before - join.coins.length + 1));
+    console.log('E2E joined', join.coins.length, 'of', before, 'coins');
 
     const checked = await ann.core.checkChain!(await node.tipBlockRaw(), 'regtest', Date.now());
     expect(checked).toMatchObject({ mock: true, height: (await node.tipHeader()).height });

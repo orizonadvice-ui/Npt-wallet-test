@@ -25,7 +25,7 @@ import { CopyWords, WordGrid } from '../components/WordGrid';
 import { CLIPBOARD_RISK, FAST_LEARNS, FAST_SCAN, MONTH_WHY, PASSWORD_RESET_DONE } from '../app/words';
 import { NETWORK_LABELS, NETWORK_OPTIONS } from '../util/network';
 import type { NodeClient } from '../node/rpc';
-import { walletName, type AccountRecord, type Network } from '../storage/db';
+import { shownWallets, walletName, type AccountRecord, type Network } from '../storage/db';
 import { notifications } from '@mantine/notifications';
 import { MAX_BACKUP_BYTES, parseBackupFile, WrongPasswordError } from '../storage/envelope';
 import { Spoken } from '../components/Spoken';
@@ -147,7 +147,7 @@ export function Onboarding() {
   // a switch to an empty network, the way back.
   const [elsewhere, setElsewhere] = useState<Network[]>([]);
   useEffect(() => {
-    void services.db.getAll('accounts').then((all) => setElsewhere([...new Set(all.map((a) => a.network))].filter((n) => n !== currentNetwork)));
+    void services.db.getAll('accounts').then((all) => setElsewhere([...new Set(shownWallets(all, account).map((a) => a.network))].filter((n) => n !== currentNetwork)));
   }, [services, currentNetwork]);
   // Adding a wallet beside others offers a name; this is the one it gets otherwise.
   const [defaultName, setDefaultName] = useState<string | null>(null);

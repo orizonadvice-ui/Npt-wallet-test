@@ -41,7 +41,7 @@ import { ANDROID, DESKTOP, NATIVE } from '../app/platform';
 import { SETTINGS_SPLIT, useLayout } from '../app/layout';
 import { installState, onInstallChange, promptInstall, type InstallState } from '../app/install';
 import { LINKS } from '../app/links';
-import { confirmsSends, DEFAULT_NODE_URLS, offeredNetworks, requestPersistentStorage, showsTestNetworks, walletName, type AccountRecord, type ContactRecord, type HistoryRecord } from '../storage/db';
+import { confirmsSends, DEFAULT_NODE_URLS, offeredNetworks, requestPersistentStorage, showsTestNetworks, shownWallets, walletName, type AccountRecord, type ContactRecord, type HistoryRecord } from '../storage/db';
 import { abbreviateAddress } from '../util/address';
 import { WrongPasswordError } from '../storage/envelope';
 import { StartBlockPicker, type StartLookup } from '../components/StartBlockPicker';
@@ -358,7 +358,7 @@ function SettingsSections({ section }: { section: SectionKey }) {
   const [testNets, setTestNets] = useState(services.settings.developerNetworks === true);
   const [allAccounts, setAllAccounts] = useState<AccountRecord[]>([]);
   useEffect(() => {
-    void services.db.getAll('accounts').then(setAllAccounts, () => undefined);
+    void services.db.getAll('accounts').then((all) => setAllAccounts(shownWallets(all, account)), () => undefined);
   }, [services, account]);
   const testNetsShown = showsTestNetworks({ developerNetworks: testNets, network }, allAccounts);
   const kept = offeredNetworks({ network }, allAccounts).filter((n) => n !== 'main');
@@ -780,6 +780,7 @@ function SettingsSections({ section }: { section: SectionKey }) {
             <PasskeyCard />
             <ChangePassword />
             <ConfirmSendsSetting />
+            <DuressCard />
           </div>
         </Paper>
       )}
@@ -1860,6 +1861,115 @@ function RemoveWalletCard() {
         </Stack>
       </form>
     </Paper>
+  );
+}
+
+/** A second password that opens a decoy (accounts.ts, makeDecoy). Within the decoy this shows as not set up. */
+function DuressCard() {
+  const { services, account } = useApp();
+  const [decoy, setDecoy] = useState<AccountRecord | null>(null);
+  const [open, setOpen] = useState<'make' | 'remove' | null>(null);
+  const [current, setCurrent] = useState('');
+  const [currentError, setCurrentError] = useState<string | null>(null);
+  const [next, setNext] = useState('');
+  const [again, setAgain] = useState('');
+  const [checked, setChecked] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    if (!account || account.decoyOf) return setDecoy(null);
+    void services.accounts.pairOf(account.id).then(setDecoy, () => setDecoy(null));
+  }, [services, account]);
+  const close = () => {
+    setOpen(null);
+    setCurrent('');
+    setNext('');
+    setAgain('');
+    setError(null);
+    setCurrentError(null);
+  };
+  const make = async () => {
+    if (!account) return;
+    if (!current) return setCurrentError('Enter the current password');
+    if (!newPasswordOk(next, again)) return setChecked((n) => n + 1);
+    setBusy(true);
+    setError(null);
+    try {
+      const { height } = await services.node().tipHeader();
+      // It ends on the lock screen, where the new password can be tried at once.
+      await services.accounts.makeDecoy(account.id, current, next, height);
+      close();
+    } catch (e) {
+      if (e instanceof WrongPasswordError) setCurrentError('Wrong password. Try again.');
+      else setError(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const remove = async () => {
+    if (!decoy) return;
+    setBusy(true);
+    try {
+      await services.accounts.deleteAccount(decoy.id);
+      setDecoy(null);
+      close();
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <SettingItem name="Duress password">
+      <Text size="sm" c="dimmed">
+        {decoy ? 'On. The second password opens the decoy wallet, in place of this one.' : 'If someone makes you open the app, a second password opens a small decoy wallet instead of this one.'}
+      </Text>
+      <Button variant="light" disabled={!account} aria-label={decoy ? 'Remove the duress password' : 'Set up a duress password'} onClick={() => setOpen(decoy ? 'remove' : 'make')}>
+        {decoy ? 'Remove' : 'Set up'}
+      </Button>
+      <Sheet opened={open === 'make'} onClose={close} title="Duress password">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void make();
+          }}
+        >
+          <Stack>
+            <Text size="sm">The decoy is a real wallet of its own, under the same name. Open it once with the second password and send it a few NPT: an empty one convinces nobody. Its seed phrase is in its own Settings.</Text>
+            <Caution>It fools a person who looks at the screen. Someone who searches the phone with special tools can see that a decoy exists, though not what the real wallet holds. Notifications can still speak of the wallet last open.</Caution>
+            <PasswordField
+              label="Current password"
+              value={current}
+              onChange={(e) => {
+                setCurrent(e.currentTarget.value);
+                setCurrentError(null);
+              }}
+              error={currentError}
+              autoComplete="current-password"
+            />
+            <NewPasswordFields label="Duress password (at least 8 characters)" password={next} onPassword={setNext} again={again} onAgain={setAgain} checked={checked} />
+            <Button type="submit" loading={busy}>
+              Make the decoy and lock
+            </Button>
+            {error && <ErrorLine>{error}</ErrorLine>}
+          </Stack>
+        </form>
+      </Sheet>
+      <Sheet opened={open === 'remove'} onClose={close} title="Remove the duress password">
+        <Stack>
+          <Text size="sm">The decoy wallet is deleted from this device. Take its NPT back first: without its seed phrase they are lost.</Text>
+          <Group grow>
+            <Button variant="default" onClick={close}>
+              Cancel
+            </Button>
+            <Button color="red" loading={busy} onClick={() => void remove()}>
+              Remove
+            </Button>
+          </Group>
+          {error && <ErrorLine>{error}</ErrorLine>}
+        </Stack>
+      </Sheet>
+    </SettingItem>
   );
 }
 

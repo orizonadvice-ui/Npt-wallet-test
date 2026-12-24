@@ -19,21 +19,21 @@ import { Sheet } from '../components/Sheet';
 import { PasswordField } from '../components/PasswordField';
 import { isCancellation } from '../app/passkey';
 import { ANDROID, NATIVE } from '../app/platform';
-import { byCreation, walletName, type AccountRecord } from '../storage/db';
+import { byCreation, shownWallets, walletName, type AccountRecord } from '../storage/db';
 import { UnlockCancelledError } from '../app/accounts';
 import { PASSKEY_NAME, PASSWORD_RESET_DONE } from '../app/words';
 import { WrongPasswordError, WrongPhraseError } from '../storage/envelope';
 import { NETWORK_LABELS } from '../util/network';
 
 export function Unlock() {
-  const { services, account, switchAccount, sendJob } = useApp();
+  const { services, account, setAccount, switchAccount, sendJob } = useApp();
   // During a send the wallet stays as it is: another is not offered.
   const sending = Boolean(sendJob && !sendJob.done);
   // The other wallets on this network, for "Not this wallet?".
   const [others, setOthers] = useState<AccountRecord[]>([]);
   useEffect(() => {
     if (!account) return;
-    void services.db.getAll('accounts').then((all) => setOthers(byCreation(all).filter((a) => a.network === account.network && a.id !== account.id)));
+    void services.db.getAll('accounts').then((all) => setOthers(byCreation(shownWallets(all, account)).filter((a) => a.network === account.network && a.id !== account.id)));
   }, [services, account]);
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -93,7 +93,9 @@ export function Unlock() {
     setError(null);
     try {
       diveNext();
-      await services.accounts.unlock(account.id, password);
+      const opened = await services.accounts.unlockEither(account.id, password);
+      // The other of a wallet and its decoy: shown from here on, and not written down as the one last open.
+      if (opened !== account.id) setAccount((await services.db.get('accounts', opened)) ?? null);
       setPassword('');
     } catch (e) {
       // Overtaken by a lock (another wallet picked, or the app hidden): the screen that follows says enough.

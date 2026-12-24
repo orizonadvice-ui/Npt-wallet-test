@@ -123,6 +123,12 @@ and GitHub (to report a problem, or to see what a new version changes) open
 in your browser. Those sites see your IP address, but not the page
 you came from.
 
+**The duress password, if you set one.** It opens a decoy wallet in place
+of the real one. On the screen nothing tells the two apart, but the app's
+files do say that one wallet is the decoy of another: someone who searches
+the phone with special tools can see that there is a real one, though not
+what it holds.
+
 **Names ending in .npt.** Looking a name up asks the node which blocks
 carry it, so the node learns which name you looked for. Taking a name writes
 it on the chain with one of your addresses, for everyone to read, for good:

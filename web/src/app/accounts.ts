@@ -12,7 +12,7 @@ const LAST_SEND = 'lastSend';
 const UNANSWERED_SENDS = 'unansweredSends';
 /** The private note that a send has started and not yet ended: found at an unlock, it is a send the app was closed during. */
 const SEND_IN_PROGRESS = 'sendInProgress';
-import { assertEnvelope, changePassword as reWrapSeed, checkSecret, DEFAULT_KDF, extractContentKey, isWeakerThanDefault, openBackup, openSeed, openSeedWithSecret, openWithPhrase, sealBackup, sealSeedKeepingKey, sealSeedUnlock, seedUnlockMatches, withNewPassword, wrapContentKey, type DeriveKey, type ExportFile } from '../storage/envelope';
+import { WrongPasswordError, assertEnvelope, changePassword as reWrapSeed, checkSecret, DEFAULT_KDF, extractContentKey, isWeakerThanDefault, openBackup, openSeed, openSeedWithSecret, openWithPhrase, sealBackup, sealSeedKeepingKey, sealSeedUnlock, seedUnlockMatches, withNewPassword, wrapContentKey, type DeriveKey, type ExportFile } from '../storage/envelope';
 import { CHAIN_PARTS, ENGINE_PARTS, type ScanSettings, type WalletPart } from '../backend/types';
 import { EngineParts } from './engineParts';
 import type { PasskeyProvider } from './passkey';
@@ -304,6 +304,7 @@ export class AccountService {
     if (!this.passkeys) throw new Error('Passkeys are not available here');
     const record = await this.db.get('accounts', accountId);
     if (!record) throw new Error('account not found');
+    if (!record.decoyOf && (await this.pairOf(accountId))) throw new Error('Not while a duress password is set: a finger can be forced, and it opens the real wallet.');
     const contentRaw = await extractContentKey(record.envelope, password, this.derive);
     try {
       const enrolment = await this.passkeys.enrol(`Abyss (${record.network})`);
@@ -432,6 +433,52 @@ export class AccountService {
     const taken = clashingName(trimmed, await this.namesOn(record.network, accountId));
     if (taken !== null) throw new WalletNameTakenError(taken);
     await this.patch(accountId, (current) => ({ ...current, name: trimmed }));
+    // The two lock screens must not be told apart.
+    const pair = await this.pairOf(accountId);
+    if (pair) await this.patch(pair.id, (current) => ({ ...current, name: trimmed }));
+  }
+
+  /** A wallet's decoy, or the wallet a decoy stands in for. */
+  async pairOf(accountId: string): Promise<AccountRecord | null> {
+    const all = await this.db.getAll('accounts');
+    const own = all.find((a) => a.id === accountId);
+    return all.find((a) => a.decoyOf === accountId || a.id === own?.decoyOf) ?? null;
+  }
+
+  /**
+   * Unlock with whichever password was typed: the wallet's, or its pair's.
+   * Answers which wallet opened. A wrong password is wrong for both.
+   */
+  async unlockEither(accountId: string, password: string): Promise<string> {
+    try {
+      await this.unlock(accountId, password);
+      return accountId;
+    } catch (e) {
+      const pair = e instanceof WrongPasswordError ? await this.pairOf(accountId) : null;
+      if (!pair) throw e;
+      await this.unlock(pair.id, password);
+      return pair.id;
+    }
+  }
+
+  /**
+   * Make the decoy that `decoyPassword` opens in place of this wallet: a new
+   * seed phrase, under the same name. Locks at the end, as the new wallet is
+   * then the one in memory. Throws WrongPasswordError for a wrong `password`.
+   */
+  async makeDecoy(accountId: string, password: string, decoyPassword: string, birthdayHeight: number): Promise<void> {
+    await this.verifyPassword(accountId, password);
+    const record = await this.db.get('accounts', accountId);
+    // Within a decoy it fails like anything else might: it must not say what it is.
+    if (!record || record.decoyOf || (await this.pairOf(accountId))) throw new Error('This could not be set up now. Try again later.');
+    if (record.passkey) throw new Error('Turn fingerprint unlock off first: a finger can be forced, and it opens the real wallet.');
+    if (password === decoyPassword) throw new Error('Choose a password that differs from the real one.');
+    try {
+      const made = await this.createAccount(await this.generatePhrase(), decoyPassword, record.network, birthdayHeight);
+      await this.patch(made.id, (current) => ({ ...current, decoyOf: accountId, backupConfirmed: true, ...(record.name ? { name: record.name } : {}) }));
+    } finally {
+      await this.lock();
+    }
   }
 
   /**

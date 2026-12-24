@@ -68,6 +68,12 @@ export interface AccountRecord {
   lastBackupAt?: number;
   /** When the Home backup reminder was last dismissed; it returns after a week. */
   backupNudgeDismissedAt?: number;
+  /**
+   * This is the decoy of the wallet with this id: a small wallet of its own
+   * that opens in its place with another password, for whoever is made to
+   * open the app. Anyone who reads the database sees this.
+   */
+  decoyOf?: string;
   /** Passkey unlock: the content key wrapped under the passkey's PRF secret. */
   passkey?: { credentialId: string; prfSalt: string; wrappedContentKey: { iv: string; ciphertext: string } };
   /**
@@ -438,6 +444,14 @@ export const FRESH_KEY_INDICES: NextKeyIndices = { generation: 1, ec_hybrid: 0, 
  */
 export function byCreation<T extends Pick<AccountRecord, 'createdAt'>>(accounts: T[]): T[] {
   return [...accounts].sort((a, b) => a.createdAt - b.createdAt);
+}
+
+/**
+ * The wallets the screens may show. A decoy shows no other wallet, and
+ * outside of one it is not shown at all.
+ */
+export function shownWallets<T extends Pick<AccountRecord, 'id' | 'decoyOf'>>(all: T[], current: Pick<AccountRecord, 'id' | 'decoyOf'> | null | undefined): T[] {
+  return current?.decoyOf ? all.filter((a) => a.id === current.id) : all.filter((a) => !a.decoyOf);
 }
 
 /** The name a wallet is shown under; the first wallets ever made have none. */

@@ -31,11 +31,11 @@ const GROUPS = [
 ];
 
 type Change = (how: (all: SharedVault[]) => SharedVault[]) => Promise<void>;
-type Open = { is: 'make' } | { is: 'key' } | { is: 'read' } | { is: 'vault'; id: string } | { is: 'approval'; text: string };
+type Open = { is: 'make' } | { is: 'escrow' } | { is: 'key' } | { is: 'read' } | { is: 'vault'; id: string } | { is: 'approval'; text: string };
 
 const payShared = (v: SharedVault) => ({ state: { again: { payments: [{ recipient: v.code, amount: v.amount }], fee: FEE, note: v.label ? `Shared vault: ${v.label}` : 'Shared vault' } } });
 
-const TITLES: Record<Open['is'], string> = { make: 'Make a shared vault', key: 'My key', read: 'Read a text', vault: 'Shared vault', approval: 'Pay from the vault' };
+const TITLES: Record<Open['is'], string> = { make: 'Make a shared vault', escrow: 'Protected payment', key: 'My key', read: 'Read a text', vault: 'Shared vault', approval: 'Pay from the vault' };
 
 export function Shared() {
   const { services, account, network } = useApp();
@@ -74,6 +74,9 @@ export function Shared() {
           {trialsOn(services.settings) && (
             <>
               <Button onClick={() => setOpen({ is: 'make' })}>Make a shared vault</Button>
+              <Button variant="light" onClick={() => setOpen({ is: 'escrow' })}>
+                Pay someone, protected
+              </Button>
               <Button variant="light" onClick={() => setOpen({ is: 'key' })}>
                 Give my key to join one
               </Button>
@@ -107,7 +110,8 @@ export function Shared() {
         </Paper>
       )}
       <Sheet opened={open !== null} onClose={() => setOpen(null)} title={open ? TITLES[open.is] : ''}>
-        {open?.is === 'make' && <Make onChange={change} />}
+        {open?.is === 'make' && <Make key="make" onChange={change} />}
+        {open?.is === 'escrow' && <Make key="escrow" escrow onChange={change} />}
         {open?.is === 'key' && <MyKey />}
         {open?.is === 'read' && <Read all={all} onChange={change} onOpen={setOpen} />}
         {vault && <One key={vault.id} vault={vault} onChange={change} onOpen={setOpen} />}
@@ -150,7 +154,8 @@ function MyKey() {
   );
 }
 
-function Make({ onChange }: { onChange: Change }) {
+/** `escrow`: the same vault, 2 of 3, for a purchase: the buyer pays in, and the seller and a referee hold the other keys. */
+function Make({ escrow = false, onChange }: { escrow?: boolean; onChange: Change }) {
   const { services } = useApp();
   const navigate = useNavigate();
   const [amount, setAmount] = useState('');
@@ -174,7 +179,7 @@ function Make({ onChange }: { onChange: Change }) {
       const mine = await services.core.sharedKey!();
       const { height } = await services.node().tipHeader();
       const code = await services.core.sharedNew!(need, nau.toString(), height, [mine, ...(others as string[])]);
-      const vault: SharedVault = { id: crypto.randomUUID(), code, amount: text, need, of, height, label: label.trim(), createdAt: Date.now(), signed: [] };
+      const vault: SharedVault = { id: crypto.randomUUID(), code, amount: text, need, of, height, label: label.trim() || (escrow ? 'Protected payment' : ''), createdAt: Date.now(), signed: [] };
       // Kept before a coin goes to it: without its code, its money cannot be found.
       await onChange((all) => [...all, vault]);
       navigate('/send', payShared(vault));
@@ -191,13 +196,17 @@ function Make({ onChange }: { onChange: Change }) {
       }}
     >
       <Stack>
-        <ChoiceField label="How many must agree" value={group} choices={GROUPS} onChoose={setGroup} />
+        {escrow ? (
+          <Text size="sm">You buy something. The money waits in a vault of three: you, the seller, and a referee you both trust. When it has arrived, you and the seller approve the payment. If you disagree, the referee decides with one of you.</Text>
+        ) : (
+          <ChoiceField label="How many must agree" value={group} choices={GROUPS} onChoose={setGroup} />
+        )}
         <TextInput label="Amount" inputMode="decimal" autoComplete="off" rightSection={<span className="vault-unit">NPT</span>} rightSectionWidth={52} value={amount} onChange={(e) => setAmount(e.currentTarget.value)} />
         <TextInput label="What for (optional)" description="Only you see this." value={label} maxLength={SEND_NOTE_MAX - 16} onChange={(e) => setLabel(e.currentTarget.value)} />
         {Array.from({ length: of - 1 }, (_, i) => (
           <Textarea
             key={i}
-            label={`Key of person ${i + 2}`}
+            label={escrow ? (i === 0 ? 'Key of the seller' : 'Key of the referee') : `Key of person ${i + 2}`}
             value={keys[i]}
             rows={2}
             autoCapitalize="none"

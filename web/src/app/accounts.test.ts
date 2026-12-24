@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { confirmsSends, openVaultDb, type VaultDb } from '../storage/db';
+import { confirmsSends, openVaultDb, shownWallets, type VaultDb } from '../storage/db';
 import type { HistoryRecord, SeedEnvelope } from '../storage/db';
 import { openSeed, openSeedKeepingKey, openSeedWithSecretKeepingKey, sealSeedUnlock, seedUnlockMatches, WrongPasswordError, WrongPhraseError } from '../storage/envelope';
 import type { ScanSettings, TwinCandidate, WalletCore } from '../backend/types';
@@ -1197,6 +1197,39 @@ describe('account service', () => {
     await service.deleteAccount(created.id);
     expect((await service.importFile(file, 'pw')).name).toBe('Savings');
     expect((await service.importFile(file, 'pw')).name).toBe('Wallet 1');
+  });
+});
+
+describe('the decoy', () => {
+  it('opens in the wallet’s place with its own password, each way, and is not shown', async () => {
+    const db = await openVaultDb('decoy-' + crypto.randomUUID());
+    const service = new AccountService(db, new FakeCore() as unknown as WalletCore);
+    const real = await service.createAccount(await service.generatePhrase(), 'real password', 'regtest', 1);
+    await expect(service.makeDecoy(real.id, 'wrong', 'other password', 5)).rejects.toBeInstanceOf(WrongPasswordError);
+    await expect(service.makeDecoy(real.id, 'real password', 'real password', 5)).rejects.toThrow('differs');
+    await service.makeDecoy(real.id, 'real password', 'other password', 5);
+    expect(service.currentAccountId).toBeNull();
+    const decoy = (await service.pairOf(real.id))!;
+    expect(decoy).toMatchObject({ decoyOf: real.id, name: real.name, network: 'regtest' });
+    expect((await service.pairOf(decoy.id))?.id).toBe(real.id);
+
+    for (const from of [real.id, decoy.id]) {
+      expect(await service.unlockEither(from, 'real password')).toBe(real.id);
+      expect(await service.unlockEither(from, 'other password')).toBe(decoy.id);
+      expect(service.currentAccountId).toBe(decoy.id);
+      await expect(service.unlockEither(from, 'neither')).rejects.toBeInstanceOf(WrongPasswordError);
+    }
+
+    const all = await db.getAll('accounts');
+    expect(shownWallets(all, real).map((a) => a.id)).toEqual([real.id]);
+    expect(shownWallets(all, null).map((a) => a.id)).toEqual([real.id]);
+    expect(shownWallets(all, decoy).map((a) => a.id)).toEqual([decoy.id]);
+
+    // Within the decoy another is not made, and the reason is not told.
+    await expect(service.makeDecoy(decoy.id, 'other password', 'third password', 5)).rejects.toThrow('could not be set up now');
+    await service.rename(real.id, 'Savings');
+    expect((await db.get('accounts', decoy.id))?.name).toBe('Savings');
+    db.close();
   });
 });
 

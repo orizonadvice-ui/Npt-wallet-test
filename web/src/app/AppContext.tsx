@@ -6,7 +6,7 @@ import { notifications } from '@mantine/notifications';
 import { groupDigits, showInt } from '../util/format';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
-import { byCreation, type AccountRecord, type HistoryRecord, type Network, type SendFailure, type UtxoRecord } from '../storage/db';
+import { byCreation, shownWallets, type AccountRecord, type HistoryRecord, type Network, type SendFailure, type UtxoRecord } from '../storage/db';
 import type { ScanSettings, SendRequest } from '../backend/types';
 import { ANDROID } from './platform';
 import { marksToWatch } from './watch';
@@ -172,7 +172,7 @@ export function AppProvider({ services, children }: { services: Services; childr
       await services.updateSettings({ network: next, currentAccountId: null });
       await services.accounts.lock();
       const all = byCreation(await services.db.getAllFromIndex('accounts', 'byNetwork', next));
-      setAccount(all[0] ?? null);
+      setAccount(shownWallets(all, null)[0] ?? null);
       setNetwork(next);
     },
     [services, stopSync],
@@ -196,6 +196,9 @@ export function AppProvider({ services, children }: { services: Services; childr
       const record = await services.db.get('accounts', id);
       if (!record) return;
       await stopSync();
+      // Its decoy goes with it: nothing would ever show it again.
+      const decoy = record.decoyOf ? null : await services.accounts.pairOf(id);
+      if (decoy) await services.accounts.deleteAccount(decoy.id);
       await services.accounts.deleteAccount(id);
       // The removal promises that nothing of the wallet stays on the device.
       // Its note about a failed send goes with its sealed log; an older
@@ -209,7 +212,7 @@ export function AppProvider({ services, children }: { services: Services; childr
       forgetReceiveVisit(id);
       forgetOwnAddresses(id);
       const rest = byCreation(await services.db.getAllFromIndex('accounts', 'byNetwork', record.network));
-      const next = rest[0] ?? null;
+      const next = shownWallets(rest, null)[0] ?? null;
       await services.updateSettings({ currentAccountId: next?.id ?? null });
       if (account?.id === id) setAccount(next);
     },
@@ -220,7 +223,7 @@ export function AppProvider({ services, children }: { services: Services; childr
   useEffect(() => {
     void (async () => {
       const all = byCreation(await services.db.getAllFromIndex('accounts', 'byNetwork', services.settings.network));
-      const chosen = all.find((a) => a.id === services.settings.currentAccountId) ?? all[0] ?? null;
+      const chosen = all.find((a) => a.id === services.settings.currentAccountId) ?? shownWallets(all, null)[0] ?? null;
       setAccount(chosen);
       setReady(true);
     })();

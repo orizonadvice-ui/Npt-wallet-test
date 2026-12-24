@@ -13,7 +13,7 @@ import { POC_TITLE, PocSheet } from './PocNotice';
 import { Sheet } from './Sheet';
 import { useApp } from '../app/AppContext';
 import { LARGE_TEXT, useLayout } from '../app/layout';
-import { byCreation, offeredNetworks, walletName, type AccountRecord, type Network } from '../storage/db';
+import { byCreation, offeredNetworks, shownWallets, walletName, type AccountRecord, type Network } from '../storage/db';
 import { NETWORK_LABELS } from '../util/network';
 
 export function NetworkMenu() {
@@ -51,7 +51,7 @@ export function NetworkMenu() {
   // The wallets on this device; refreshed each time the menu opens and when
   // the current one changes, since onboarding or an import may have added one.
   useEffect(() => {
-    void services.db.getAll('accounts').then((all) => setAccounts(byCreation(all)));
+    void services.db.getAll('accounts').then((all) => setAccounts(byCreation(shownWallets(all, account))));
   }, [opened, services, account]);
 
   return (
