@@ -343,7 +343,7 @@ def vaults():
 
 @step("Verifier la vraie chaine sur le telephone")
 def chain():
-    tap("^Settings$|Settings", 60)
+    tap("^Settings$", 60)
     tap("^Advanced", 60, scroll=True)
     tap("^Check now$", 60, scroll=True)
     hit = wait("Verified on this device|proof of the node|did not answer|not answering|cannot", 600)
@@ -426,7 +426,7 @@ def reopen():
 @step("Passer l'app en francais")
 def french():
     reopen()
-    tap("^Settings$|Settings", 60)
+    tap("^Settings$", 60)
     tap("^Appearance", 60, scroll=True)
     tap("^Language$", 30, scroll=True)
     tap("^Fran", 30)
@@ -458,7 +458,7 @@ def french():
 
 @step("Morceaux de recuperation : en faire trois, dont deux redonnent le wallet")
 def parts():
-    tap("^Settings$|Settings", 60)
+    tap("^Settings$", 60)
     tap("^Backup", 60, scroll=True)
     tap("Make or check recovery parts", 60, scroll=True)
     hit = wait("^Make the parts$", 30)
