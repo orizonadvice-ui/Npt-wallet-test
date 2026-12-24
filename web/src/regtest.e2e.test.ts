@@ -90,7 +90,7 @@ const noProver = { prove: () => Promise.reject(new Error('no real proofs here'))
 
 async function wallet(m: CoreModule, node: NodeClient, name: string) {
   const core = wholeCore(m, `e2e-${name}`);
-  const db = await openVaultDb(`e2e-db-${name}`);
+  const db = await openVaultDb();
   const accounts = new AccountService(db, core, 60_000_000);
   const account = await accounts.createAccount(await core.generatePhrase(), 'password-for-a-test', 'regtest', 1);
   const sync = new SyncEngine(db, node, core, account.id);
