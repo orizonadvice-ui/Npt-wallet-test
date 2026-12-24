@@ -346,6 +346,17 @@ def shared():
     home()
 
 
+@step("Essais avec de vrais NPT : les allumer, puis les coffres s'ouvrent avec leur avertissement")
+def trials():
+    tap("^Settings$", 60); time.sleep(2)
+    tap("^Advanced.*", 20, scroll=True)
+    tap("(?i)^Vaults and names on Mainnet", 30, scroll=True); time.sleep(1); shot("34-essais")
+    home()
+    tap("^Shared vaults", 60, scroll=True)
+    wait("A trial with real NPT", 30); wait("^Pay someone, protected$", 10); shot("35-coffres-allumes")
+    home()
+
+
 @step("Verifier la vraie chaine sur le telephone")
 def chain():
     tap("^Settings$", 60)
@@ -491,6 +502,48 @@ def parts():
     time.sleep(1); reopen()
 
 
+def main_thread():
+    """What the app's main thread was doing when Android last found it stuck."""
+    adb("root"); time.sleep(3); adb("wait-for-device")
+    names = sh("ls -t /data/anr").split()
+    for name in names[:1]:
+        text = sh(f"cat /data/anr/{name}")
+        (OUT / "anr.txt").write_text("\n\n".join(b for b in text.split("\n\n") if re.search(r'^"main"|tauri|wry|tao|Binder:|JavaBridge|WebView|native', b, re.M))[:55000])
+        return
+    # Not found stuck by Android yet: ask for the stacks.
+    sh(f"kill -3 $(pidof {APP})"); time.sleep(4)
+    names = sh("ls -t /data/anr").split()
+    if names:
+        (OUT / "anr.txt").write_text(sh(f"cat /data/anr/{names[0]}")[:55000])
+
+
+@step("Mot de passe sous la contrainte : le leurre s'ouvre a la place du vrai, puis le vrai")
+def duress():
+    decoy = "leurre-telephone-2"
+    def unlock(word):
+        wait("^Unlock$", 90); press(fields()[0]); sh(f"input text {word}"); sh("input keyevent ENTER"); wait("^Receive$", 90)
+    home()
+    tap("^Settings$"); time.sleep(2)
+    tap("^(Security|Unlocking|Lock and password).*", 15, scroll=True)
+    tap("(?i)set up a duress password", 30, scroll=True); time.sleep(2)
+    for n, word in enumerate([PASSWORD, decoy, decoy]):
+        press(fields()[n]); sh(f"input text {word}"); sh("input keyevent BACK"); time.sleep(1)
+    shot("32-contrainte", secret=True)
+    tap("^Make the decoy and lock$", 20, scroll=True)
+    unlock(decoy); time.sleep(3); shot("33-leurre")
+    tap("Change wallet", 20); time.sleep(1)
+    listed = [n[0] for n in nodes() if n[0].startswith("Wallet")]
+    sh("input keyevent BACK"); time.sleep(1)
+    sh(f"am force-stop {APP}"); time.sleep(2)
+    sh(f"monkey -p {APP} -c android.intent.category.LAUNCHER 1")
+    unlock(PASSWORD)
+    tap("^Settings$"); time.sleep(2)
+    tap("^(Security|Unlocking|Lock and password).*", 15, scroll=True)
+    tap("(?i)remove the duress password", 30, scroll=True); time.sleep(1)
+    tap("^Remove$", 20); wait("(?i)set up a duress password", 60)
+    return "menu du leurre : " + ", ".join(listed)
+
+
 @step("Activer l'empreinte dans l'app")
 def fingerprint_on():
     tap("^Settings$")
@@ -536,21 +589,6 @@ def password_unlock():
     shot("11-verrouille")
     press(fields()[0]); sh(f"input text {PASSWORD}"); sh("input keyevent ENTER")
     wait("^Receive$", 60)
-
-
-def main_thread():
-    """What the app's main thread was doing when Android last found it stuck."""
-    adb("root"); time.sleep(3); adb("wait-for-device")
-    names = sh("ls -t /data/anr").split()
-    for name in names[:1]:
-        text = sh(f"cat /data/anr/{name}")
-        (OUT / "anr.txt").write_text("\n\n".join(b for b in text.split("\n\n") if re.search(r'^"main"|tauri|wry|tao|Binder:|JavaBridge|WebView|native', b, re.M))[:55000])
-        return
-    # Not found stuck by Android yet: ask for the stacks.
-    sh(f"kill -3 $(pidof {APP})"); time.sleep(4)
-    names = sh("ls -t /data/anr").split()
-    if names:
-        (OUT / "anr.txt").write_text(sh(f"cat /data/anr/{names[0]}")[:55000])
 
 
 @step(f"Rouvrir {ROUNDS} fois avec l'empreinte sans se figer")
