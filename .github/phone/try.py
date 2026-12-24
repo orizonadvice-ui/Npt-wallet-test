@@ -341,6 +341,14 @@ def vaults():
     home()
 
 
+@step("Coffres partages : l'ecran s'ouvre")
+def shared():
+    tap("^Shared vaults", 60, scroll=True)
+    wait("Only on the test networks", 30)
+    shot("23b-coffres-partages")
+    home()
+
+
 @step("Verifier la vraie chaine sur le telephone")
 def chain():
     tap("^Settings$", 60)
@@ -351,6 +359,19 @@ def chain():
     if "Verified" not in hit[0]:
         raise RuntimeError(hit[0][:200])
     return hit[0][:200]
+
+
+def leave():
+    """As a person leaves it: a forced stop would also cancel the task, until the app is opened again."""
+    sh("input keyevent HOME"); time.sleep(3)
+    pid = sh(f"pidof {APP}").strip()
+    if pid:
+        sh(f"kill -9 {pid}"); time.sleep(3)
+
+
+def rewrite(path, *edits):
+    """Changes a file of the app's in place, so that it stays the app's."""
+    sh("sed " + " ".join(f"-e '{e}'" for e in edits) + f" {path} > /data/local/tmp/new; cat /data/local/tmp/new > {path}")
 
 
 @step("Notifications : activer, puis laisser Android faire son controle")
@@ -370,17 +391,17 @@ def watch_payments():
     kept = sh(f"cat {prefs}")
     height = int(re.search(r'name="height" value="(\d+)"', kept).group(1))
     marks = len(re.search(r'name="marks">([^<]*)<', kept).group(1).split())
-    sh(f"am force-stop {APP}"); time.sleep(1)
-    sh(f"sed -i 's/value=\"{height}\"/value=\"{height - 5}\"/' {prefs}")
+    leave()
+    rewrite(prefs, f's/value="{height}"/value="{height - 5}"/')
     sh("logcat -c")
-    sh(f"cmd jobscheduler run -f {APP} 7301")
+    started = sh(f"cmd jobscheduler run -f {APP} 7301")
     for _ in range(30):
         time.sleep(4)
         said = [l for l in sh("logcat -d -s AbyssWatch").splitlines() if "looked" in l]
         if said:
             break
     else:
-        raise RuntimeError("la tache n'a rien dit")
+        raise RuntimeError("la tache n'a rien dit : " + started[-200:] + sh(f"cat {prefs}")[-200:])
     if "looked at blocks" not in said[-1]:
         raise RuntimeError(said[-1][-160:])
     return f"{marks} marques ; " + said[-1].split("AbyssWatch:")[-1].strip()
@@ -402,8 +423,8 @@ def watch_found():
     else:
         return "aucune annonce dans les 12 derniers blocs : non essaye"
     mark = got[0][2:34]
-    sh(f"am force-stop {APP}"); time.sleep(1)
-    sh(f"sed -i -e 's/value=\"{height}\"/value=\"{h - 1}\"/' -e 's/name=\"marks\">/name=\"marks\">{mark} /' {prefs}")
+    leave()
+    rewrite(prefs, f's/value="{height}"/value="{h - 1}"/', f's/name="marks">/name="marks">{mark} /')
     sh(f"cmd jobscheduler run -f {APP} 7301")
     for _ in range(30):
         time.sleep(4)
