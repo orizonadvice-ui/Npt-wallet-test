@@ -1001,9 +1001,11 @@ export class AccountService {
     const receivedNotes = await readReceivedNotes(this.core, this.engine, accountId).catch(() => ({}));
     const sentNotes = await readSentNotes(this.core, this.engine, accountId).catch(() => ({}));
     const plan = await readPlan(this.core, this.engine, accountId).catch(() => NO_PLAN);
-    const cheques = (await readCheques(this.core, this.engine, accountId).catch(() => [])).filter((c) => !c.goneAt);
-    const shared = await readShared(this.core, this.engine, accountId).catch(() => []);
-    const vaults = (await readVaults(this.core, this.engine, accountId).catch(() => [])).filter((v) => !v.goneAt);
+    // These are money, so a backup without them must not pass for a whole one: a
+    // failure to read them stops it, and those a node says are gone go in too.
+    const cheques = await readCheques(this.core, this.engine, accountId);
+    const shared = await readShared(this.core, this.engine, accountId);
+    const vaults = await readVaults(this.core, this.engine, accountId);
     // Where scanning starts is the engine's once the chain has moved: the
     // first pass, a fast restore or a rescan move it, and the record keeps
     // the height it was made with. A restore from the file starts here.

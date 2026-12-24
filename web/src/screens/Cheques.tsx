@@ -160,7 +160,7 @@ function MakeCheque({ onChange }: { onChange: (how: (all: Cheque[]) => Cheque[])
         />
         <TextInput label="Who for (optional)" description="Only you see this." value={label} maxLength={SEND_NOTE_MAX - 12} onChange={(e) => setLabel(e.currentTarget.value)} />
         <Text size="sm" c="dimmed">
-          Next you review and send it like any payment. Then the code is here, under Cheques, ready to give once a block has it.
+          Next you review and send it like any payment. Then the code is here, under Cheques, ready to give once a block has it. Save a new backup file afterwards: your seed phrase does not bring back a cheque that nobody has cashed.
         </Text>
         <Button type="submit" loading={busy}>
           Continue

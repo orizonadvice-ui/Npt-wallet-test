@@ -153,3 +153,4 @@ web/public/bench/
 
 # Tauri generates its permission schemas into the shell at build time.
 shells/tauri/gen/
+__pycache__/
