@@ -27,6 +27,11 @@ use serde::Serialize;
 /// Blocks may be dated this far ahead, as the network allows, and a phone's clock may be off.
 const AHEAD_MS: u64 = 60 * 60 * 1000;
 
+/// The block the fork was built on, height 62,499 of the main network, as its
+/// chain had it on 24 December 2026, 6,270 blocks later. Written down here so
+/// that no node can show a valid chain built on another past.
+const MAIN_BUILT_ON: &str = "402f082ed5ea26cfa0818e167f83db12e4ffd2ace28ec6d3e6f5daf1712d74b0dcf1010000000000";
+
 /// What the proof showed.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -79,6 +84,9 @@ pub fn check(network: Network, block: RpcBlock, now_ms: u64) -> Result<Checked> 
         bail!("The node's newest block claims an amount of work that does not add up.");
     }
     if network == Network::Main {
+        if parent.activation_parent_hash.to_hex() != MAIN_BUILT_ON {
+            bail!("The node's chain is not the main network's: it is built on another past. Do not trust this node: choose another one.");
+        }
         let Some(parent_height) = header.height.previous() else {
             bail!("The node's newest block is the first of all.");
         };
