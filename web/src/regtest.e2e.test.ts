@@ -1,0 +1,155 @@
+// The wallet against a real neptune-core node on Regtest, a private chain on
+// this machine: receive, send, and an NPT cheque made, cashed and looked up
+// again. Mock proofs, since Regtest nodes take no others; all else is what
+// the app runs. Skipped unless REGTEST_NODE names the node
+// (.github/workflows/regtest.yml starts one).
+
+import 'fake-indexeddb/auto';
+
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+
+import { cashCheque, findCheque, type CashDeps } from './app/cheques';
+import { SendService } from './app/send';
+import { AccountService } from './app/accounts';
+import { EngineHost } from './backend/browser/engineHost';
+import type { GuestWallet, KeyKind, LedgerOp, Prover, WalletChange, WalletCore, WalletPart } from './backend/types';
+import { NodeClient } from './node/rpc';
+import { openVaultDb, type HistoryRecord } from './storage/db';
+import { LogStore } from './storage/logStore';
+import { SyncEngine } from './wallet/sync';
+
+const url = process.env.REGTEST_NODE;
+const NPT = 4n * 10n ** 30n;
+type CoreModule = typeof import('../public/wasm/core/vault_core');
+
+const cli = (...args: string[]) => {
+  try {
+    return execFileSync(process.env.NEPTUNE_CLI!, [...(process.env.NEPTUNE_CLI_ARGS ?? '').split(' '), ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  } catch (e) {
+    const { stdout, stderr } = e as { stdout: string; stderr: string };
+    throw new Error(`neptune-cli ${args[0]}: ${stdout}\n${stderr}`);
+  }
+};
+const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** The wallet worker's answers, given on this thread (backend/browser/walletWorker.ts). */
+export function wholeCore(m: CoreModule, name: string): WalletCore {
+  let account: InstanceType<CoreModule['Account']> | null = null;
+  const open = () => {
+    if (!account) throw new Error('wallet is locked');
+    return account;
+  };
+  const store = LogStore.open(name);
+  const host = new EngineHost(m, () => store, () => account);
+  const plan = (made: ReturnType<InstanceType<CoreModule['Account']>['build_send']>) => ({ witness: made.witness(), kernel: made.kernel(), summary: JSON.parse(made.summary()) });
+  return {
+    generatePhrase: async () => m.generate_phrase(),
+    deriveKey: async (password: Uint8Array, salt: Uint8Array) => m.derive_key(password, salt, 8, 1, 1),
+    parseAmount: async (text: string) => m.parse_amount(text),
+    formatAmount: async (nau: string) => m.format_amount(nau),
+    claimVersion: async (network: string, height: number) => m.claim_version(network, BigInt(height)),
+    phraseProblem: async (words: string[]) => m.phrase_problem(words) ?? null,
+    isValidAddress: async (text: string, network: string) => m.is_valid_address(text, network),
+    unlock: async (phrase: string[], network: string, key?: Uint8Array) => {
+      account = new m.Account(phrase, network);
+      host.keep(key ? key.slice() : null);
+    },
+    lock: async () => {
+      account = null;
+      host.keep(null);
+    },
+    isUnlocked: async () => account !== null,
+    address: async (kind: KeyKind, index: number) => open().address(kind, BigInt(index)),
+    absoluteIndexSets: async (coins: unknown[]) => open().absolute_index_sets(JSON.stringify(coins)),
+    planInputs: async (coins: unknown[], request: unknown, now: number) => JSON.parse(open().plan_inputs(JSON.stringify(coins), JSON.stringify(request), now)),
+    buildSend: async (inputs: unknown[], snapshot: string, tip: string, request: unknown, now: number) => plan(open().build_send(JSON.stringify(inputs), snapshot, tip, JSON.stringify(request), now)),
+    mockProofCollection: async (witness: Uint8Array) => m.mock_proof_collection(witness),
+    assembleSubmission: async (kernel: Uint8Array, proof: Uint8Array) => JSON.parse(m.assemble_submission(kernel, proof)),
+    storeOpen: (id: string) => host.open(id),
+    storeMigrate: (id: string, parts: WalletPart[], dump: unknown) => host.migrate(id, parts, dump),
+    storeRebuild: (id: string, dump: unknown) => host.rebuild(id, dump),
+    storeRead: (id: string, part: WalletPart) => host.read(id, part),
+    storeCommit: (id: string, changes: WalletChange[]) => host.commit(id, changes),
+    storeRemove: (id: string) => host.remove(id),
+    ledger: (id: string, op: LedgerOp) => host.ledger(id, op),
+    guest(phrase: string[], network: string): GuestWallet {
+      const guest = new m.Account(phrase, network);
+      return {
+        address: async () => guest.address('generation', 0n),
+        announcementFlags: async (next) => guest.announcement_flags(JSON.stringify(next)),
+        scanBlocks: async (blocks, next, expectation) => JSON.parse(guest.scan_blocks(blocks, '[]', JSON.stringify(next), JSON.stringify(expectation))),
+        buildSend: async (inputs, snapshot, tip, request, now) => plan(guest.build_send(JSON.stringify(inputs), snapshot, tip, JSON.stringify(request), now)),
+      };
+    },
+  } as unknown as WalletCore;
+}
+
+const noProver = { prove: () => Promise.reject(new Error('no real proofs here')), cancel: () => undefined, defaultThreads: () => 1 } as unknown as Prover;
+
+async function wallet(m: CoreModule, node: NodeClient, name: string) {
+  const core = wholeCore(m, `e2e-${name}`);
+  const db = await openVaultDb(`e2e-db-${name}`);
+  const accounts = new AccountService(db, core, 60_000_000);
+  const account = await accounts.createAccount(await core.generatePhrase(), 'password-for-a-test', 'regtest', 1);
+  const sync = new SyncEngine(db, node, core, account.id);
+  const held = async () => {
+    const said = await sync.syncOnce();
+    if ((said as { error?: unknown }).error) throw new Error(`sync: ${JSON.stringify(said)}`);
+    const coins = (await core.storeRead!(account.id, 'utxos')) as { amountNau: string; spentHeight: number | null }[];
+    return coins.filter((c) => c.spentHeight === null).reduce((sum, c) => sum + BigInt(c.amountNau), 0n);
+  };
+  const history = async () => (await core.storeRead!(account.id, 'history')) as HistoryRecord[];
+  return { core, account, held, history, send: new SendService(node, core, noProver, account.id, 'regtest', 1, true) };
+}
+
+/** Mine until `done`, giving the node time to finish the proofs of what waits in between. */
+async function mineUntil(what: string, done: () => Promise<boolean>): Promise<void> {
+  for (let i = 0; i < 25; i++) {
+    if (await done()) return;
+    await pause(4000);
+    cli('mine-blocks-to-wallet', '1');
+    await pause(1000);
+  }
+  throw new Error(`never happened: ${what}`);
+}
+
+describe.skipIf(!url)('on a real node', () => {
+  it('receives, sends, and makes, cashes and looks up a cheque', async () => {
+    const m = (await import('../public/wasm/core/vault_core.js')) as CoreModule;
+    m.initSync({ module: readFileSync(new URL('../public/wasm/core/vault_core_bg.wasm', import.meta.url)) });
+    const node = new NodeClient(url!);
+    const [ann, ben] = [await wallet(m, node, 'ann'), await wallet(m, node, 'ben')];
+
+    cli('mine-blocks-to-wallet', '5');
+    cli('send', '--accept-lustrations', await ann.core.address('generation', 0), '10', '0.1', 'abyss', 'on-chain', 'on-chain');
+    await mineUntil('the first payment', async () => (await ann.held()) === 10n * NPT);
+    console.log('E2E received 10');
+
+    const pay = (recipient: string, amount: string) => ann.send.send({ payments: [{ recipient, amount }], fee: '0.1', accept_lustration: true }, () => undefined);
+    await pay(await ben.core.address('ec_hybrid', 0), '2');
+    await mineUntil('an ordinary send', async () => (await ben.held()) === 2n * NPT && (await ann.held()) === 10n * NPT - (NPT * 21n) / 10n);
+    expect((await ann.history()).find((h) => h.kind === 'sent')?.status).toBe('confirmed');
+    console.log('E2E sent 2');
+
+    const words = await ann.core.generatePhrase();
+    const height = (await node.tipHeader()).height;
+    const cheque = () => ann.core.guest!(words, 'regtest');
+    const look = () => findCheque(node, ann.core, cheque(), height);
+    expect(await look()).toMatchObject({ totalNau: 0n, everPaid: false });
+    await pay(await cheque().address(), '3');
+    await mineUntil('money on the cheque', async () => {
+      await ann.held();
+      return (await look()).totalNau === 3n * NPT;
+    });
+    console.log('E2E cheque holds 3');
+
+    const deps: CashDeps = { node, core: ben.core, prover: noProver, network: 'regtest', mock: true };
+    const fee = NPT / 10n;
+    await cashCheque(deps, ben.core.guest!(words, 'regtest'), await look(), await ben.core.address('generation', 0), fee, () => undefined, true);
+    await mineUntil('the cheque cashed', async () => (await ben.held()) === 5n * NPT - fee);
+    expect(await look()).toEqual({ coins: [], totalNau: 0n, everPaid: true });
+    console.log('E2E cheque cashed');
+  }, 1_500_000);
+});

@@ -11,7 +11,7 @@ import { NAU_PER_COIN, showNau, useApp } from '../app/AppContext';
 import { cashCheque, changeCheques, ChequeUnconfirmedError, chequeState, chequeText, findCheque, readCheque, readCheques, type CashStage, type Cheque, type ChequeCode, type ChequeState, type FoundCheque } from '../app/cheques';
 import { errorText } from '../app/errorText';
 import { useSecureScreen } from '../app/secureScreen';
-import { SEND_NOTE_MAX } from '../app/send';
+import { RequiresLustrationError, SEND_NOTE_MAX } from '../app/send';
 import { useScreenWakeLock } from '../app/wakeLock';
 import { ChoiceField } from '../components/ChoiceField';
 import { Caution, Done, ErrorLine } from '../components/Notice';
@@ -302,6 +302,7 @@ function CashOne({ code, own = false, onGone }: { code: ChequeCode; own?: boolea
   const [fee, setFee] = useState('0.3');
   const [stage, setStage] = useState<CashStage | 'done' | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [publicAsked, setPublicAsked] = useState(false);
   const busy = stage !== null && stage !== 'done';
   useScreenWakeLock(busy);
   useEffect(() => {
@@ -345,11 +346,13 @@ function CashOne({ code, own = false, onGone }: { code: ChequeCode; own?: boolea
         to,
         feeNau,
         setStage,
+        publicAsked,
       );
       setStage('done');
       void checkIncoming().catch(() => undefined);
     } catch (e) {
       setStage(null);
+      if (e instanceof RequiresLustrationError) return setPublicAsked(true);
       setError(errorText(e));
       if (e instanceof ChequeUnconfirmedError) setFound(null);
     }
@@ -389,8 +392,10 @@ function CashOne({ code, own = false, onGone }: { code: ChequeCode; own?: boolea
               Until you cash it, whoever gave it to you can still take it back.
             </Text>
           )}
+          {publicAsked && !busy && <Caution>The network asks for this coin to be made public: anyone could read its amount. Press again to go on.</Caution>}
           <Button loading={busy} disabled={found.totalNau <= feeNau || Boolean(sendJob && !sendJob.done)} onClick={() => void cash()}>
             {own ? 'Take it back' : 'Cash it'}
+            {publicAsked ? ' anyway' : ''}
           </Button>
           {busy && (
             <Text size="sm" c="dimmed" role="status">

@@ -14,7 +14,7 @@ import type { HistoryRecord, Network } from '../storage/db';
 import type { NodeClient } from '../node/rpc';
 import { NodeError } from '../node/rpc';
 import type { EngineParts } from './engineParts';
-import { cleanNote, MAX_SEND_ATTEMPTS, sendStamp, TIP_MOVED } from './send';
+import { cleanNote, MAX_SEND_ATTEMPTS, RequiresLustrationError, sendStamp, TIP_MOVED } from './send';
 
 const CHEQUES = 'cheques';
 const CODE = /^abyss-cheque:1:(main|testnet|regtest):(\d{1,9}):([a-z]+(?:-[a-z]+){17})$/;
@@ -146,8 +146,10 @@ export class ChequeUnconfirmedError extends Error {
  * over as a send is (app/send.ts); nothing is held or written down here,
  * since the coins are not this wallet's: the payment shows as one on its way
  * in, by the ordinary watch on the node's waiting transactions.
+ * Throws RequiresLustrationError when the chain asks for the cheque's coin
+ * to be made public and `acceptPublic` does not allow it.
  */
-export async function cashCheque(deps: CashDeps, guest: GuestWallet, found: FoundCheque, to: string, feeNau: bigint, onStage: (stage: CashStage) => void): Promise<string> {
+export async function cashCheque(deps: CashDeps, guest: GuestWallet, found: FoundCheque, to: string, feeNau: bigint, onStage: (stage: CashStage) => void, acceptPublic = false): Promise<string> {
   const { node, core, prover } = deps;
   const amountNau = found.totalNau - feeNau;
   if (amountNau <= 0n) throw new Error('The cheque holds less than the network fee, so it cannot be cashed.');
@@ -155,7 +157,7 @@ export async function cashCheque(deps: CashDeps, guest: GuestWallet, found: Foun
     payments: [{ recipient: to, amount: await core.formatAmount(amountNau.toString()), amount_nau: amountNau.toString() }],
     fee: await core.formatAmount(feeNau.toString()),
     fee_nau: feeNau.toString(),
-    accept_lustration: false,
+    accept_lustration: acceptPublic,
   };
   const sets = JSON.parse(await core.absoluteIndexSets(found.coins)) as unknown[];
   for (let attempt = 1; ; attempt++) {
@@ -170,6 +172,7 @@ export async function cashCheque(deps: CashDeps, guest: GuestWallet, found: Foun
       built = await guest.buildSend(found.coins, snapshot, tip.raw, request, stampMs);
     } catch (e) {
       if (!last && e instanceof Error && e.message.includes(TIP_MOVED)) continue;
+      if (e instanceof Error && e.message.includes('lustration')) throw new RequiresLustrationError();
       throw e;
     }
     const height = tip.height + 1;

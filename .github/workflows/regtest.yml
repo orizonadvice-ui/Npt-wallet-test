@@ -1,0 +1,55 @@
+# The wallet against a real neptune-core node, on a private test chain made for the run.
+name: Try on a private chain
+
+on:
+  push:
+    branches: [regtest]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: regtest
+  cancel-in-progress: true
+
+jobs:
+  regtest:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22.20.0
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: ./.github/actions/wasm-tools
+      - run: cd web && npm ci && npm run wasm:core
+      - name: neptune-core 0.21.0
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/npt/unpacked" && cd "$RUNNER_TEMP/npt"
+          gh release view v0.21.0 -R Neptune-Crypto/neptune-core --json assets -q '.assets[].name' | tee assets.txt
+          name=$(grep -iE 'x86_64.*linux.*\.(tar\.(gz|xz)|zip)$' assets.txt | grep -viE 'sha|sig' | head -n 1)
+          gh release download v0.21.0 -R Neptune-Crypto/neptune-core -p "$name"
+          case "$name" in *.zip) unzip -q "$name" -d unpacked;; *) tar -xf "$name" -C unpacked;; esac
+          find unpacked -type f | head -20
+          for b in neptune-core neptune-cli; do f=$(find "$PWD/unpacked" -type f -name "$b" | head -n 1); chmod +x "$f"; echo "$(echo $b | tr a-z- A-Z_)=$f" >> "$GITHUB_ENV"; done
+      - name: Start the node
+        run: |
+          mkdir -p "$RUNNER_TEMP/chain"
+          nohup "$NEPTUNE_CORE" --network regtest --data-dir "$RUNNER_TEMP/chain" --listen-rpc 127.0.0.1:9797 --rpc-modules node,chain,wallet,archival,mempool,utxoindex --utxo-index --rpc-port 9799 --peer-port 9798 --peer-listen-addr 127.0.0.1 --max-num-peers 0 --disable-cookie-hint --tx-proving-capability=singleproof --tx-proof-upgrading > "$RUNNER_TEMP/node.log" 2>&1 &
+          for i in $(seq 1 60); do curl -sf -X POST -H 'content-type: application/json' -d '{"jsonrpc":"2.0","method":"node_network","params":[],"id":1}' http://127.0.0.1:9797 && exit 0; sleep 2; done
+          tail -50 "$RUNNER_TEMP/node.log"; exit 1
+      - name: Receive, send, cheque
+        env:
+          REGTEST_NODE: http://127.0.0.1:9797
+        run: |
+          export NEPTUNE_CLI_ARGS="--data-dir $RUNNER_TEMP/chain --port 9799"
+          cd web && npx vitest run src/regtest.e2e.test.ts --reporter=verbose 2>&1 | tail -n 120; exit ${PIPESTATUS[0]}
+      - name: The node's last words
+        if: failure()
+        run: tail -n 60 "$RUNNER_TEMP/node.log" | cut -c1-300
