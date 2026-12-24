@@ -72,12 +72,38 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Engine tests
         run: cargo test --release --locked -p vault-core -p vault-qr -p vault-bridge 2>&1 | grep -vE "Compiling|Download" | tail -n 120; exit ${PIPESTATUS[0]}
-      - name: Known flaws in the Rust packages
-        if: always()
+
+  # Published flaws in what the app is built from, and which of them the Android app holds.
+  flaws:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Rust packages
         run: |
-          cd "$RUNNER_TEMP" && cargo install --locked cargo-audit > audit-install.txt 2>&1 || { tail -5 audit-install.txt; exit 1; }
-          cargo audit --file "$GITHUB_WORKSPACE/Cargo.lock" 2>&1 | tail -n 90 || true
-          find "$GITHUB_WORKSPACE/shells" -name Cargo.lock -exec sh -c 'echo "== $1"; cargo audit --file "$1" 2>&1 | tail -n 110' _ {} \;
-      - name: Known flaws in the interface's packages
+          (cd "$RUNNER_TEMP" && cargo install --locked cargo-audit > audit-install.txt 2>&1) || { tail -5 "$RUNNER_TEMP/audit-install.txt"; exit 1; }
+          cargo audit --json > "$RUNNER_TEMP/audit.json" 2> /dev/null || true
+          app=$(ls shells/tauri/Cargo.toml)
+          cargo tree --manifest-path "$app" --target aarch64-linux-android -e normal --prefix none -f '{p}' 2> "$RUNNER_TEMP/tree.txt" | sort -u > "$RUNNER_TEMP/android.txt" || tail -5 "$RUNNER_TEMP/tree.txt"
+          python3 - <<'PY'
+          import json, os
+          t = os.environ["RUNNER_TEMP"]
+          held = {tuple(l.split()[:2]) for l in open(f"{t}/android.txt") if len(l.split()) > 1}
+          print("packages in the Android app:", len(held))
+          d = json.load(open(f"{t}/audit.json"))
+          rows = [("FLAW", v) for v in d["vulnerabilities"]["list"]] + [(k, v) for k, vs in d.get("warnings", {}).items() for v in vs if k != "yanked"]
+          for kind, v in rows:
+              a, p = v.get("advisory") or {}, v["package"]
+              here = (p["name"], "v" + p["version"]) in held
+              print(f"@F {kind} | {'ANDROID' if here else 'not in the Android app'} | {p['name']} {p['version']} | {a.get('id')} | {a.get('title')} | {a.get('cvss')} | fixed in {(v.get('versions') or {}).get('patched')}")
+              if kind == "FLAW":
+                  print("   ", (a.get("description") or "")[:900].replace("\n", " "))
+          PY
+          for c in $(python3 -c "
+          import json,os
+          for v in json.load(open(os.environ['RUNNER_TEMP']+'/audit.json'))['vulnerabilities']['list']: print(v['package']['name']+'@'+v['package']['version'])" | sort -u); do
+            echo "== $c"; cargo tree --manifest-path "$app" --target aarch64-linux-android -e normal -i "$c" 2>&1 | head -n 14
+          done
+      - name: Interface packages
         if: always()
-        run: cd web && npm audit --omit=dev || true
+        run: cd web && npm audit || true

@@ -3,7 +3,7 @@
 What this wallet keeps, what it sends and to whom, and what is public. The
 same text is shown in the app under Settings, About, Privacy statement; the
 app's copy (`web/src/content/privacy.ts`) is the reference and this file
-mirrors it. Last changed 2026-12-13.
+mirrors it. Last changed 2026-12-23.
 
 The desktop and Android apps show the same statement with a few sentences
 changed where they differ from a browser; those are marked below.
@@ -110,8 +110,8 @@ the same domain, so whoever runs both could tie the coin you looked at to
 your other questions. You choose whether to tap.
 
 **Price sites, only if you turn on "Value in another currency" in
-Settings.** While it is on, and Home, Send, Receive or this setting is on
-screen, the app asks CoinGecko, or CoinPaprika when CoinGecko does not
+Settings.** While it is on, and Home, Statistics, Send, Receive or this
+setting is on screen, the app asks CoinGecko, or CoinPaprika when CoinGecko does not
 answer, for the price of NPT in the currency you chose: about every 10
 minutes, or every 2 minutes while neither answers. They see
 your IP address and that this is a Neptune Cash wallet. They receive
@@ -213,6 +213,17 @@ renamed. The app keeps only the passkey's id and a key that is useless
 without it. Removing a wallet does not delete its passkey:
 delete it in your device's password settings.
 
+*In the Android app*, in place of the paragraph on passkeys: Fingerprint
+unlock uses a key made in the phone's secure hardware, which never leaves it
+and which Android erases when a fingerprint is added. The app is told only
+whether the finger matched. Removing a wallet, or turning fingerprint unlock
+off, deletes its key.
+
+*In the Android app*, also: Connect through Tor, when it is on, sends every
+request the app makes through the Orbot app, so the node and the price sites
+do not see your internet address. With Orbot off, nothing is sent. Links you
+open go to your browser, without Tor.
+
 ## Your choices
 
 You choose the node, and can run your own. You choose how to restore or
@@ -221,8 +232,8 @@ yours; Private downloads the blocks and tells it nothing about your coins.
 You choose what goes into a payment request. Backup files are yours:
 written where you save them and never uploaded. The seed phrase, contacts,
 address names, the addresses you have given out, who each send paid with
-its amounts and fee, and your notes in them are encrypted with your
-password. Without it, anyone holding a file can still read its network,
+its amounts and fee, your notes, and your categories, budget and savings
+goal in them are encrypted with your password. Without it, anyone holding a file can still read its network,
 start block and date, and the file's name says the wallet's name and
 network. History can also be exported as a spreadsheet, and so can your
 contacts. Those files are yours too, written where you save them and never

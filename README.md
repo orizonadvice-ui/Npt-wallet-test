@@ -1,31 +1,32 @@
-# Neptune Onyx
+# Abyss
 
-A self-custodial wallet for [Neptune Cash](https://neptune.cash).
+A self-custodial Android wallet for [Neptune Cash](https://neptune.cash) (NPT),
+built to work on GrapheneOS too. Unofficial, and in testing.
 
-- **Your keys stay on your device.** The seed phrase is encrypted with your
-  password and never leaves it.
-- **Your device proves your transactions.** No server builds or signs
-  anything for you.
-- **Only the node you choose hears about your wallet.** No analytics, no
-  tracking; [docs/PRIVACY.md](docs/PRIVACY.md) lists everything that leaves
-  the device.
-- **It runs in a browser** and installs as an app on a phone or a computer.
-  Desktop apps for Windows, Linux and macOS, and an Android app, are in
-  development; see [Platforms](#platforms).
+**Abyss is based on [Neptune Onyx](https://github.com/codewordneptune/neptune-onyx)**
+by codewordneptune, under the same licences. The wallet engine, the prover and
+most of the interface are Onyx's; so is most of the text below.
 
-> **Early software.** It works end to end on Mainnet, but it has not been
-> independently audited and it changes often. A bug could lose funds. Use
-> amounts you can afford to lose, and keep your seed phrase safe.
+What Abyss adds:
 
-**Try it:** <https://vault.dev.useneptune.org>
+- Fingerprint unlock, with a key kept by the phone's secure hardware.
+- Saving backup files, spreadsheets and contacts on Android.
+- Connections through Tor, with Orbot, and nodes at a .onion address.
+- Statistics: spending by month and year, categories, a budget, a savings goal.
+- The seed phrase copied as a secret and cleared from the clipboard after a
+  minute, and read out whole by Android's screen reader.
 
-<p align="center">
-  <img src="docs/screenshots/home.webp" width="190" alt="Home: the balance, Send and Receive, and the history by day">
-  <img src="docs/screenshots/receive.webp" width="190" alt="Receive: the address as a QR code, Copy and Share, and the address list">
-  <img src="docs/screenshots/send-review.webp" width="190" alt="Send: the review before sending, with the amount, the fee and the total">
-  <img src="docs/screenshots/settings.webp" width="190" alt="Settings: this wallet's settings and the app's, each with its current state">
-</p>
-<p align="center"><sub>A demo wallet on Regtest, a local test network.</sub></p>
+> **Early software.** It has not been independently audited, and Abyss has not
+> yet made a real payment on a phone. A bug could lose funds. Use only amounts
+> you can afford to lose, and keep your seed phrase safe.
+
+**Test builds** are made by the "Android test build" action, under Artifacts on
+each run's page. Each is signed with a throwaway key, so a new one means
+uninstalling the old one, which deletes the wallet: write down the seed phrase
+first. The steps are in [NOTRE-WALLET.md](NOTRE-WALLET.md), in French.
+
+The pictures under docs/screenshots, and the pages about the web and desktop
+apps, are Onyx's.
 
 ## Contents
 
@@ -126,10 +127,13 @@ A self-custodial wallet for [Neptune Cash](https://neptune.cash).
 
 ## Platforms
 
+These are Onyx's own results, made before Abyss. Abyss has so far run only on
+an emulator, Android 14.
+
 | Platform | Status |
 |---|---|
 | Android, Chrome (installed web app) | Main target. Tested on a Galaxy S24, including Mainnet sends. |
-| Android app | In testing. Test builds by GitHub Actions, tested on a Galaxy S24, including a Mainnet send. Not released or signed for release yet. Saving a backup file, History's spreadsheet or a contacts file does not work in it yet; see [docs/ANDROID.md](docs/ANDROID.md). |
+| Android app | In testing. Test builds by GitHub Actions, tested on a Galaxy S24, including a Mainnet send. Not released or signed for release yet. |
 | iOS, Safari (installed web app) | Intended. Not tested yet. |
 | Desktop browsers | Work. Good for trying the app out. |
 | Windows desktop app | Builds and runs. Not signed yet. |
@@ -240,7 +244,7 @@ rather than in a browser's.
 
 ## Getting help
 
-- **Bugs:** [open an issue](https://github.com/codewordneptune/neptune-onyx/issues).
+- **Bugs:** [open an issue](https://github.com/orizonadvice-ui/Npt-wallet-test/issues).
   - Tap Copy details under Settings, About, Report a problem, and paste them
     into the issue, with what you did. They already name the network and the
     node.
