@@ -254,11 +254,11 @@ describe.skipIf(!url)('on a real node', () => {
     await pay(await ann.core.address('viewing', 0), '1');
     await mineUntil('a coin to join', async () => (await ann.held(), (await annsCoins()).length > 1 && (await annsCoins()).every((u) => !u.pendingTxid)));
     const join = nextJoin(await annsCoins(), nau01, Date.now())!;
-    const before = (await annsCoins()).length;
+    const many = (await annsCoins()).length;
     const joined = (join.sumNau - nau01).toString();
     await ann.send.send({ payments: [{ recipient: await ann.core.address('generation', 0), amount: joined, amount_nau: joined }], fee: '0.1', fee_nau: nau01.toString(), accept_lustration: true, coins: join.coins }, () => undefined);
-    await mineUntil('the small coins joined', async () => (await ann.held(), (await annsCoins()).length === before - join.coins.length + 1));
-    console.log('E2E joined', join.coins.length, 'of', before, 'coins');
+    await mineUntil('the small coins joined', async () => (await ann.held(), (await annsCoins()).length === many - join.coins.length + 1));
+    console.log('E2E joined', join.coins.length, 'of', many, 'coins');
 
     const checked = await ann.core.checkChain!(await node.tipBlockRaw(), 'regtest', Date.now());
     expect(checked).toMatchObject({ mock: true, height: (await node.tipHeader()).height });
