@@ -14,7 +14,7 @@ use neptune_consensus::block::validity::predecessor_is_valid::PredecessorIsValid
 use neptune_consensus::block::Block;
 use neptune_consensus::block::BlockProof;
 use neptune_consensus::consensus_rule_set::ConsensusRuleSet;
-use neptune_primitives::difficulty_control::Difficulty;
+use neptune_primitives::difficulty_control::difficulty_control;
 use neptune_primitives::mast_hash::MastHash;
 use neptune_primitives::network::Network;
 use neptune_rpc_api::model::block::RpcBlock;
@@ -66,6 +66,7 @@ pub fn check(network: Network, block: RpcBlock, now_ms: u64) -> Result<Checked> 
         bail!("The node's newest block is dated in the future. If this device's date and time are right, try another node.");
     }
 
+    let rules = ConsensusRuleSet::infer_from(network, header.height);
     let required = PredecessorIsValid::required_claim(body.mast_hash(), header.height, network);
     let Some(parent) = block.appendix().find(&required).and_then(|claim| PredecessorIsValid::parse_output(&claim.output)) else {
         bail!("The node's newest block does not say that the block before it is valid.");
@@ -73,18 +74,26 @@ pub fn check(network: Network, block: RpcBlock, now_ms: u64) -> Result<Checked> 
     if parent.hash != header.prev_block_digest {
         bail!("The node's newest block proves another chain than the one it is on.");
     }
-    if header.cumulative_proof_of_work != parent.cumulative_proof_of_work + parent.difficulty {
+    let added = if rules.use_parent_difficulty() { parent.difficulty } else { header.difficulty };
+    if header.cumulative_proof_of_work != parent.cumulative_proof_of_work + added {
         bail!("The node's newest block claims an amount of work that does not add up.");
     }
-    if network == Network::Main && (parent.difficulty < Difficulty::MINIMUM || hash > parent.difficulty.target()) {
-        bail!("The node's newest block does not carry the proof of work it needs.");
+    if network == Network::Main {
+        let Some(parent_height) = header.height.previous() else {
+            bail!("The node's newest block is the first of all.");
+        };
+        // The block names its own difficulty: it must be the one its parent's leads to.
+        let expected = difficulty_control(header.timestamp, parent.timestamp, parent.difficulty, network.target_block_interval(), parent_height);
+        if header.difficulty != expected || !block.has_proof_of_work_against(network, parent.timestamp, parent.difficulty) {
+            bail!("The node's newest block does not carry the proof of work it needs.");
+        }
     }
 
     let mock = network.use_mock_proof();
     let holds = if mock {
         proof.is_valid_mock()
     } else {
-        let claim = BlockProgram::claim(body, block.appendix(), ConsensusRuleSet::infer_from(network, header.height));
+        let claim = BlockProgram::claim(body, block.appendix(), rules);
         triton_vm::verify(Stark::default(), &claim, &proof.clone().into())
     };
     if !holds {
