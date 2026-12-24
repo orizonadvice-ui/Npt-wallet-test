@@ -35,6 +35,8 @@ fn the_real_chain_proves_itself() {
     wrong.proof = serde_json::from_value(serde_json::Value::String(other)).unwrap();
     assert!(check(Network::Main, wrong, now).is_err());
     let mut wrong = block();
-    wrong.kernel.header.cumulative_proof_of_work = Default::default();
+    let mut header = serde_json::to_value(&wrong.kernel.header).unwrap();
+    header["cumulativeProofOfWork"] = serde_json::json!("1");
+    wrong.kernel.header = serde_json::from_value(header).unwrap();
     assert!(check(Network::Main, wrong, now).is_err());
 }
