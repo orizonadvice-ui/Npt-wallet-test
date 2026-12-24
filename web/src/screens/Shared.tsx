@@ -436,7 +436,7 @@ function Approval({ text: given, all, onChange }: { text: string; all: SharedVau
       )}
       {missing <= 0 && (
         <>
-          <Text size="sm">Enough people agree. Anyone of them can send it now.</Text>
+          <Text size="sm">Enough people agree. Any of them can send it now.</Text>
           {publicAsked && !running && <Caution>The network asks for this coin to be made public: anyone could read its amount. Press again to go on.</Caution>}
           <Button loading={running} disabled={Boolean(sendJob && !sendJob.done)} onClick={() => void send()}>
             {publicAsked ? 'Send it anyway' : 'Send it'}
