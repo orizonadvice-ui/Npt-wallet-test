@@ -20,6 +20,7 @@ use neptune_primitives::network::Network;
 use neptune_rpc_api::model::block::RpcBlock;
 use neptune_wallet::tasm_lib::triton_vm;
 use neptune_wallet::tasm_lib::triton_vm::stark::Stark;
+use neptune_wallet::twenty_first::util_types::mmr::mmr_trait::Mmr;
 use serde::Deserialize;
 use serde::Serialize;
 

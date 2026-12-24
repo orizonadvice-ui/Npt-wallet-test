@@ -287,6 +287,177 @@ def statistics():
     shot("16-accueil-budget")
 
 
+def home():
+    for _ in range(6):
+        if find("^Receive$", cls="Button"):
+            return
+        hit = find("Back to Home|^Home$")
+        press(hit) if hit else sh("input keyevent BACK")
+        time.sleep(2)
+    raise RuntimeError("retour a l'accueil impossible")
+
+
+@step("Noms .npt : verifier un nom sur la vraie chaine")
+def names():
+    tap("^Names", 60, scroll=True)
+    wait("^Look it up$", 30)
+    press(fields()[0]); sh("input text abyss-essai-1"); sh("input keyevent ENTER")
+    hit = wait("is free|is taken|keeps no index", 90)
+    time.sleep(1); shot("21-noms")
+    home()
+    return hit[0][:80] if hit else ""
+
+
+@step("Cheques : ouvrir l'ecran, refuser un faux code")
+def cheques():
+    tap("^Cheques", 60, scroll=True)
+    tap("^Cash a cheque$", 30)
+    wait("Or paste it", 30)
+    press(fields()[0]); sh("input text pasuncheque"); sh("input keyevent BACK"); time.sleep(1)
+    tap("^Look it up$", 20, scroll=True)
+    wait("not an Abyss cheque", 20)
+    shot("22-cheques")
+    sh("input keyevent BACK"); time.sleep(2)
+    home()
+
+
+@step("Coffres avec heritier : l'ecran dit qu'ils sont pour le reseau de test")
+def vaults():
+    tap("^Vaults with an heir", 60, scroll=True)
+    wait("Only on the test networks", 30)
+    shot("23-coffres")
+    home()
+
+
+@step("Verifier la vraie chaine sur le telephone")
+def chain():
+    tap("^Settings$|Settings", 60)
+    tap("^Advanced", 60, scroll=True)
+    tap("^Check now$", 60, scroll=True)
+    hit = wait("Verified on this device|proof of the node|did not answer|not answering|cannot", 600)
+    shot("24-chaine")
+    if "Verified" not in hit[0]:
+        raise RuntimeError(hit[0][:200])
+    return hit[0][:200]
+
+
+@step("Notifications : activer, puis laisser Android faire son controle")
+def watch_payments():
+    tap("Tell me when a payment", 60, scroll=True)
+    time.sleep(3)
+    allow = find("^Allow$")
+    if allow:
+        press(allow)
+    time.sleep(12)
+    shot("25-notifications")
+    if "7301" not in sh(f"dumpsys jobscheduler {APP}"):
+        raise RuntimeError("la tache n'est pas enregistree")
+    # Pretend the phone last looked five blocks ago, so that the task has blocks to read.
+    adb("root"); time.sleep(3); adb("wait-for-device")
+    prefs = f"/data/data/{APP}/shared_prefs/watch.xml"
+    kept = sh(f"cat {prefs}")
+    height = int(re.search(r'name="height" value="(\d+)"', kept).group(1))
+    marks = len(re.search(r'name="marks">([^<]*)<', kept).group(1).split())
+    sh(f"am force-stop {APP}"); time.sleep(1)
+    sh(f"sed -i 's/value=\"{height}\"/value=\"{height - 5}\"/' {prefs}")
+    sh("logcat -c")
+    sh(f"cmd jobscheduler run -f {APP} 7301")
+    for _ in range(30):
+        time.sleep(4)
+        said = [l for l in sh("logcat -d -s AbyssWatch").splitlines() if "looked" in l]
+        if said:
+            break
+    else:
+        raise RuntimeError("la tache n'a rien dit")
+    if "looked at blocks" not in said[-1]:
+        raise RuntimeError(said[-1][-160:])
+    return f"{marks} marques ; " + said[-1].split("AbyssWatch:")[-1].strip()
+
+
+@step("Notifications : un paiement trouve dans un vrai bloc fait un avis")
+def watch_found():
+    prefs = f"/data/data/{APP}/shared_prefs/watch.xml"
+    kept = sh(f"cat {prefs}")
+    height = int(re.search(r'name="height" value="(\d+)"', kept).group(1))
+    node = re.search(r'name="node">([^<]*)<', kept).group(1)
+    import json, urllib.request
+    # A mark that a recent block really carries stands in for one of the wallet's.
+    for h in range(height, height - 12, -1):
+        ask = urllib.request.Request(node, json.dumps({"jsonrpc": "2.0", "id": 1, "method": "archival_getBlockAnnouncements", "params": [h]}).encode(), {"content-type": "application/json"})
+        got = json.load(urllib.request.urlopen(ask, timeout=60))["result"]["announcements"] or []
+        if got:
+            break
+    else:
+        return "aucune annonce dans les 12 derniers blocs : non essaye"
+    mark = got[0][2:34]
+    sh(f"am force-stop {APP}"); time.sleep(1)
+    sh(f"sed -i -e 's/value=\"{height}\"/value=\"{h - 1}\"/' -e 's/name=\"marks\">/name=\"marks\">{mark} /' {prefs}")
+    sh(f"cmd jobscheduler run -f {APP} 7301")
+    for _ in range(30):
+        time.sleep(4)
+        if "A payment may have arrived" in sh("dumpsys notification --noredact"):
+            sh("cmd statusbar expand-notifications"); time.sleep(2)
+            shot("26-avis")
+            sh("cmd statusbar collapse"); sh(f"cp {prefs} /dev/null")
+            return f"bloc {h}"
+    raise RuntimeError("pas d'avis : " + sh("logcat -d -s AbyssWatch")[-300:])
+
+
+def reopen():
+    sh(f"am force-stop {APP}"); time.sleep(1)
+    sh(f"monkey -p {APP} -c android.intent.category.LAUNCHER 1")
+    wait("^Unlock$", 60)
+    press(fields()[0]); sh(f"input text {PASSWORD}"); sh("input keyevent ENTER")
+    wait("^Receive$", 60)
+
+
+@step("Passer l'app en francais")
+def french():
+    reopen()
+    tap("^Settings$|Settings", 60)
+    tap("^Appearance", 60, scroll=True)
+    tap("^Language$", 30, scroll=True)
+    tap("^Fran", 30)
+    time.sleep(6)
+    wait("^Déverrouiller$", 60)
+    shot("27-francais-verrouille")
+    press(fields()[0]); sh(f"input text {PASSWORD}"); sh("input keyevent ENTER")
+    wait("^Recevoir$", 60)
+    time.sleep(3); shot("28-francais-accueil")
+    left = [t for t, *_ in nodes() if re.search(r"\b(the|your|with|and|this)\b", t)]
+    tap("^Réglages$|Réglages", 60); time.sleep(2); shot("29-francais-reglages")
+    tap("^Sécurité", 60, scroll=True); time.sleep(2); shot("30-francais-securite")
+    left += [t for t, *_ in nodes() if re.search(r"\b(the|your|with|and|this)\b", t)]
+    (OUT / "anglais-restant.txt").write_text("\n".join(left))
+    sh("input keyevent BACK"); time.sleep(1)
+    tap("Réglages", 30) if not find("^Apparence") else None
+    tap("^Apparence", 60, scroll=True)
+    tap("^Langue$", 30, scroll=True)
+    tap("^English$", 30)
+    time.sleep(6)
+    wait("^Unlock$", 60)
+    press(fields()[0]); sh(f"input text {PASSWORD}"); sh("input keyevent ENTER")
+    wait("^Receive$", 60)
+    return f"{len(left)} textes encore en anglais sur trois ecrans"
+
+
+@step("Morceaux de recuperation : en faire trois, dont deux redonnent le wallet")
+def parts():
+    tap("^Settings$|Settings", 60)
+    tap("^Backup", 60, scroll=True)
+    tap("Make or check recovery parts", 60, scroll=True)
+    hit = wait("^Make the parts$", 30)
+    press(fields()[0]); sh(f"input text {PASSWORD}"); sh("input keyevent ENTER"); time.sleep(3)
+    if find("^Make the parts$"):
+        tap("^Make the parts$", 20, scroll=True)
+    wait("^Part 1 of 3", 90)
+    shot("31-morceau", secret=True)
+    home_or_back = find("^Close$")
+    if home_or_back:
+        press(home_or_back)
+    time.sleep(1); reopen()
+
+
 @step("Activer l'empreinte dans l'app")
 def fingerprint_on():
     tap("^Settings$")
