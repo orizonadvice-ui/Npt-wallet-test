@@ -1351,5 +1351,12 @@
  "The full statement below is in English.": "Le texte complet ci-dessous est en anglais.",
  "In short: your seed phrase and keys never leave this device. The node you use sees your sends and which pending payments are yours, and a fast restore tells it every payment you have received. Other sites learn nothing about your wallet, unless you tap an explorer link to one of your coins. What anyone can read on the chain is near the end.": "En bref : votre phrase de récupération et vos clés ne quittent jamais cet appareil. Le nœud que vous utilisez voit vos envois et quels paiements en attente sont à vous, et une restauration rapide lui apprend tous les paiements que vous avez reçus. Les autres sites n’apprennent rien de votre portefeuille, sauf si vous touchez un lien d’explorateur vers une de vos pièces. Ce que tout le monde peut lire sur la chaîne est vers la fin.",
  "Today": "Aujourd’hui",
- "The date of this vault has not come yet. The network goes by the time of its newest block: on the day itself, wait for the next block, about ten minutes.": "La date de ce coffre n’est pas encore arrivée. Le réseau se règle sur l’heure de son dernier bloc : le jour même, attendez le bloc suivant, dix minutes environ."
+ "The date of this vault has not come yet. The network goes by the time of its newest block: on the day itself, wait for the next block, about ten minutes.": "La date de ce coffre n’est pas encore arrivée. Le réseau se règle sur l’heure de son dernier bloc : le jour même, attendez le bloc suivant, dix minutes environ.",
+ "Early version, not yet audited": "Version de test, pas encore auditée",
+ "Beta: Early version, not yet audited": "Bêta : version de test, pas encore auditée",
+ "Prototype, for testing only. Not audited. Do not use it for real funds.": "Prototype, pour tester seulement. Pas audité. Ne l’utilisez pas pour de vrais fonds.",
+ "Prototype, for testing only. Do not use it for real funds.": "Prototype, pour tester seulement. Ne l’utilisez pas pour de vrais fonds.",
+ "{0}. Change wallet": "{0}. Changer de portefeuille",
+ "{0}. Change wallet or network": "{0}. Changer de portefeuille ou de réseau",
+ "{0} on {1}. Change wallet or network": "{0} sur {1}. Changer de portefeuille ou de réseau"
 }

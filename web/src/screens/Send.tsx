@@ -3,6 +3,7 @@
 // runs as a job in the app context so it survives this screen being
 // unmounted (backgrounding locks the app).
 
+import { YOURSELF } from '../i18n/translate';
 import { ActionIcon, Badge, Button, Checkbox, Divider, Group, Input, Paper, Stack, Text, TextInput, Title, Tooltip, UnstyledButton } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
 import { IconArrowsExchange, IconCheck, IconCircle, IconCircleCheck, IconCircleDot, IconFingerprint, IconInfoCircle, IconPlus, IconScan, IconUser, IconUsers, IconX } from '@tabler/icons-react';
@@ -452,7 +453,7 @@ export function Send() {
   const whoOf = (request: { payments: { recipient: string }[] }): string => {
     const first = request.payments[0]?.recipient.trim() ?? '';
     const others = request.payments.length - 1;
-    if (!others && first && isOwn(first)) return 'yourself';
+    if (!others && first && isOwn(first)) return YOURSELF;
     const name = contacts.find((c) => c.address === first.toLowerCase())?.name ?? abbreviateAddress(first);
     return others ? `${name} and ${others} more` : name;
   };
@@ -1478,7 +1479,7 @@ export function Send() {
       return { address, latest: earlier.reduce((a, b) => (sentAt(b) > sentAt(a) ? b : a)), count: earlier.length };
     });
     const whoIs = (address: string) => {
-      if (isOwn(address)) return 'yourself';
+      if (isOwn(address)) return YOURSELF;
       const payee = payees.find((p) => p.address === address);
       return payee?.name ?? abbreviateAddress(address);
     };
@@ -1492,7 +1493,7 @@ export function Send() {
     const rivalTo = (rival: HistoryRecord) => {
       const to = rival.payments?.length ? rival.payments.map((x) => x.recipient) : rival.recipient ? [rival.recipient] : [];
       if (to.length === 0) return 'a recipient';
-      const first = isOwn(to[0]) ? 'yourself' : (contactName(to[0]) ?? abbreviateAddress(to[0]));
+      const first = isOwn(to[0]) ? YOURSELF : (contactName(to[0]) ?? abbreviateAddress(to[0]));
       return to.length > 1 ? `${first} and ${to.length - 1} more` : first;
     };
     // What stays spendable while it is pending, and the change on hold until it confirms: shown only when there is change.

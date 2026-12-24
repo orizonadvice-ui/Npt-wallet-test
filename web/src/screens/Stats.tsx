@@ -3,6 +3,7 @@
 // savings goal. All of it is worked out here, from History (util/stats.ts);
 // nothing is asked of the node or of anyone else.
 
+import { t } from '../i18n/translate';
 import { ActionIcon, Button, Group, Paper, SegmentedControl, Stack, Text, TextInput, Title, UnstyledButton } from '@mantine/core';
 import { IconChevronLeft, IconChevronRight } from '@tabler/icons-react';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
@@ -359,7 +360,7 @@ function ShareRow({ name, nau, of, note, circle, quiet }: { name: string; nau: b
       {circle}
       <div className="vault-share-body">
         <div className="vault-share-head">
-          <bdi>{name}</bdi>
+          <bdi>{t(name)}</bdi>
           <span>
             <Amount nau={nau} />
           </span>

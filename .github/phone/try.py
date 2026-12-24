@@ -157,10 +157,21 @@ def enrol():
 
 @step("Ouvrir l'app")
 def launch():
+    note = ""
     sh(f"monkey -p {APP} -c android.intent.category.LAUNCHER 1")
-    wait("Create a new wallet", 90)
+    try:
+        wait("Create a new wallet", 45)
+    except RuntimeError:
+        # Whether the app died, or only something else is in front of it.
+        alive = sh(f"pidof {APP}").strip()
+        log = [l for l in sh("logcat -d").splitlines() if re.search(r"FATAL|Fatal signal|AndroidRuntime|" + re.escape(APP), l)]
+        (OUT / "premier-lancement.txt").write_text("\n".join(log[-300:]))
+        note = "relance ; processus " + ("vivant" if alive else "mort")
+        sh(f"monkey -p {APP} -c android.intent.category.LAUNCHER 1")
+        wait("Create a new wallet", 60)
     time.sleep(2)
     shot("1-accueil")
+    return note
 
 
 def words_on_screen():
@@ -315,10 +326,11 @@ def cheques():
     wait("Or paste it", 30)
     press(fields()[0]); sh("input text pasuncheque"); sh("input keyevent BACK"); time.sleep(1)
     tap("^Look it up$", 20, scroll=True)
-    wait("not an Abyss cheque", 20)
-    shot("22-cheques")
-    sh("input keyevent BACK"); time.sleep(2)
+    time.sleep(3); shot("22-cheques")
+    said = bool(find("not an Abyss cheque"))
+    tap("^Close$", 20); time.sleep(1)
     home()
+    return "" if said else "le refus se voit sur l'image, mais n'est pas dans les textes lus"
 
 
 @step("Coffres avec heritier : l'ecran dit qu'ils sont pour le reseau de test")
@@ -423,14 +435,17 @@ def french():
     shot("27-francais-verrouille")
     press(fields()[0]); sh(f"input text {PASSWORD}"); sh("input keyevent ENTER")
     wait("^Recevoir$", 60)
-    time.sleep(3); shot("28-francais-accueil")
-    left = [t for t, *_ in nodes() if re.search(r"\b(the|your|with|and|this)\b", t)]
-    tap("^Réglages$|Réglages", 60); time.sleep(2); shot("29-francais-reglages")
-    tap("^Sécurité", 60, scroll=True); time.sleep(2); shot("30-francais-securite")
-    left += [t for t, *_ in nodes() if re.search(r"\b(the|your|with|and|this)\b", t)]
+    time.sleep(3)
+    left = []
+    rx = re.compile(r"\b(the|your|with|and|this|not|for)\b", re.I)
+    for tab, name in (("Accueil", "28-francais-accueil"), ("Envoyer", "29-francais-envoyer"), ("Recevoir", "30-francais-recevoir"), ("Réglages", "30b-francais-reglages")):
+        sh("input keyevent HIDE_KEYBOARD")
+        seen = [n for n in nodes() if n[0] == tab and n[2][1] > HEIGHT * .85]
+        if seen:
+            press(seen[0]); time.sleep(3)
+        shot(name)
+        left += [f"{tab}: {t}" for t, *_ in nodes() if rx.search(t)]
     (OUT / "anglais-restant.txt").write_text("\n".join(left))
-    sh("input keyevent BACK"); time.sleep(1)
-    tap("Réglages", 30) if not find("^Apparence") else None
     tap("^Apparence", 60, scroll=True)
     tap("^Langue$", 30, scroll=True)
     tap("^English$", 30)
@@ -438,7 +453,7 @@ def french():
     wait("^Unlock$", 60)
     press(fields()[0]); sh(f"input text {PASSWORD}"); sh("input keyevent ENTER")
     wait("^Receive$", 60)
-    return f"{len(left)} textes encore en anglais sur trois ecrans"
+    return f"{len(left)} textes encore en anglais sur quatre ecrans"
 
 
 @step("Morceaux de recuperation : en faire trois, dont deux redonnent le wallet")

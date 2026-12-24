@@ -89,6 +89,9 @@ const french = translator(fr);
 /** A text in the language showing. JSX does this by itself; for the few texts that reach the screen another way. */
 export const t = (text: string): string => (LANG === 'fr' ? french(text) : text);
 
+/** How the person is named among recipients: one word, which `t` leaves alone. */
+export const YOURSELF = LANG === 'fr' ? 'vous-même' : 'yourself';
+
 /** A notice for the kit's own stack, which does not go through our JSX. */
 export function said<N extends { title?: unknown; message?: unknown }>(notice: N): N {
   const word = (value: unknown) => (typeof value === 'string' ? t(value) : value);

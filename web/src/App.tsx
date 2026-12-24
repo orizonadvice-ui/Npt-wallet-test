@@ -109,7 +109,7 @@ export function App() {
   const hasWallet = Boolean(account);
   useEffect(() => {
     const name = screenName(pathname, hasWallet, locked, account);
-    document.title = name ? `${t(name)} · Abyss` : 'Abyss';
+    document.title = name ? `${name.split(' · ').map(t).join(' · ')} · Abyss` : 'Abyss';
     document.documentElement.lang = LANG;
   }, [pathname, hasWallet, locked, account]);
 

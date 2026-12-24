@@ -34,7 +34,7 @@ import { BACKGROUND_LOCK_CHOICES_MS, backgroundLockOf, LOCK_CHOICES_MS, lockTime
 import { showBlock, showNau, useApp } from '../app/AppContext';
 import { errorText } from '../app/errorText';
 import { NewPasswordFields, newPasswordOk } from '../components/NewPasswordFields';
-import { chooseLang, LANG } from '../i18n/translate';
+import { LANG, YOURSELF, chooseLang, t } from '../i18n/translate';
 import { Caution, Done, ErrorLine, Info } from '../components/Notice';
 import { ANDROID, DESKTOP, NATIVE } from '../app/platform';
 import { SETTINGS_SPLIT, useLayout } from '../app/layout';
@@ -252,7 +252,7 @@ export function Settings() {
         )
       )}
       <Title order={2}>
-        <bdi>{titleOf(current, account)}</bdi>
+        <bdi>{t(titleOf(current, account))}</bdi>
       </Title>
       {/* A new page for each section, so what one page was doing is not carried to the next. */}
       <SettingsSections key={current} section={current} />
@@ -301,11 +301,11 @@ function SettingsList({ current, revision, lockMinutes, currency }: { current: S
         {Icon && <Icon size={16} aria-hidden className="vault-settings-row-icon" data-tile={key} />}
         <span className="vault-settings-row-text">
           <span className="vault-settings-row-label">
-            <bdi>{titleOf(key, account)}</bdi>
+            <bdi>{t(titleOf(key, account))}</bdi>
           </span>
           {value && (
             <span className={`vault-settings-row-value${tone === 'warn' ? ' warn' : ''}`}>
-              <bdi>{value}</bdi>
+              <bdi>{typeof value === 'string' ? t(value) : value}</bdi>
             </span>
           )}
         </span>
@@ -1766,7 +1766,7 @@ function RemoveWalletCard() {
     };
   }, [services, account, sends.length]);
   const toWhom = (h: HistoryRecord) => {
-    if (toSelf(h)) return 'yourself';
+    if (toSelf(h)) return YOURSELF;
     if ((h.payments?.length ?? 0) > 1) return `${h.payments!.length} recipients`;
     if (!h.recipient) return 'a recipient not known here';
     return contacts.find((c) => c.address === h.recipient)?.name ?? abbreviateAddress(h.recipient);

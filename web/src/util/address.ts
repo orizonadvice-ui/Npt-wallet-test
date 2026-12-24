@@ -1,3 +1,4 @@
+import { t } from '../i18n/translate';
 // Abbreviated address display, the same rule as neptune-wallet's
 // to_bech32m_abbreviated: the human-readable prefix plus eight characters,
 // three dots, and the last eight characters.
@@ -7,9 +8,9 @@
  * (app/vaults.ts, app/names.ts), in words; null for an address.
  */
 function ownCode(text: string): string | null {
-  if (/^\s*abyss-vault:/i.test(text)) return 'Vault with an heir';
+  if (/^\s*abyss-vault:/i.test(text)) return t('Vault with an heir');
   const name = /^\s*abyss-name:1:([a-z0-9-]+):/i.exec(text);
-  return name ? `Yourself, taking the name ${name[1].toLowerCase()}.npt` : null;
+  return name ? t(`Yourself, taking the name ${name[1].toLowerCase()}.npt`) : null;
 }
 
 /**

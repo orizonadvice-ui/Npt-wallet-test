@@ -1,5 +1,6 @@
 // Balance, sync status and history.
 
+import { t, YOURSELF } from '../i18n/translate';
 import { ActionIcon, Button, Group, Menu, Paper, Select, Stack, Text, TextInput, Title, Tooltip, UnstyledButton } from '@mantine/core';
 import { useReducedMotion } from '@mantine/hooks';
 import { IconAlertCircle, IconArrowDownLeft, IconArrowUpRight, IconArrowsExchange, IconChartBar, IconCheck, IconAt, IconBuildingBank, IconGift, IconChevronDown, IconChevronRight, IconCircle, IconCircleCheck, IconCircleDot, IconClockPause, IconCopy, IconExternalLink, IconEye, IconEyeOff, IconHourglass, IconInfoCircle, IconRefresh, IconSearch, IconDownload, IconTable, IconWifiOff, IconX } from '@tabler/icons-react';
@@ -1046,7 +1047,7 @@ export function Home({ returning }: { returning: boolean }) {
           // A name is set apart from the text around it, so one written right to left cannot reorder the sentence.
           const who =
             !lastSend.others && isOwn(lastSend.recipient) ? (
-              'yourself'
+              YOURSELF
             ) : (
               <>
                 <bdi>{c ? c.name : abbreviateAddress(lastSend.recipient)}</bdi>
@@ -1208,7 +1209,7 @@ export function Home({ returning }: { returning: boolean }) {
               <div className="vault-filter-chips">
                 <UnstyledButton className="vault-filter-chip vault-filter-chip-clear" aria-pressed aria-label={`Only payments to ${yourAddress(paidTo, labels).replace(/^Your/, 'your')}. Show all of History`} onClick={() => showPaidTo(null)}>
                   <span>
-                    Paid to <bdi>{labels[paidTo] ?? addressPhrase(paidTo)}</bdi>
+                    Paid to <bdi>{labels[paidTo] ?? t(addressPhrase(paidTo))}</bdi>
                   </span>
                   <IconX size={14} aria-hidden />
                 </UnstyledButton>
@@ -1423,7 +1424,7 @@ export function Home({ returning }: { returning: boolean }) {
             <div className="vault-receipt vault-detail-head">
               {headCircleOf(detail)}
               <Text fw={600} c="var(--v-text-2)" aria-hidden>
-                <bdi>{titleOf(detail)}</bdi>
+                <bdi>{t(titleOf(detail))}</bdi>
               </Text>
               {/* Nothing left the wallet: struck through, as on its row; one that may still go through, dimmed. */}
               <div className={notSent(detail) ? 'vault-receipt-amount struck' : mayGo(detail) ? 'vault-receipt-amount dim' : 'vault-receipt-amount'}>
