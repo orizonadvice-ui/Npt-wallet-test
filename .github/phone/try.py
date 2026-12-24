@@ -311,7 +311,7 @@ def home():
 @step("Noms .npt : coupes sur le reseau public")
 def names():
     tap("^Names", 60, scroll=True)
-    hit = wait("only on the test networks", 30)
+    hit = wait("Off for now", 30)
     time.sleep(1); shot("21-noms")
     home()
     return hit[0][:80] if hit else ""
@@ -319,8 +319,7 @@ def names():
 
 @step("Cheques : ouvrir l'ecran, refuser un faux code")
 def cheques():
-    tap("^Cheques", 60, scroll=True)
-    tap("^Cash a cheque$", 30)
+    tap("^Cash a cheque$", 60, scroll=True)
     wait("Or paste it", 30)
     press(fields()[0]); sh("input text pasuncheque"); sh("input keyevent BACK"); time.sleep(1)
     tap("^Look it up$", 20, scroll=True)
@@ -334,7 +333,7 @@ def cheques():
 @step("Coffres avec heritier : l'ecran dit qu'ils sont pour le reseau de test")
 def vaults():
     tap("^Vaults with an heir", 60, scroll=True)
-    wait("Only on the test networks", 30)
+    wait("Off for now", 30)
     shot("23-coffres")
     home()
 
@@ -342,7 +341,7 @@ def vaults():
 @step("Coffres partages : l'ecran s'ouvre")
 def shared():
     tap("^Shared vaults", 60, scroll=True)
-    wait("Only on the test networks", 30)
+    wait("Off for now", 30)
     shot("23b-coffres-partages")
     home()
 

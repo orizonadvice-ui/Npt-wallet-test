@@ -12,8 +12,10 @@ import { useLocation, useNavigate } from 'react-router-dom';
 
 import { Sheet } from '../components/Sheet';
 import { formatNau, NAU_PER_COIN, showBlock, showNau, useApp } from '../app/AppContext';
-import { lookUpName, nameIn, namesOn } from '../app/names';
+import { trialsOn } from '../app/vaults';
+import { lookUpName, nameIn } from '../app/names';
 import { errorText } from '../app/errorText';
+import { COINS_AT_ONCE } from '../app/joinCoins';
 import { clearSendDraft, keepSendDraft, sendDraft, type ExtraPayee, type SendDraft } from '../app/sendDraft';
 import { useGlide } from '../app/glide';
 import { DESKTOP } from '../app/platform';
@@ -40,7 +42,7 @@ import { ContactForm } from './Contacts';
 import { abbreviateAddress, addressKindNote, parsePaymentText } from '../util/address';
 import { asPaymentText } from '../app/sharedLinks';
 import { networkLabel } from '../util/network';
-import { confirmsSends, type ContactRecord, type HistoryRecord, type SendAgain } from '../storage/db';
+import { confirmsSends, type ContactRecord, type HistoryRecord, type JoinCoins, SendAgain } from '../storage/db';
 
 // Fee presets. Every level clears the default proof-upgrader floor of
 // about 0.017 NPT; the spread is for when upgraders or composers have
@@ -342,6 +344,8 @@ interface Reviewed {
   label: string | null;
   /** Sends given up on that may still go through: this send spends a coin of each (givenUpRivals). */
   rivals: HistoryRecord[];
+  /** The small coins it joins into one, or null: the core picks. */
+  coins: string[] | null;
 }
 
 export function Send() {
@@ -476,6 +480,8 @@ export function Send() {
   // The sentence behind what is left to spend, opened from its ⓘ on the review.
   const [changeWhy, setChangeWhy] = useState(false);
   // "Max" in exact nau: the shown text has eight decimals and the balance has more.
+  // Small coins being joined into one: spent all of them and only them, while the form still says what they come to.
+  const [joining, setJoining] = useState<JoinCoins | null>(null);
   const [maxExact, setMaxExact] = useState<{ text: string; nau: bigint } | null>(null);
   const [recipientError, setRecipientError] = useState<string | null>(null);
   const [amountError, setAmountError] = useState<string | null>(null);
@@ -671,8 +677,8 @@ export function Send() {
   // person goes on from there: a send never starts on a name still unread.
   const takeName = async (name: string, id: number): Promise<boolean> => {
     const problem = (message: string) => (id === 0 ? setRecipientError(message) : updateExtra(id, { recipientError: message }));
-    if (!namesOn(services.settings.network)) {
-      problem('Names cannot be paid on the main network yet. Ask for the address.');
+    if (!trialsOn(services.settings)) {
+      problem('Paying by name is off for now. Ask for the address.');
       return false;
     }
     try {
@@ -770,7 +776,8 @@ export function Send() {
       return;
     }
     const others = typedTotalNau(payees.filter((p) => p.id !== openNow).map((p) => p.amount), NAU_PER_COIN) ?? 0n;
-    const max = balance.spendableNau - f.nau - others;
+    const from = joining ? joining.sumNau : balance.spendableNau;
+    const max = from - f.nau - others;
     if (max <= 0n) {
       const spendable = hidden ? 'the spendable balance' : `the spendable balance of ${showNau(balance.spendableNau)} NPT`;
       setAmountErrorOf(openNow ?? 0, others > 0n ? `The fee and the other amounts take all of ${spendable}` : `The fee alone exceeds ${spendable}`);
@@ -824,6 +831,7 @@ export function Send() {
         note: cleanNote(form.note) || null,
         label: form.linkMeta?.label ?? null,
         rivals: givenUpRivals(history, free, (coin) => spent.has(coin)),
+        coins: joining && totals.amountNau + totals.feeNau === joining.sumNau ? joining.coins : null,
       });
       setFeeAgreed(false);
       setStep('review');
@@ -889,6 +897,7 @@ export function Send() {
           fee: sending.fee,
           accept_lustration: acceptLustration,
           fee_nau: sending.feeNau.toString(),
+          ...(sending.coins ? { coins: sending.coins } : {}),
         },
         sending.note,
         { rivals: sending.rivals },
@@ -1145,6 +1154,7 @@ export function Send() {
     }
     setFeeError(null);
     setMaxExact(null);
+    setJoining(null);
     setFeeAgreed(false);
     setAskLustration(false);
     setReviewed(null);
@@ -1259,6 +1269,10 @@ export function Send() {
     setFeePreset(FEE_PRESETS.find((p) => p.fee === again.fee)?.value ?? 'custom');
     setFee(again.fee);
     setNote(again.note ?? '');
+    if (again.join) {
+      setJoining(again.join);
+      setMaxExact({ text: again.payments[0].amount, nau: again.join.sumNau - (typedTotalNau([again.fee], NAU_PER_COIN) ?? 0n) });
+    }
   };
   const refill = () => {
     if (sendJob?.ending !== 'failed') return;
@@ -1279,7 +1293,7 @@ export function Send() {
   useEffect(() => {
     if (arrival?.again) {
       fillAgain(arrival.again);
-      setFormSaid(REFILLED);
+      if (!arrival.again.join) setFormSaid(REFILLED);
     } else if (arrival?.refill) refill();
     else return;
     navigate(`${location.pathname}${location.search}`, { replace: true, state: null });
@@ -1457,7 +1471,7 @@ export function Send() {
     // review can show what stays spendable while the send is pending.
     const nowMs = Date.now();
     const coins = utxos
-      .filter((u) => u.spentHeight === null && u.pendingTxid === null && (u.releaseDateMs === null || u.releaseDateMs <= nowMs))
+      .filter((u) => u.spentHeight === null && u.pendingTxid === null && (u.releaseDateMs === null || u.releaseDateMs <= nowMs) && (!reviewed.coins || reviewed.coins.includes(u.hash)))
       .sort((a, b) => {
         const x = BigInt(a.amountNau);
         const y = BigInt(b.amountNau);
@@ -1649,6 +1663,11 @@ export function Send() {
                 </Text>
               ))}
               <Text size="sm">Check that this is a new payment, not the same one again.</Text>
+            </Caution>
+          )}
+          {!reviewed.coins && picked.length > COINS_AT_ONCE && (
+            <Caution title="This send is made of many small coins">
+              It spends {picked.length} coins. The network often leaves a send of more than {COINS_AT_ONCE} unfinished. Join your small coins first, in Settings, Advanced, or send less at a time.
             </Caution>
           )}
           {rivals.length > 0 && (

@@ -5,7 +5,7 @@ import { Button, Group, Paper, Stack, Text, Textarea, TextInput, Title, Unstyled
 import { IconChevronLeft, IconChevronRight } from '@tabler/icons-react';
 import QRCode from 'qrcode';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 
 import { NAU_PER_COIN, showNau, useApp } from '../app/AppContext';
 import { cashCheque, changeCheques, ChequeUnconfirmedError, chequeState, chequeText, findCheque, readCheque, readCheques, type CashStage, type Cheque, type ChequeCode, type ChequeState, type FoundCheque, type Guest } from '../app/cheques';
@@ -35,7 +35,9 @@ const STAGES: Record<CashStage, string> = { building: 'Getting ready…', provin
 export function Cheques() {
   const { services, account } = useApp();
   const [cheques, setCheques] = useState<Cheque[] | null>(null);
-  const [sheet, setSheet] = useState<'make' | 'cash' | Cheque | null>(null);
+  // Home's buttons open a sheet at once.
+  const asked = (useLocation().state as { open?: unknown } | null)?.open;
+  const [sheet, setSheet] = useState<'make' | 'cash' | Cheque | null>(asked === 'make' || asked === 'cash' ? asked : null);
   const { history } = useApp();
   const id = account?.id;
   const change = useCallback(

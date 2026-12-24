@@ -1437,5 +1437,21 @@
  "Names are only on the test networks for now: one node could still lie about whose a name is. Nothing is paid by name on the main network.": "Les noms ne marchent pour l’instant que sur les réseaux de test : un seul nœud pourrait encore mentir sur leur propriétaire. Rien ne se paie par nom sur le réseau public.",
  "Names cannot be paid on the main network yet. Ask for the address.": "On ne peut pas encore payer par nom sur le réseau public. Demandez l’adresse.",
  "Depth: block {0}": "Profondeur : bloc {0}",
- "What is yours stays in the deep.": "Ce qui est à vous reste au fond."
+ "What is yours stays in the deep.": "Ce qui est à vous reste au fond.",
+ "Off for now: the rule that guards the money is new, and nobody else has checked it. To try it, turn on Trials with real NPT or Developer networks in Settings, Advanced.": "Éteint pour l’instant : la règle qui garde l’argent est nouvelle, et personne d’autre ne l’a vérifiée. Pour essayer, activez Essais avec de vrais NPT ou Réseaux de développement dans Réglages, Avancé.",
+ "A trial with real NPT, 5 at most. Nobody else has checked this rule: with a mistake in it, the money stays locked for good, for you too.": "Un essai avec de vrais NPT, 5 au plus. Personne d’autre n’a vérifié cette règle : si elle contient une erreur, l’argent reste bloqué pour toujours, même pour vous.",
+ "A trial with real NPT holds 5 NPT at most.": "Un essai avec de vrais NPT contient 5 NPT au plus.",
+ "Off for now: one node could still lie about whose a name is. To try it, turn on Trials with real NPT or Developer networks in Settings, Advanced.": "Éteint pour l’instant : un seul nœud pourrait encore mentir sur le propriétaire d’un nom. Pour essayer, activez Essais avec de vrais NPT ou Réseaux de développement dans Réglages, Avancé.",
+ "A trial with real NPT. One node could lie about whose a name is: check the address with the person before you pay.": "Un essai avec de vrais NPT. Un nœud pourrait mentir sur le propriétaire d’un nom : vérifiez l’adresse avec la personne avant de payer.",
+ "Paying by name is off for now. Ask for the address.": "Le paiement par nom est éteint pour l’instant. Demandez l’adresse.",
+ "This send is made of many small coins": "Cet envoi est fait de beaucoup de petites pièces",
+ "It spends {0} coins. The network often leaves a send of more than {1} unfinished. Join your small coins first, in Settings, Advanced, or send less at a time.": "Il dépense {0} pièces. Le réseau laisse souvent un envoi de plus de {1} pièces inachevé. Regroupez d’abord vos petites pièces, dans Réglages, Avancé, ou envoyez moins à la fois.",
+ "Trials with real NPT": "Essais avec de vrais NPT",
+ "Vaults and names on Mainnet": "Coffres et noms sur le réseau principal",
+ "For trying them with a few NPT you can afford to lose. Nobody else has checked the rule of the vaults: a mistake in it locks the money for good. A vault holds 5 NPT at most.": "Pour les essayer avec quelques NPT que vous pouvez perdre. Personne d’autre n’a vérifié la règle des coffres : une erreur bloquerait l’argent pour toujours. Un coffre contient 5 NPT au plus.",
+ "Small coins": "Petites pièces",
+ "Join small coins": "Regrouper les petites pièces",
+ "Small coins joined": "Petites pièces regroupées",
+ "Your balance is made of {0} coins. A send that needs many of them is slow and may not finish. Joining sends the smallest {1} to yourself as one coin, for the network fee.": "Votre solde est fait de {0} pièces. Un envoi qui en demande beaucoup est lent et peut ne pas aboutir. Regrouper vous renvoie les {1} plus petites en une seule pièce, pour les frais de réseau.",
+ "Nothing was sent: one of these coins was spent meanwhile. Start again.": "Rien n’a été envoyé : une de ces pièces a été dépensée entre-temps. Recommencez."
 }

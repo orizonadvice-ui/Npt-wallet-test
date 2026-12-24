@@ -151,6 +151,8 @@ export interface SendRequest {
   accept_lustration: boolean;
   /** The fee in nau, exactly as reviewed. When present the core sends it and the text is for the record. */
   fee_nau?: string;
+  /** The coins it spends, all of them (joinCoins.ts); the core does not read it. Absent: the core picks. */
+  coins?: string[];
   /** The viewing-address key the change goes to, as the ledger's changeKey chose it. Absent: the first generation key. */
   change_viewing_index?: number;
 }

@@ -10,7 +10,7 @@ import { NAU_PER_COIN, showNau, useApp } from '../app/AppContext';
 import { findCheque, type ChequeState } from '../app/cheques';
 import { errorText } from '../app/errorText';
 import { SEND_NOTE_MAX } from '../app/send';
-import { changeVaults, readVaultCode, readVaults, vaultsOn, vaultState, type Vault, type VaultCode } from '../app/vaults';
+import { changeVaults, readVaultCode, readVaults, trialsOn, TRIAL_NPT, vaultState, type Vault, type VaultCode } from '../app/vaults';
 import { Scene } from '../components/Scene';
 import { Caution, ErrorLine } from '../components/Notice';
 import { QrScanner } from '../components/QrScanner';
@@ -58,7 +58,7 @@ export function Vaults() {
     };
   }, [services, id]);
   const shown = typeof sheet === 'object' ? sheet : null;
-  const on = vaultsOn(network);
+  const on = trialsOn(services.settings);
   return (
     <Stack gap="md">
       <UnstyledButton component={Link} to="/" state={{ keepPlace: true }} c="var(--v-accent-text)" fz="sm" className="vault-tap-link vault-tap-link-start vault-back-link">
@@ -71,7 +71,8 @@ export function Vaults() {
         <Scene of="heir" />
         <Stack>
           <Text size="sm">Set NPT aside for someone. You can take it back whenever you like. From the date you choose, they can take it with the code you gave them. The network itself applies this rule: no company, no notary.</Text>
-          {!on && <Caution>Only on the test networks for now. The rule that guards the money is new, and it must be checked by other people before it holds real NPT. To try it, turn on Developer networks in Settings, Advanced.</Caution>}
+          {!on && <Caution>Off for now: the rule that guards the money is new, and nobody else has checked it. To try it, turn on Trials with real NPT or Developer networks in Settings, Advanced.</Caution>}
+          {trialsOn(services.settings) && network === 'main' && <Caution>A trial with real NPT, 5 at most. Nobody else has checked this rule: with a mistake in it, the money stays locked for good, for you too.</Caution>}
           {on && (
             <Group grow>
               <Button onClick={() => setSheet('make')}>Make a vault</Button>
@@ -132,6 +133,7 @@ function MakeVault({ onChange }: { onChange: Change }) {
     const nau = typedTotalNau([text], NAU_PER_COIN);
     const at = dayOf(date);
     if (!nau) return setAmountError(decimalsProblem(text) ?? 'Enter an amount, for example 5');
+    if (services.settings.network === 'main' && nau > TRIAL_NPT * NAU_PER_COIN) return setAmountError('A trial with real NPT holds 5 NPT at most.');
     if (nau < NAU_PER_COIN / 2n) return setAmountError('At least 0.5 NPT: taking it out costs a network fee.');
     if (at === null || at <= Date.now()) return setDateError('Choose a day after today.');
     setBusy(true);

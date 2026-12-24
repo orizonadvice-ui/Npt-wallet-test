@@ -8,8 +8,8 @@
 //! tasm-lib's snippets, since its hash is what the coin is locked to: a new
 //! release of the library must not be able to change it.
 //!
-//! Not for real money yet: `payable` refuses the main network until people
-//! other than its authors have read the script.
+//! Hardly for real money yet: on the main network `payable` refuses more than
+//! a small trial until people other than its authors have read the script.
 
 use anyhow::anyhow;
 use anyhow::bail;
@@ -52,6 +52,19 @@ use crate::scan::NextKeyIndices;
 use crate::scan::ScanResult;
 use crate::scan::ScannedBlock;
 use crate::scan::StoredUtxo;
+
+/// The most a vault of either kind may hold on the main network, in NPT, until
+/// people other than its authors have read its rule: a sum one can lose.
+const TRIAL_MOST: u32 = 5;
+
+/// Whether a new kind of lock may hold `amount` on `network`. The app asks
+/// before it offers even this much there (Settings, Advanced).
+pub(crate) fn trial(network: Network, amount: NativeCurrencyAmount) -> Result<()> {
+    if network == Network::Main && amount > NativeCurrencyAmount::coins(TRIAL_MOST) {
+        bail!("On the main network a vault holds {TRIAL_MOST} NPT at most for now: its rule has not been checked by others.");
+    }
+    Ok(())
+}
 
 /// Dates are milliseconds since 1970, held below 2^62: the script compares
 /// them by subtracting, which only tells which is later when neither wraps.
@@ -272,10 +285,7 @@ impl Terms {
         if self.network != network {
             bail!("this vault is on another network");
         }
-        if network == Network::Main {
-            bail!("Vaults with an heir are for the test network until their rule has been checked by others.");
-        }
-        Ok(())
+        trial(network, self.amount)
     }
 
     /// The rule, as the network runs it.
@@ -667,11 +677,12 @@ mod tests {
     }
 
     #[test]
-    fn no_real_money_yet() {
+    fn only_a_trial_of_real_money_yet() {
         let made = made();
         assert!(made.vault.terms().payable(Network::RegTest).is_ok());
         assert!(made.vault.terms().payable(Network::Main).is_err());
-        let main = Terms { network: Network::Main, ..*made.vault.terms() };
-        assert!(main.payable(Network::Main).is_err());
+        let main = |amount: &str| Terms { network: Network::Main, amount: amount::parse(amount).unwrap(), ..*made.vault.terms() }.payable(Network::Main);
+        assert!(main("5").is_ok());
+        assert!(main("5.00000001").is_err());
     }
 }

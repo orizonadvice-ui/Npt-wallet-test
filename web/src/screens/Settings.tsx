@@ -31,8 +31,9 @@ import { Sheet } from '../components/Sheet';
 import { crossFade } from '../app/screenTransition';
 import { Logo } from '../components/Logo';
 import { BACKGROUND_LOCK_CHOICES_MS, backgroundLockOf, LOCK_CHOICES_MS, lockTimeoutOf } from '../app/accounts';
-import { showBlock, showNau, useApp } from '../app/AppContext';
+import { formatNau, NAU_PER_COIN, showBlock, showNau, useApp } from '../app/AppContext';
 import { errorText } from '../app/errorText';
+import { nextJoin } from '../app/joinCoins';
 import { NewPasswordFields, newPasswordOk } from '../components/NewPasswordFields';
 import { LANG, YOURSELF, chooseLang, t } from '../i18n/translate';
 import { Caution, Done, ErrorLine, Info } from '../components/Notice';
@@ -362,6 +363,7 @@ function SettingsSections({ section }: { section: SectionKey }) {
   const testNetsShown = showsTestNetworks({ developerNetworks: testNets, network }, allAccounts);
   const kept = offeredNetworks({ network }, allAccounts).filter((n) => n !== 'main');
   const testNetsWhy = testNets || kept.length === 0 ? null : `${kept.map((n) => NETWORK_LABELS[n]).join(' and ')} ${kept.length === 1 ? 'stays' : 'stay'} in the menu while this device has ${kept.length === 1 ? 'a wallet on it' : 'wallets on them'}.`;
+  const [trials, setTrials] = useState(services.settings.realTrials === true);
   const toggleTestNets = (on: boolean) => {
     setTestNets(on);
     void services.updateSettings({ developerNetworks: on });
@@ -384,7 +386,7 @@ function SettingsSections({ section }: { section: SectionKey }) {
   // app scrolls every new screen to its top once this screen has mounted.
   const { hash } = useLocation();
   useEffect(() => {
-    if (hash !== '#rescan') return;
+    if (hash !== '#rescan' && hash !== '#chain') return;
     const frame = requestAnimationFrame(() => {
       const target = document.getElementById(hash.slice(1));
       target?.scrollIntoView({ block: 'start' });
@@ -858,6 +860,20 @@ function SettingsSections({ section }: { section: SectionKey }) {
                 onChange={(e) => toggleTestNets(e.currentTarget.checked)}
               />
             </SettingItem>
+            <SettingItem name="Trials with real NPT">
+              <Switch
+                labelPosition="left"
+                classNames={SWITCH_ROW}
+                label="Vaults and names on Mainnet"
+                description="For trying them with a few NPT you can afford to lose. Nobody else has checked the rule of the vaults: a mistake in it locks the money for good. A vault holds 5 NPT at most."
+                checked={trials}
+                onChange={(e) => {
+                  setTrials(e.currentTarget.checked);
+                  void services.updateSettings({ realTrials: e.currentTarget.checked });
+                }}
+              />
+            </SettingItem>
+            <JoinCoinsCard />
             <RescanCard />
             <SettingItem name="Diagnostics">
               <Text size="sm" c="dimmed">
@@ -1486,7 +1502,7 @@ function ChainCheck() {
   };
   if (!services.core.checkChain) return null;
   return (
-    <SettingItem name="Check the chain">
+    <SettingItem name="Check the chain" id="chain">
       <Text size="sm" c="dimmed">
         Each new block carries a mathematical proof that the blocks before it follow the rules. This device can verify it itself, without trusting the node. It downloads a few megabytes.
       </Text>
@@ -1844,6 +1860,38 @@ function RemoveWalletCard() {
         </Stack>
       </form>
     </Paper>
+  );
+}
+
+/** Many small coins, joined into one by a send to oneself (app/joinCoins.ts). */
+function JoinCoinsCard() {
+  const { services, utxos } = useApp();
+  const navigate = useNavigate();
+  const [error, setError] = useState<string | null>(null);
+  const join = nextJoin(utxos, (NAU_PER_COIN * 3n) / 10n, Date.now());
+  if (!join) return null;
+  const start = async () => {
+    setError(null);
+    try {
+      const address = await services.core.address('generation', 0);
+      const amount = formatNau(join.sumNau - (NAU_PER_COIN * 3n) / 10n);
+      navigate('/send', { state: { again: { payments: [{ recipient: address, amount }], fee: '0.3', note: 'Small coins joined', join: { coins: join.coins, sumNau: join.sumNau } } } });
+    } catch (e) {
+      setError(errorText(e));
+    }
+  };
+  return (
+    <SettingItem name="Small coins">
+      <Text size="sm" c="dimmed">
+        Your balance is made of {join.free} coins. A send that needs many of them is slow and may not finish. Joining sends the smallest {join.coins.length} to yourself as one coin, for the network fee.
+      </Text>
+      <Group>
+        <Button variant="light" onClick={() => void start()}>
+          Join small coins
+        </Button>
+      </Group>
+      {error && <ErrorLine onClose={() => setError(null)}>{error}</ErrorLine>}
+    </SettingItem>
   );
 }
 

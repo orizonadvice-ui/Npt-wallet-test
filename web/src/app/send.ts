@@ -363,6 +363,12 @@ export class SendService {
    */
   private async planWith(spendable: StoredUtxo[], request: SendRequest, nowMs: number, rivals: HistoryRecord[]): Promise<InputPlan> {
     if (rivals.some((rival) => !spendable.some((u) => rival.inputHashes.includes(u.hash)))) throw new Error(RIVAL_GONE);
+    const only = request.coins;
+    if (only) {
+      const inputs = spendable.filter((u) => only.includes(u.hash));
+      if (inputs.length !== only.length) throw new Error('Nothing was sent: one of these coins was spent meanwhile. Start again.');
+      return this.core.planInputs(inputs, request, nowMs);
+    }
     const plan = await this.core.planInputs(spendable, request, nowMs);
     const largest = (coins: StoredUtxo[]) => coins.reduce<StoredUtxo | undefined>((big, u) => (!big || BigInt(u.amount_nau) > BigInt(big.amount_nau) ? u : big), undefined);
     const added: StoredUtxo[] = [];

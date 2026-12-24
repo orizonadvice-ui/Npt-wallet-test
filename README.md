@@ -18,7 +18,7 @@ What Abyss adds:
   trust, some of which together give it back. The same scheme as
   `neptune-cli shamir-share`.
 - Cheques: NPT sent by a code, to someone who may not have a wallet yet.
-- Names (test networks only for now): `yourname.npt`, written on the chain, to be paid without a long
+- Names (off until asked for in Settings): `yourname.npt`, written on the chain, to be paid without a long
   address. A convention of Abyss, which other wallets do not read yet.
 - Check the chain: verify the newest block's proof on the phone, and with it
   every block since the epsilon fork, without trusting the node.

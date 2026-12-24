@@ -3,7 +3,7 @@
 import { t, YOURSELF } from '../i18n/translate';
 import { ActionIcon, Button, Group, Menu, Paper, Select, Stack, Text, TextInput, Title, Tooltip, UnstyledButton } from '@mantine/core';
 import { useReducedMotion } from '@mantine/hooks';
-import { IconAlertCircle, IconArrowDownLeft, IconArrowUpRight, IconArrowsExchange, IconChartBar, IconCheck, IconAt, IconUsersGroup, IconBuildingBank, IconGift, IconChevronDown, IconChevronRight, IconCircle, IconCircleCheck, IconCircleDot, IconClockPause, IconCopy, IconExternalLink, IconEye, IconEyeOff, IconHourglass, IconInfoCircle, IconRefresh, IconSearch, IconDownload, IconTable, IconWifiOff, IconX } from '@tabler/icons-react';
+import { IconAlertCircle, IconArrowDownLeft, IconArrowUpRight, IconArrowsExchange, IconAt, IconBuildingBank, IconChartBar, IconCheck, IconChevronDown, IconChevronRight, IconCircle, IconCircleCheck, IconCircleDot, IconClockPause, IconCopy, IconDownload, IconExternalLink, IconEye, IconEyeOff, IconGift, IconHourglass, IconInfoCircle, IconRefresh, IconScan, IconSearch, IconShieldCheck, IconTable, IconUsersGroup, IconWifiOff, IconX } from '@tabler/icons-react';
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 
@@ -72,12 +72,14 @@ const LISTINGS: [Listing, string][] = [
   ['waiting', 'Waiting'],
 ];
 
-/** What else the wallet does, under Statistics. */
+/** What else the wallet does, a press away: right under the balance. */
 const MORE = [
-  { to: '/cheques', icon: IconGift, name: 'Cheques' },
-  { to: '/names', icon: IconAt, name: 'Names' },
+  { to: '/cheques', open: 'make', icon: IconGift, name: 'Make a cheque' },
+  { to: '/cheques', open: 'cash', icon: IconScan, name: 'Cash a cheque' },
   { to: '/shared', icon: IconUsersGroup, name: 'Shared vaults' },
   { to: '/vaults', icon: IconBuildingBank, name: 'Vaults with an heir' },
+  { to: '/names', icon: IconAt, name: 'Names' },
+  { to: '/settings/advanced#chain', icon: IconShieldCheck, name: 'Check the chain' },
 ];
 
 export function Home({ returning }: { returning: boolean }) {
@@ -1005,6 +1007,22 @@ export function Home({ returning }: { returning: boolean }) {
         </div>
       </Paper>
 
+      {/* The features themselves, first: one press opens each. */}
+      {loaded && (
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--mantine-spacing-sm)' }}>
+          {MORE.map(({ to, open, icon: Icon, name }) => (
+            <UnstyledButton key={name} className="vault-stats-link" onClick={() => navigate(to, { state: open ? { open } : { from: 'home' } })} style={{ display: 'grid' }}>
+              <Paper p="sm" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <Icon size={20} aria-hidden style={{ flex: 'none' }} />
+                <Text span fw={600} size="sm">
+                  {name}
+                </Text>
+              </Paper>
+            </UnstyledButton>
+          ))}
+        </div>
+      )}
+
       {/* The way to Statistics: this month's spending, and the budget when there is one. */}
       {loaded && (
         <UnstyledButton className="vault-stats-link" onClick={() => navigate('/stats')}>
@@ -1028,20 +1046,6 @@ export function Home({ returning }: { returning: boolean }) {
       )}
 
       {/* Two to a row and one line each, so that History stays in sight. */}
-      {loaded && (
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--mantine-spacing-sm)' }}>
-          {MORE.map(({ to, icon: Icon, name }) => (
-            <UnstyledButton key={to} className="vault-stats-link" onClick={() => navigate(to)} style={{ display: 'grid' }}>
-              <Paper p="sm" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <Icon size={20} aria-hidden style={{ flex: 'none' }} />
-                <Text span fw={600} size="sm">
-                  {name}
-                </Text>
-              </Paper>
-            </UnstyledButton>
-          ))}
-        </div>
-      )}
 
       {/* Notices about what happened and what to do, after the balance so it
           keeps the first screen: one about a send at a time, then the install offer. */}

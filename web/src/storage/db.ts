@@ -206,6 +206,8 @@ export interface SettingsRecord {
   feeCustom?: string;
   /** Balance and amounts masked on Home (an eye toggle). */
   hideBalance?: boolean;
+  /** Vaults and names on the main network, asked for in Settings with what may go wrong. Absent: off. */
+  realTrials?: boolean;
   /** The currency the balance is also shown in, fetched from a price site; absent: off, the default. */
   fiatCurrency?: FiatCurrency;
   /** When the Home install notice was last dismissed; it returns after two weeks. Per device, not per wallet. */
@@ -254,7 +256,14 @@ export interface SendFailure {
 }
 
 /** A send's form as it was sent: its payments, fee and note to self. */
+/** Small coins to join into one: which, and what they hold together. */
+export interface JoinCoins {
+  coins: string[];
+  sumNau: bigint;
+}
+
 export interface SendAgain {
+  join?: JoinCoins;
   payments: { recipient: string; amount: string }[];
   fee: string;
   note: string | null;

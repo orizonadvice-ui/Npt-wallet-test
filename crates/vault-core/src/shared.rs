@@ -23,8 +23,8 @@
 //! last member to build the transaction could leave out. The coin would
 //! still be the receiver's, who can find it with the approval's text.
 //!
-//! Not for real money yet: `payable` refuses the main network until people
-//! other than its authors have read this.
+//! Hardly for real money yet: on the main network `payable` refuses more than
+//! a small trial until people other than its authors have read this.
 
 use anyhow::anyhow;
 use anyhow::bail;
@@ -64,6 +64,7 @@ use crate::heir::checked;
 use crate::heir::digest;
 use crate::heir::drawn;
 use crate::heir::split_check;
+use crate::heir::trial;
 use crate::heir::Coin;
 
 /// Digits of the message, and of the check behind them.
@@ -274,10 +275,7 @@ impl Vault {
         if self.network != network {
             bail!("this vault is on another network");
         }
-        if network == Network::Main {
-            bail!("Shared vaults are for the test network until their rule has been checked by others.");
-        }
-        Ok(())
+        trial(network, self.amount)
     }
 
     /// Which member `account` is, or None. Whoever made the vault could have
@@ -928,6 +926,9 @@ mod tests {
         let vault = vault(2, &members);
         assert!(vault.payable(Network::RegTest).is_ok());
         assert!(vault.payable(Network::Main).is_err());
+        let main = |amount: &str| Vault { network: Network::Main, amount: nau(amount), ..vault.clone() }.payable(Network::Main);
+        assert!(main("5").is_ok());
+        assert!(main("6").is_err());
         let text = vault.to_string();
         assert_eq!(Vault::parse(&text).unwrap(), vault);
         assert_eq!(text, text.to_lowercase());

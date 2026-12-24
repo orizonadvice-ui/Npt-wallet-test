@@ -9,8 +9,9 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useApp } from '../app/AppContext';
 import { addressKey, readGiven } from '../app/addressLabels';
 import { errorText } from '../app/errorText';
-import { cleanName, lookUpName, nameClaim, namesOn, readNameClaim } from '../app/names';
+import { cleanName, lookUpName, nameClaim, readNameClaim } from '../app/names';
 import type { NameClaim, ScanSettings } from '../backend/types';
+import { trialsOn } from '../app/vaults';
 import { Scene } from '../components/Scene';
 import { Caution, ErrorLine } from '../components/Notice';
 import { abbreviateAddress } from '../util/address';
@@ -85,8 +86,9 @@ export function Names() {
       <Title order={2}>Names</Title>
       <Paper>
         <Scene of="name" />
-        {!namesOn(network) && <Caution>Names are only on the test networks for now: one node could still lie about whose a name is. Nothing is paid by name on the main network.</Caution>}
-        {namesOn(network) && <form
+        {!trialsOn(services.settings) && <Caution>Off for now: one node could still lie about whose a name is. To try it, turn on Trials with real NPT or Developer networks in Settings, Advanced.</Caution>}
+        {trialsOn(services.settings) && network === 'main' && <Caution>A trial with real NPT. One node could lie about whose a name is: check the address with the person before you pay.</Caution>}
+        {trialsOn(services.settings) && <form
           onSubmit={(e) => {
             e.preventDefault();
             void look();

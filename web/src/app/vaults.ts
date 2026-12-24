@@ -35,8 +35,13 @@ export function readVaultCode(text: string): VaultCode | null {
   return m ? { kind: m[1] as VaultCode['kind'], network: m[2], height: Number(m[3]), dateMs: Number(m[4]), amountNau: m[5], text: found } : null;
 }
 
-/** Whether vaults can be made on this network: not with real money until others have checked the rule. The core refuses too. */
-export const vaultsOn = (network: Network) => network !== 'main';
+/**
+ * Whether vaults and names are offered on this network. On the main one only
+ * to whoever turned trials on in Settings, and a vault then holds TRIAL_NPT at
+ * most (the core refuses more), until others have checked its rule.
+ */
+export const trialsOn = (settings: { network: Network; realTrials?: boolean }) => settings.network !== 'main' || settings.realTrials === true;
+export const TRIAL_NPT = 5n;
 
 /** A vault this wallet made. */
 export interface Vault {

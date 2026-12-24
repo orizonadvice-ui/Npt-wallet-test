@@ -12,7 +12,7 @@ import { cashCheque, findCheque, type CashStage, type FoundCheque } from '../app
 import { errorText } from '../app/errorText';
 import { RequiresLustrationError, SEND_NOTE_MAX } from '../app/send';
 import { changeShared, findCode, readShared, sharedState, usedKeys, withoutVault, type SharedVault } from '../app/shared';
-import { vaultsOn } from '../app/vaults';
+import { trialsOn, TRIAL_NPT } from '../app/vaults';
 import { useScreenWakeLock } from '../app/wakeLock';
 import type { SharedShown } from '../backend/types';
 import { ChoiceField } from '../components/ChoiceField';
@@ -69,8 +69,9 @@ export function Shared() {
         <Scene of="shared" />
         <Stack>
           <Text size="sm">NPT that several people hold together: a couple, a club, a company. It moves only when enough of them agree, for example two out of three. Nobody gives their seed phrase to anybody.</Text>
-          {!vaultsOn(network) && <Caution>Only on the test networks for now. The rule that guards the money is new, and it must be checked by other people before it holds real NPT. To try it, turn on Developer networks in Settings, Advanced.</Caution>}
-          {vaultsOn(network) && (
+          {!trialsOn(services.settings) && <Caution>Off for now: the rule that guards the money is new, and nobody else has checked it. To try it, turn on Trials with real NPT or Developer networks in Settings, Advanced.</Caution>}
+          {trialsOn(services.settings) && network === 'main' && <Caution>A trial with real NPT, 5 at most. Nobody else has checked this rule: with a mistake in it, the money stays locked for good, for you too.</Caution>}
+          {trialsOn(services.settings) && (
             <>
               <Button onClick={() => setOpen({ is: 'make' })}>Make a shared vault</Button>
               <Button variant="light" onClick={() => setOpen({ is: 'key' })}>
@@ -164,6 +165,7 @@ function Make({ onChange }: { onChange: Change }) {
     const text = amount.trim().replace(',', '.');
     const nau = typedTotalNau([text], NAU_PER_COIN);
     if (!nau) return setError(decimalsProblem(text) ?? 'Enter an amount, for example 5');
+    if (services.settings.network === 'main' && nau > TRIAL_NPT * NAU_PER_COIN) return setError('A trial with real NPT holds 5 NPT at most.');
     if (nau < NAU_PER_COIN / 2n) return setError('At least 0.5 NPT: taking it out costs a network fee.');
     const others = keys.slice(0, of - 1).map((k) => findCode(k, 'key'));
     if (others.some((k) => k === null)) return setError('Paste the key of each of the others. They find it under Shared vaults, Give my key.');
