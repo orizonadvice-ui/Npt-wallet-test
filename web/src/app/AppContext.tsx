@@ -7,6 +7,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 
 import { byCreation, type AccountRecord, type HistoryRecord, type Network, type SendFailure, type UtxoRecord } from '../storage/db';
 import type { ScanSettings, SendRequest } from '../backend/types';
+import { ANDROID } from './platform';
+import { marksToWatch } from './watch';
 import type { SyncEngine, SyncProgress } from '../wallet/sync';
 import { EXPIRED_NOTE, paymentsTotalNau, RequiresLustrationError, SendBusyError, SendCancelledError, SendNotApprovedError, SendUnconfirmedError, type LastSend, type SendOutcome, type SendProgress } from './send';
 import type { Services } from './services';
@@ -202,6 +204,7 @@ export function AppProvider({ services, children }: { services: Services; childr
       services.forgetAccount(id);
       // What this session kept of it in memory: a half-filled send, a request on Receive, and its addresses.
       clearSendDraft(id);
+      if (ANDROID) void import('../backend/native/appClient').then(({ watchForget }) => watchForget()).catch(() => undefined);
       forgetReceiveVisit(id);
       forgetOwnAddresses(id);
       const rest = byCreation(await services.db.getAllFromIndex('accounts', 'byNetwork', record.network));
@@ -812,6 +815,20 @@ export function AppProvider({ services, children }: { services: Services; childr
   const longScan = (sync?.phase === 'scanning' && sync.tipHeight - sync.syncedHeight > 100) || sync?.phase === 'restoring';
   useEffect(() => services.accounts.holdIdleLock(longScan && !locked), [services, longScan, locked]);
   const screenAwake = useScreenWakeLock(Boolean(sendJob && !sendJob.done) || (longScan && !locked));
+
+  // What the phone needs to look for payments while the app is closed
+  // (app/watch.ts), left with it after each sync and as sends come and go.
+  const pendingSends = history.filter((h) => h.kind === 'sent' && h.status === 'pending').length;
+  const watchedTo = sync?.phase === 'done' ? sync.syncedHeight : null;
+  useEffect(() => {
+    if (!ANDROID || !account || locked || !lastSyncedAt || !watchedTo || !services.settings.notifyPayments) return;
+    void (async () => {
+      const [scan] = (await services.core.storeRead!(account.id, 'scan')) as ScanSettings[];
+      const marks = marksToWatch(await services.core.announcementFlags(scan.nextKeyIndices), scan.nextKeyIndices, pendingSends > 0);
+      const { watchKeep } = await import('../backend/native/appClient');
+      await watchKeep(services.node().url, marks, watchedTo);
+    })().catch((e) => console.warn(`Looking for payments was not set: ${e instanceof Error ? e.message : String(e)}`));
+  }, [services, account, locked, lastSyncedAt, watchedTo, pendingSends]);
 
   const value = useMemo<AppState>(
     () => ({ services, ready, account, locked, sync, balance, history, utxos, refresh, loaded, syncNow, rescan, lastSyncedAt, online, setAccount, network, switchNetwork, switchAccount, removeAccount, pauseSync: stopSync, sendJob, screenAwake, startSend, cancelSend, awaitingApproval, approveSend, declineSend, dismissSendJob, sendFailure, dismissSendFailure, lastSend, dismissLastSend, unanswered, checkIncoming: watchMempool, adoptNetwork: setNetwork }),

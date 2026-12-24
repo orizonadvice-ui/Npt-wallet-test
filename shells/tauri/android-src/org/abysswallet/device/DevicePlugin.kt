@@ -1,6 +1,8 @@
 package org.abysswallet.device
 
+import android.Manifest
 import android.app.Activity
+import android.app.NotificationManager
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -23,6 +25,8 @@ import androidx.webkit.ProxyController
 import androidx.webkit.WebViewFeature
 import app.tauri.annotation.Command
 import app.tauri.annotation.InvokeArg
+import app.tauri.annotation.Permission
+import app.tauri.annotation.PermissionCallback
 import app.tauri.annotation.TauriPlugin
 import app.tauri.plugin.Invoke
 import app.tauri.plugin.JSObject
@@ -51,15 +55,26 @@ class CopyArgs {
 }
 
 @InvokeArg
+class WatchArgs {
+    lateinit var node: String
+    lateinit var marks: Array<String>
+    var height: Long = 0
+}
+
+@InvokeArg
 class TorArgs {
     var on: Boolean = false
 }
+
+private const val NOTICES = "notices"
 
 /**
  * What the wallet needs from Android and a web view cannot give: a secret that
  * only a fingerprint or face opens, and a Tor proxy for the page's requests.
  */
-@TauriPlugin
+@TauriPlugin(
+    permissions = [Permission(strings = [Manifest.permission.POST_NOTIFICATIONS], alias = NOTICES)],
+)
 class DevicePlugin(private val activity: Activity) : Plugin(activity) {
 
     // --- Fingerprint -------------------------------------------------------
@@ -295,6 +310,50 @@ class DevicePlugin(private val activity: Activity) : Plugin(activity) {
                 invoke.reject("The proxy could not be changed: ${e.message}")
             }
         }
+    }
+
+    // --- Payments that arrive while the app is closed ----------------------
+
+    private fun watchAnswer() = JSObject()
+        .put("on", WatchService.isOn(activity))
+        .put("allowed", activity.getSystemService(NotificationManager::class.java).areNotificationsEnabled())
+
+    @Command
+    fun watchState(invoke: Invoke) {
+        invoke.resolve(watchAnswer())
+    }
+
+    /** Asks the person, on Android 13 and later, whether the app may notify them. */
+    @Command
+    fun watchAllow(invoke: Invoke) {
+        val notices = activity.getSystemService(NotificationManager::class.java)
+        if (notices.areNotificationsEnabled() || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            invoke.resolve(watchAnswer())
+        } else {
+            requestPermissionForAlias(NOTICES, invoke, "watchAllowed")
+        }
+    }
+
+    @PermissionCallback
+    fun watchAllowed(invoke: Invoke) {
+        invoke.resolve(watchAnswer())
+    }
+
+    @Command
+    fun watchKeep(invoke: Invoke) {
+        val args = invoke.parseArgs(WatchArgs::class.java)
+        try {
+            WatchService.keep(activity.applicationContext, args.node, args.marks.toList(), args.height)
+            invoke.resolve(watchAnswer())
+        } catch (e: Exception) {
+            invoke.reject("Android did not take the task: ${e.message}")
+        }
+    }
+
+    @Command
+    fun watchForget(invoke: Invoke) {
+        WatchService.forget(activity.applicationContext)
+        invoke.resolve(watchAnswer())
     }
 
     override fun load(webView: WebView) {

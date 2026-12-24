@@ -99,6 +99,10 @@ jobs:
           manifest=gen/android/app/src/main/AndroidManifest.xml
           sed -i 's|^\( *\)<uses-permission android:name="android.permission.INTERNET" />|&\n\1<uses-permission android:name="android.permission.CAMERA" />\n\1<uses-permission android:name="android.permission.USE_BIOMETRIC" />\n\1<uses-feature android:name="android.hardware.camera" android:required="false" />|' "$manifest"
           grep -q 'android.permission.CAMERA' "$manifest"
+          # Looking for payments while the app is closed (WatchService.kt).
+          sed -i 's|^\( *\)<uses-permission android:name="android.permission.USE_BIOMETRIC" />|&\n\1<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n\1<uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />\n\1<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />|' "$manifest"
+          sed -i 's|^\( *\)</application>|\1    <service android:name="org.abysswallet.device.WatchService" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="false" />\n&|' "$manifest"
+          test "$(grep -c 'WatchService\|POST_NOTIFICATIONS\|RECEIVE_BOOT_COMPLETED' "$manifest")" -eq 3
           grep -n 'uses-' "$manifest"
           sed -i 's|<application\b|<application android:allowBackup="false" android:dataExtractionRules="@xml/data_extraction_rules" android:networkSecurityConfig="@xml/network_security"|' "$manifest"
           test "$(grep -c 'android:allowBackup' "$manifest")" -eq 1

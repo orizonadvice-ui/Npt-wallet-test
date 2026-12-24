@@ -129,3 +129,31 @@ pub async fn device_tor_apply(app: AppHandle) -> Result<Tor> {
 pub async fn device_tor_set(app: AppHandle, on: bool) -> Result<Tor> {
     ask(app, "torSet", serde_json::json!({ "on": on })).await
 }
+
+/// Whether the phone looks for payments while the app is closed, and may say so.
+#[derive(Serialize, Deserialize)]
+pub struct Watch {
+    on: bool,
+    allowed: bool,
+}
+
+#[tauri::command]
+pub async fn device_watch_state(app: AppHandle) -> Result<Watch> {
+    ask(app, "watchState", serde_json::json!({})).await
+}
+
+#[tauri::command]
+pub async fn device_watch_allow(app: AppHandle) -> Result<Watch> {
+    ask(app, "watchAllow", serde_json::json!({})).await
+}
+
+/// `marks`: the public marks of the wallet's addresses, 32 hex digits each.
+#[tauri::command]
+pub async fn device_watch_keep(app: AppHandle, node: String, marks: Vec<String>, height: u64) -> Result<Watch> {
+    ask(app, "watchKeep", serde_json::json!({ "node": node, "marks": marks, "height": height })).await
+}
+
+#[tauri::command]
+pub async fn device_watch_forget(app: AppHandle) -> Result<Watch> {
+    ask(app, "watchForget", serde_json::json!({})).await
+}

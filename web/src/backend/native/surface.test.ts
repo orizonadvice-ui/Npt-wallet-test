@@ -36,7 +36,7 @@ function topLevel(text: string, open = '<([{', close = '>)]}'): string[] {
 /** Command name to the argument names it accepts, as the web side spells them. */
 function commands(): Map<string, string[]> {
   const found = new Map<string, string[]>();
-  const re = /#\[tauri::command\]\s*(?:pub\s+)?(?:async\s+)?fn\s+(\w+)\s*\(([\s\S]*?)\)\s*(?:->|\{)/g;
+  const re = /#\[tauri::command(?:\(async\))?\]\s*(?:pub\s+)?(?:async\s+)?fn\s+(\w+)\s*\(([\s\S]*?)\)\s*(?:->|\{)/g;
   for (const m of shell.matchAll(re)) {
     const args = topLevel(m[2])
       // Tauri injects the managed state and the app handle; neither is sent from the page.

@@ -93,3 +93,32 @@ export function biometricOpen(id: string, sealed: string): Promise<string> {
 export function biometricForget(id: string): Promise<void> {
   return call<void>('device_biometric_forget', { id });
 }
+
+/** Whether the phone looks for payments while the app is closed, and may say so. */
+export interface WatchState {
+  on: boolean;
+  allowed: boolean;
+}
+
+export function watchState(): Promise<WatchState> {
+  return call<WatchState>('device_watch_state');
+}
+
+/** Asks the person, where Android wants it, whether the app may notify them. */
+export async function watchAllow(lock: LockHold): Promise<WatchState> {
+  lock.holdBackgroundLock();
+  try {
+    return await call<WatchState>('device_watch_allow');
+  } finally {
+    lock.releaseBackgroundLock();
+  }
+}
+
+/** Look from `height` on, with the app closed, for blocks that carry one of `marks` (app/watch.ts). */
+export function watchKeep(node: string, marks: string[], height: number): Promise<WatchState> {
+  return call<WatchState>('device_watch_keep', { node, marks, height });
+}
+
+export function watchForget(): Promise<WatchState> {
+  return call<WatchState>('device_watch_forget');
+}

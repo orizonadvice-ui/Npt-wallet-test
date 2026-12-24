@@ -195,6 +195,8 @@ export interface SyncStateRecord {
 
 export interface SettingsRecord {
   id: 'settings';
+  /** On Android: look for payments while the app is closed, and say so (app/watch.ts). Off unless turned on. */
+  notifyPayments?: boolean;
   network: Network;
   nodeUrls: Record<Network, string>;
   currentAccountId: string | null;

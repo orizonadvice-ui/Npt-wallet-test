@@ -747,6 +747,10 @@ pub fn run() {
             device::device_copy_secret,
             device::device_tor_apply,
             device::device_tor_set,
+            device::device_watch_state,
+            device::device_watch_allow,
+            device::device_watch_keep,
+            device::device_watch_forget,
         ])
         .run(tauri::generate_context!())
         .expect("the app could not start");

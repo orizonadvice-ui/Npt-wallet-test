@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The mark, small and plain, for a notice in the status bar: Android uses its shape only. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M50 10L50 50L30 90H6ZM50 10L94 90H70L50 50ZM50 74A8 8 0 1 1 50 90A8 8 0 1 1 50 74Z" />
+</vector>

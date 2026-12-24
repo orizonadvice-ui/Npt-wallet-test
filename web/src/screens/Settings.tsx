@@ -845,6 +845,7 @@ function SettingsSections({ section }: { section: SectionKey }) {
             </SettingItem>
             <ChainCheck />
             {ANDROID && <TorSetting onChange={() => void testNode()} />}
+            {ANDROID && <WatchSetting />}
             {/* Not about the node: which networks the wallet menu offers. */}
             <SettingItem name="Networks">
               <Switch
@@ -1381,6 +1382,51 @@ function InstallCard() {
     <Text size="sm" c="dimmed">
       To install: open the browser menu and choose "Install app" or "Add to Home screen".
     </Text>
+  );
+}
+
+// Payments that arrive while the app is closed (app/watch.ts).
+function WatchSetting() {
+  const { services, syncNow } = useApp();
+  const [on, setOn] = useState(services.settings.notifyPayments ?? false);
+  const [allowed, setAllowed] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    void import('../backend/native/appClient').then(({ watchState }) => watchState()).then((s) => setAllowed(s.allowed), () => undefined);
+  }, []);
+  const change = async (next: boolean) => {
+    setBusy(true);
+    setError(null);
+    try {
+      const { watchAllow, watchForget } = await import('../backend/native/appClient');
+      const state = next ? await watchAllow(services.accounts) : await watchForget();
+      setAllowed(state.allowed);
+      const kept = next && state.allowed;
+      await services.updateSettings({ notifyPayments: kept });
+      setOn(kept);
+      // The next sync hands the phone what to look for.
+      if (kept) void syncNow();
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <SettingItem name="Notifications">
+      <Switch
+        labelPosition="left"
+        classNames={SWITCH_ROW}
+        label="Tell me when a payment may have arrived"
+        description="About every half hour, this phone reads the new blocks from your node and looks for your addresses itself: the node does not learn them, and no push service is used. The notice never shows an amount."
+        checked={on}
+        disabled={busy}
+        onChange={(e) => void change(e.currentTarget.checked)}
+      />
+      {!allowed && <Caution>Notifications are off for Abyss. Allow them in Android's settings: Apps, Abyss, Notifications.</Caution>}
+      {error && <ErrorLine onClose={() => setError(null)}>{error}</ErrorLine>}
+    </SettingItem>
   );
 }
 
