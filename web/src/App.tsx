@@ -25,6 +25,8 @@ import { Receive } from './screens/Receive';
 import { Send } from './screens/Send';
 import { Settings, settingsPageTitle } from './screens/Settings';
 import { Cheques } from './screens/Cheques';
+import { Names } from './screens/Names';
+import { Vaults } from './screens/Vaults';
 import { Stats } from './screens/Stats';
 import { Unlock } from './screens/Unlock';
 
@@ -42,6 +44,8 @@ const SCREEN_NAMES: Record<string, string> = {
   '/settings': 'Settings',
   '/stats': 'Statistics',
   '/cheques': 'Cheques',
+  '/vaults': 'Vaults with an heir',
+  '/names': 'Names',
   '/diagnostics': 'Report a problem',
   '/privacy': 'Privacy statement',
   '/onboarding': 'Set up',
@@ -337,6 +341,8 @@ export function App() {
           <Route path="/receive" element={gate(<Receive />)} />
           <Route path="/send" element={gate(<Send />)} />
           <Route path="/cheques" element={gate(<Cheques />)} />
+          <Route path="/vaults" element={gate(<Vaults />)} />
+          <Route path="/names" element={gate(<Names />)} />
           <Route path="/stats" element={gate(<Stats />)} />
           {/* Contacts is a page of Settings; the old address still leads there. */}
           <Route path="/contacts" element={gate(<Navigate to="/settings/contacts" replace />)} />

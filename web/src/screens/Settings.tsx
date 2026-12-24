@@ -58,7 +58,7 @@ import { CLIPBOARD_RISK, FAST_SCAN, INSTALL_BENEFITS, MONTH_WHY, NOT_DURING_SEND
 import { FIAT_CURRENCIES, FIAT_LABELS, formatFiat, isFiatCurrency } from '../util/fiat';
 import { useQuote } from '../app/price';
 import { NETWORK_LABELS } from '../util/network';
-import { DEEP_SCAN_LOOKAHEAD, SCAN_LOOKAHEAD } from '../backend/types';
+import { DEEP_SCAN_LOOKAHEAD, SCAN_LOOKAHEAD, type CheckedChain } from '../backend/types';
 import { formatDate, formatTime, timeAgo } from '../util/time';
 import { showInt } from '../util/format';
 
@@ -843,6 +843,7 @@ function SettingsSections({ section }: { section: SectionKey }) {
                 </Group>
               )}
             </SettingItem>
+            <ChainCheck />
             {ANDROID && <TorSetting onChange={() => void testNode()} />}
             {/* Not about the node: which networks the wallet menu offers. */}
             <SettingItem name="Networks">
@@ -1380,6 +1381,55 @@ function InstallCard() {
     <Text size="sm" c="dimmed">
       To install: open the browser menu and choose "Install app" or "Add to Home screen".
     </Text>
+  );
+}
+
+// The newest block's proof, verified on this device (chainproof.rs): it
+// stands for every block since the rule that made blocks prove their
+// predecessors. Asked for by the person: it is a few megabytes.
+function ChainCheck() {
+  const { services } = useApp();
+  const [busy, setBusy] = useState(false);
+  const [shown, setShown] = useState<{ chain: CheckedChain; seconds: number } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const check = async () => {
+    setBusy(true);
+    setError(null);
+    setShown(null);
+    try {
+      const block = await services.node().tipBlockRaw();
+      const started = performance.now();
+      const chain = await services.core.checkChain!(block, services.networkName(), Date.now());
+      setShown({ chain, seconds: (performance.now() - started) / 1000 });
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  if (!services.core.checkChain) return null;
+  return (
+    <SettingItem name="Check the chain">
+      <Text size="sm" c="dimmed">
+        Each new block carries a mathematical proof that the blocks before it follow the rules. This device can verify it itself, without trusting the node. It downloads a few megabytes.
+      </Text>
+      <Group>
+        <Button variant="light" loading={busy} onClick={() => void check()}>
+          Check now
+        </Button>
+      </Group>
+      <div role="status">
+        {shown &&
+          (shown.chain.mock ? (
+            <Text size="sm">This is a private test network: its proofs prove nothing.</Text>
+          ) : (
+            <Text size="sm">
+              Verified on this device in {shown.seconds.toFixed(1)} s: blocks {showBlock(shown.chain.from)} to {showBlock(shown.chain.height - 1)} follow every rule of the network.
+            </Text>
+          ))}
+      </div>
+      {error && <ErrorLine onClose={() => setError(null)}>{error}</ErrorLine>}
+    </SettingItem>
   );
 }
 

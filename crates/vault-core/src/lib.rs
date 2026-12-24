@@ -5,6 +5,9 @@
 //! calls. Data crosses the boundary as JSON strings for anything the node
 //! also speaks in JSON, and as byte arrays for witnesses, kernels and proofs.
 
+// `triton_asm!` nests once per instruction of the vault's script (heir.rs).
+#![recursion_limit = "512"]
+
 pub mod account;
 pub mod amount;
 pub mod chain;

@@ -3,11 +3,23 @@
 // three dots, and the last eight characters.
 
 /**
+ * What a send pays that is not an address but one of this app's own codes
+ * (app/vaults.ts, app/names.ts), in words; null for an address.
+ */
+function ownCode(text: string): string | null {
+  if (/^\s*abyss-vault:/i.test(text)) return 'Vault with an heir';
+  const name = /^\s*abyss-name:1:([a-z0-9-]+):/i.exec(text);
+  return name ? `Yourself, taking the name ${name[1].toLowerCase()}.npt` : null;
+}
+
+/**
  * The one shortened form of an address, wherever the app shows one: a list
  * row, a card, a sentence. Its sixteen characters (80 bits) are more than an
  * address made to look like another can match.
  */
 export function abbreviateAddress(address: string): string {
+  const own = ownCode(address);
+  if (own) return own;
   const hrpLen = address.indexOf('1');
   if (hrpLen < 0) return address;
   const firstLen = hrpLen + 8;
@@ -36,6 +48,7 @@ export function addressKind(address: string): { intent: string; protocol: string
  * act on is noise. The protocol's name stays on Receive and the full-screen code.
  */
 export function addressKindNote(address: string): string | null {
+  if (ownCode(address)) return null;
   const { intent } = addressKind(address);
   if (intent === 'Standard') return null;
   if (intent === 'Short' || intent === 'View-only') return `${intent} address`;

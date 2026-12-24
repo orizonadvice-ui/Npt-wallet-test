@@ -4,11 +4,11 @@
 import { Button, Group, Paper, Stack, Text, Textarea, TextInput, Title, UnstyledButton } from '@mantine/core';
 import { IconChevronLeft, IconChevronRight } from '@tabler/icons-react';
 import QRCode from 'qrcode';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
 import { NAU_PER_COIN, showNau, useApp } from '../app/AppContext';
-import { cashCheque, changeCheques, ChequeUnconfirmedError, chequeState, chequeText, findCheque, readCheque, readCheques, type CashStage, type Cheque, type ChequeCode, type ChequeState, type FoundCheque } from '../app/cheques';
+import { cashCheque, changeCheques, ChequeUnconfirmedError, chequeState, chequeText, findCheque, readCheque, readCheques, type CashStage, type Cheque, type ChequeCode, type ChequeState, type FoundCheque, type Guest } from '../app/cheques';
 import { errorText } from '../app/errorText';
 import { useSecureScreen } from '../app/secureScreen';
 import { RequiresLustrationError, SEND_NOTE_MAX } from '../app/send';
@@ -232,9 +232,9 @@ function OwnCheque({ cheque, onChange, onClose }: { cheque: Cheque; onChange: (h
   );
 }
 
-function ChequeCard({ code, waiting }: { code: ChequeCode; waiting: boolean }) {
+/** A code worth money, as a QR code and to copy: kept out of screenshots. */
+export function CodeCard({ text, alt, said, children }: { text: string; alt: string; said: string; children: ReactNode }) {
   useSecureScreen();
-  const text = chequeText(code);
   const [qr, setQr] = useState('');
   const [copied, copy] = useCopied({ secret: true });
   useEffect(() => {
@@ -246,15 +246,23 @@ function ChequeCard({ code, waiting }: { code: ChequeCode; waiting: boolean }) {
   }, [text]);
   return (
     <Stack gap="sm">
-      {qr && <img src={qr} alt="The cheque as a QR code" className="vault-part-qr" />}
+      {qr && <img src={qr} alt={alt} className="vault-part-qr" />}
+      {children}
+      <Button variant="light" onClick={() => void copy(text, said)}>
+        {copied ? 'Copied' : 'Copy the code'}
+      </Button>
+    </Stack>
+  );
+}
+
+function ChequeCard({ code, waiting }: { code: ChequeCode; waiting: boolean }) {
+  return (
+    <CodeCard text={chequeText(code)} alt="The cheque as a QR code" said="Cheque copied">
       <Text size="sm">
         They open Abyss, choose Cheques, then Cash a cheque, and scan this code or paste it.{waiting ? ' It can be cashed once a block has it, in about ten minutes.' : ''}
       </Text>
       <Caution>Anyone who sees this code can take the money. Give it to one person, privately.</Caution>
-      <Button variant="light" onClick={() => void copy(text, 'Cheque copied')}>
-        {copied ? 'Copied' : 'Copy the code'}
-      </Button>
-    </Stack>
+    </CodeCard>
   );
 }
 
@@ -296,6 +304,36 @@ function CashAny() {
 }
 
 function CashOne({ code, own = false, onGone }: { code: ChequeCode; own?: boolean; onGone?: () => Promise<void> }) {
+  const { services } = useApp();
+  return <TakeOut kind="cheque" id={code.words.join(' ')} open={() => services.core.guest!(code.words, services.networkName())} height={code.height} own={own} onGone={onGone} />;
+}
+
+const SAID = {
+  cheque: {
+    looking: 'Looking for the cheque…',
+    none: 'Nothing on this cheque yet. If it was just made, a block has to confirm it first: about ten minutes.',
+    gone: 'This cheque has already been cashed.',
+    own: 'Not cashed yet. Taking it back makes the code worthless.',
+    holds: 'On the cheque:',
+    theirs: 'Until you cash it, whoever gave it to you can still take it back.',
+    take: 'Cash it',
+    taken: 'Cashed.',
+  },
+  vault: {
+    looking: 'Looking for the vault…',
+    none: 'Nothing in this vault yet. If it was just made, a block has to confirm it first: about ten minutes.',
+    gone: 'This vault is empty: the money was taken out.',
+    own: 'The money is still there. Taking it back makes the code of your heir worthless.',
+    holds: 'In the vault:',
+    theirs: 'Until you take it, its owner can still take it back.',
+    take: 'Take the money',
+    taken: 'Taken out.',
+  },
+};
+
+/** Look at what a cheque or a vault holds, and take it to the open wallet. */
+export function TakeOut({ kind, id, open, height, own = false, blocked = null, onGone }: { kind: keyof typeof SAID; id: string; open: () => Guest; height: number; own?: boolean; blocked?: string | null; onGone?: () => Promise<void> }) {
+  const said = SAID[kind];
   const { services, account, network, sendJob, checkIncoming } = useApp();
   const [found, setFound] = useState<FoundCheque | null>(null);
   const [asked, setAsked] = useState(0);
@@ -307,15 +345,14 @@ function CashOne({ code, own = false, onGone }: { code: ChequeCode; own?: boolea
   useScreenWakeLock(busy);
   useEffect(() => {
     if (!busy) return;
-    services.accounts.holdIdleLock(true, 'cheque');
-    return () => services.accounts.holdIdleLock(false, 'cheque');
-  }, [services, busy]);
-  const words = code.words.join(' ');
+    services.accounts.holdIdleLock(true, kind);
+    return () => services.accounts.holdIdleLock(false, kind);
+  }, [services, busy, kind]);
   useEffect(() => {
     let live = true;
     setFound(null);
     setError(null);
-    void findCheque(services.node(), services.core, services.core.guest!(words.split(' '), services.networkName()), code.height).then(
+    void findCheque(services.node(), services.core, open(), height).then(
       (f) => {
         if (!live) return;
         setFound(f);
@@ -328,7 +365,7 @@ function CashOne({ code, own = false, onGone }: { code: ChequeCode; own?: boolea
     };
     // Looked up when opened, and when asked again; not each time the screen above draws.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [services, words, asked]);
+  }, [services, id, asked]);
   if (!account) return null;
   const feeNau = typedTotalNau([fee], NAU_PER_COIN) ?? 0n;
   const cash = async () => {
@@ -341,7 +378,7 @@ function CashOne({ code, own = false, onGone }: { code: ChequeCode; own?: boolea
       const to = await services.core.address(key === null ? 'generation' : 'viewing', key ?? 0);
       await cashCheque(
         { node: services.node(), core: services.core, prover: services.prover, network: services.networkName(), mock: network === 'regtest' },
-        services.core.guest!(code.words, services.networkName()),
+        open(),
         found,
         to,
         feeNau,
@@ -360,16 +397,16 @@ function CashOne({ code, own = false, onGone }: { code: ChequeCode; own?: boolea
   if (stage === 'done') {
     return (
       <Stack>
-        <Done>{own ? 'On its way back to you.' : 'Cashed.'} It is in your balance once a block confirms it, in about ten minutes.</Done>
+        <Done>{own ? 'On its way back to you.' : said.taken} It is in your balance once a block confirms it, in about ten minutes.</Done>
       </Stack>
     );
   }
   return (
     <Stack>
-      {!found && !error && <Text c="dimmed">Looking for the cheque…</Text>}
+      {!found && !error && <Text c="dimmed">{said.looking}</Text>}
       {found && found.totalNau === 0n && (
         <>
-          <Text>{found.everPaid ? 'This cheque has already been cashed.' : 'Nothing on this cheque yet. If it was just made, a block has to confirm it first: about ten minutes.'}</Text>
+          <Text>{found.everPaid ? said.gone : said.none}</Text>
           {!found.everPaid && (
             <Button variant="light" onClick={() => setAsked((n) => n + 1)}>
               Look again
@@ -379,9 +416,9 @@ function CashOne({ code, own = false, onGone }: { code: ChequeCode; own?: boolea
       )}
       {found && found.totalNau > 0n && (
         <>
-          {own && <Text>Not cashed yet. Taking it back makes the code worthless.</Text>}
+          {own && <Text>{said.own}</Text>}
           <Text>
-            On the cheque: <b>{showNau(found.totalNau)} NPT</b>
+            {said.holds} <b>{showNau(found.totalNau)} NPT</b>
           </Text>
           <ChoiceField label="Network fee" value={fee} choices={FEES.map((f) => ({ ...f, note: `${f.value} NPT` }))} onChoose={setFee} />
           <Text>
@@ -389,12 +426,12 @@ function CashOne({ code, own = false, onGone }: { code: ChequeCode; own?: boolea
           </Text>
           {!own && (
             <Text size="sm" c="dimmed">
-              Until you cash it, whoever gave it to you can still take it back.
+              {said.theirs}
             </Text>
           )}
           {publicAsked && !busy && <Caution>The network asks for this coin to be made public: anyone could read its amount. Press again to go on.</Caution>}
-          <Button loading={busy} disabled={found.totalNau <= feeNau || Boolean(sendJob && !sendJob.done)} onClick={() => void cash()}>
-            {own ? 'Take it back' : 'Cash it'}
+          <Button loading={busy} disabled={blocked !== null || found.totalNau <= feeNau || Boolean(sendJob && !sendJob.done)} onClick={() => void cash()}>
+            {own ? 'Take it back' : said.take}
             {publicAsked ? ' anyway' : ''}
           </Button>
           {busy && (
@@ -402,7 +439,8 @@ function CashOne({ code, own = false, onGone }: { code: ChequeCode; own?: boolea
               {STAGES[stage as CashStage]}
             </Text>
           )}
-          {sendJob && !sendJob.done && <Text size="sm" c="dimmed">A send is running. Cash it once that is done.</Text>}
+          {blocked && <Text size="sm" c="dimmed">{blocked}</Text>}
+          {sendJob && !sendJob.done && <Text size="sm" c="dimmed">A send is running. Wait until that is done.</Text>}
         </>
       )}
       {error && <ErrorLine>{error}</ErrorLine>}

@@ -27,11 +27,12 @@ fn the_real_chain_proves_itself() {
     assert!(!checked.mock);
 
     // One number of the proof changed, and one of what it is about.
-    let mut other = serde_json::to_value(block().proof).unwrap();
-    let n = other.as_array().unwrap().len() / 2;
-    other[n] = serde_json::json!(12345);
+    let mut other = serde_json::to_value(block().proof).unwrap().as_str().unwrap().to_string();
+    let n = other.len() / 2;
+    let digit = if other[n..].starts_with('1') { "2" } else { "1" };
+    other.replace_range(n..n + 1, digit);
     let mut wrong = block();
-    wrong.proof = serde_json::from_value(other).unwrap();
+    wrong.proof = serde_json::from_value(serde_json::Value::String(other)).unwrap();
     assert!(check(Network::Main, wrong, now).is_err());
     let mut wrong = block();
     wrong.kernel.header.cumulative_proof_of_work = Default::default();

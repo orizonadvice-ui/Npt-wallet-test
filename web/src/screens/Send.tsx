@@ -11,6 +11,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 
 import { Sheet } from '../components/Sheet';
 import { formatNau, NAU_PER_COIN, showBlock, showNau, useApp } from '../app/AppContext';
+import { lookUpName, nameIn } from '../app/names';
 import { errorText } from '../app/errorText';
 import { clearSendDraft, keepSendDraft, sendDraft, type ExtraPayee, type SendDraft } from '../app/sendDraft';
 import { useGlide } from '../app/glide';
@@ -664,7 +665,32 @@ export function Send() {
   // A link left in a field because it did not read keeps its own message.
   const linkProblem = (text: string) => (/^\s*[a-z]+:/i.test(text) ? (parsePaymentText(asPaymentText(text)).error ?? null) : null);
 
+  // An .npt name typed as the recipient gives way to its address, looked up
+  // on the chain; the first recipient's card keeps the name beside it. The
+  // person goes on from there: a send never starts on a name still unread.
+  const takeName = async (name: string, id: number): Promise<boolean> => {
+    const problem = (message: string) => (id === 0 ? setRecipientError(message) : updateExtra(id, { recipientError: message }));
+    try {
+      const claim = await lookUpName(services.node(), services.core, name, services.networkName());
+      if (!claim) {
+        problem(`Nobody has the name ${name}.npt.`);
+        return false;
+      }
+      if (id === 0) {
+        setRecipient(claim.address);
+        setRecipientError(null);
+        setLinkMeta({ label: `${name}.npt` });
+      } else updateExtra(id, { recipient: claim.address, recipientError: null });
+      setFormSaid(`${name}.npt was found on the chain.`);
+    } catch (e) {
+      problem(errorText(e));
+    }
+    return false;
+  };
+
   const checkRecipient = async (leaving = false): Promise<boolean> => {
+    const name = nameIn(recipient);
+    if (name) return takeName(name, 0);
     const empty = recipient.trim() === '';
     const message = empty && leaving ? null : empty && extras.length > 0 ? 'Enter the address, or remove this recipient' : (linkProblem(recipient) ?? (await addressProblem(recipient, [])));
     setRecipientError(message);
@@ -674,6 +700,8 @@ export function Send() {
   const checkExtraRecipient = async (id: number, leaving = false): Promise<boolean> => {
     const at = extras.findIndex((x) => x.id === id);
     if (at < 0) return true;
+    const name = nameIn(extras[at].recipient);
+    if (name) return takeName(name, id);
     const earlier = [recipient, ...extras.slice(0, at).map((x) => x.recipient)].map((a) => a.trim().toLowerCase());
     const empty = extras[at].recipient.trim() === '';
     const message = empty ? (leaving ? null : 'Enter the address, or remove this recipient') : (linkProblem(extras[at].recipient) ?? (await addressProblem(extras[at].recipient, earlier)));

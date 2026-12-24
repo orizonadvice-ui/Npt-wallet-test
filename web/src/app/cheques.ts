@@ -99,7 +99,7 @@ export interface FoundCheque {
 }
 
 /** A cheque's small wallet, or a vault with an heir (vaults.ts), which has no address of its own. */
-type Guest = Omit<GuestWallet, 'address'>;
+export type Guest = Omit<GuestWallet, 'address'>;
 type FindNode = Pick<NodeClient, 'tipHeader' | 'hasCoinIndex' | 'blockHeightsByFlags' | 'getBlocksRaw' | 'batchAreBloomIndicesSet'>;
 
 /** Look a cheque up on the chain. The node learns which coin the cheque is, not who asks for whom. */

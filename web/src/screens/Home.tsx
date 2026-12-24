@@ -2,7 +2,7 @@
 
 import { ActionIcon, Button, Group, Menu, Paper, Select, Stack, Text, TextInput, Title, Tooltip, UnstyledButton } from '@mantine/core';
 import { useReducedMotion } from '@mantine/hooks';
-import { IconAlertCircle, IconArrowDownLeft, IconArrowUpRight, IconArrowsExchange, IconChartBar, IconCheck, IconGift, IconChevronDown, IconChevronRight, IconCircle, IconCircleCheck, IconCircleDot, IconClockPause, IconCopy, IconExternalLink, IconEye, IconEyeOff, IconHourglass, IconInfoCircle, IconRefresh, IconSearch, IconDownload, IconTable, IconWifiOff, IconX } from '@tabler/icons-react';
+import { IconAlertCircle, IconArrowDownLeft, IconArrowUpRight, IconArrowsExchange, IconChartBar, IconCheck, IconAt, IconBuildingBank, IconGift, IconChevronDown, IconChevronRight, IconCircle, IconCircleCheck, IconCircleDot, IconClockPause, IconCopy, IconExternalLink, IconEye, IconEyeOff, IconHourglass, IconInfoCircle, IconRefresh, IconSearch, IconDownload, IconTable, IconWifiOff, IconX } from '@tabler/icons-react';
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 
@@ -67,6 +67,13 @@ const LISTINGS: [Listing, string][] = [
   ['sent', 'Sent'],
   ['received', 'Received'],
   ['waiting', 'Waiting'],
+];
+
+/** What else the wallet does, a row each under Statistics. */
+const MORE = [
+  { to: '/cheques', icon: IconGift, name: 'Cheques', what: 'Send or receive NPT by a code' },
+  { to: '/names', icon: IconAt, name: 'Names', what: 'Be paid as yourname.npt' },
+  { to: '/vaults', icon: IconBuildingBank, name: 'Vaults with an heir', what: 'Pass NPT on at a date you choose' },
 ];
 
 export function Home({ returning }: { returning: boolean }) {
@@ -1008,24 +1015,25 @@ export function Home({ returning }: { returning: boolean }) {
         </UnstyledButton>
       )}
 
-      {loaded && (
-        <UnstyledButton className="vault-stats-link" onClick={() => navigate('/cheques')}>
-          <Paper>
-            <div className="vault-stats-link-head">
-              <IconGift size={20} aria-hidden />
-              <span>
-                <Text span fw={600} display="block">
-                  Cheques
-                </Text>
-                <Text span size="sm" c="dimmed" display="block">
-                  Send or receive NPT by a code
-                </Text>
-              </span>
-              <IconChevronRight size={20} aria-hidden />
-            </div>
-          </Paper>
-        </UnstyledButton>
-      )}
+      {loaded &&
+        MORE.map(({ to, icon: Icon, name, what }) => (
+          <UnstyledButton key={to} className="vault-stats-link" onClick={() => navigate(to)}>
+            <Paper>
+              <div className="vault-stats-link-head">
+                <Icon size={20} aria-hidden />
+                <span>
+                  <Text span fw={600} display="block">
+                    {name}
+                  </Text>
+                  <Text span size="sm" c="dimmed" display="block">
+                    {what}
+                  </Text>
+                </span>
+                <IconChevronRight size={20} aria-hidden />
+              </div>
+            </Paper>
+          </UnstyledButton>
+        ))}
 
       {/* Notices about what happened and what to do, after the balance so it
           keeps the first screen: one about a send at a time, then the install offer. */}
