@@ -13,6 +13,20 @@ What Abyss adds:
 - Saving backup files, spreadsheets and contacts on Android.
 - Connections through Tor, with Orbot, and nodes at a .onion address.
 - Statistics: spending by month and year, categories, a budget, a savings goal.
+- French, by the phone's language or in Settings, Appearance.
+- Recovery parts: the seed phrase cut into three or five parts for people you
+  trust, some of which together give it back. The same scheme as
+  `neptune-cli shamir-share`.
+- Cheques: NPT sent by a code, to someone who may not have a wallet yet.
+- Names: `yourname.npt`, written on the chain, to be paid without a long
+  address. A convention of Abyss, which other wallets do not read yet.
+- Check the chain: verify the newest block's proof on the phone, and with it
+  every block since the epsilon fork, without trusting the node.
+- Notifications that a payment may have arrived, without Google's services or
+  any push server: the phone looks through new blocks itself.
+- Vaults with an heir, **on the test networks only**: a coin its owner can take
+  back at any time and an heir can take from a chosen date on. The lock script
+  (`crates/vault-core/src/heir.rs`) is new and needs reviewers.
 - The seed phrase copied as a secret and cleared from the clipboard after a
   minute, and read out whole by Android's screen reader.
 

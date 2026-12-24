@@ -14,6 +14,14 @@ Basé sur [Neptune Onyx](https://github.com/codewordneptune/neptune-onyx)
 | Enregistrement des sauvegardes et des exports sur Android | `shells/tauri/src/lib.rs` (`app_save_file`) |
 | Écran allumé pendant un envoi ou un long scan | `shells/tauri/src/lib.rs`, `web/src/app/wakeLock.ts` |
 | Connexion par Tor avec Orbot, et nœuds en `.onion` | `DevicePlugin.kt`, Réglages > Advanced |
+| Statistiques, catégories, budget, objectif d'épargne | `web/src/screens/Stats.tsx` |
+| Français, selon la langue du téléphone ou dans Settings > Appearance | `web/src/i18n` |
+| Récupération par les proches : 18 mots coupés en 3 ou 5 morceaux | `crates/vault-core/src/recovery.rs`, `RecoveryParts.tsx` |
+| Chèques NPT par code QR | `web/src/app/cheques.ts` |
+| Noms `.npt` écrits sur la chaîne | `crates/vault-core/src/names.rs` |
+| Vérification de la chaîne sur le téléphone | `crates/vault-core/src/chainproof.rs` |
+| Avis de paiement sans service de Google | `WatchService.kt`, `web/src/app/watch.ts` |
+| Coffre avec héritier, **réseaux de test seulement** | `crates/vault-core/src/heir.rs` |
 | Identifiant d'application séparé d'Onyx, pour installer les deux | `shells/tauri/tauri.conf.json` |
 
 ## Obtenir l'APK
@@ -38,6 +46,8 @@ d'installer la nouvelle, ce qui **efface le wallet** : note d'abord la phrase de
 - [ ] Recevoir un tout petit montant.
 - [ ] En renvoyer une partie. L'écran reste allumé ; noter la durée et la
       mémoire dans Settings, Advanced, Diagnostics.
+- [ ] Faire un petit chèque (0,5 NPT ou plus), l'encaisser ou le reprendre.
+- [ ] Réglages, Avancé : Vérifier la chaîne ; activer les notifications.
 - [ ] Orbot lancé, activer Tor : la synchronisation marche.
 - [ ] Orbot arrêté, Tor activé : l'app doit rester hors ligne.
 - [ ] Ajouter une empreinte au téléphone : l'app doit redemander le mot de passe.
@@ -47,4 +57,9 @@ d'installer la nouvelle, ce qui **efface le wallet** : note d'abord la phrase de
 - Ton propre nœud doit envoyer des en-têtes CORS. neptune-core ne le fait pas
   seul : il faut un serveur devant, par exemple Caddy.
 - Les liens ouverts depuis l'app passent par ton navigateur, donc sans Tor.
-- La multi-signature n'est pas faite. L’app est en anglais pour l’instant.
+- Un nom `.npt` est public et définitif, et seul Abyss le lit pour l'instant.
+- Le coffre avec héritier refuse le réseau principal : sa règle est nouvelle et
+  doit être relue par d'autres développeurs avant de garder de vrais NPT.
+- La multi-signature n'est pas faite : il faut une signature à usage unique
+  dans un nouveau programme Triton, à faire concevoir et relire avec Neptune.
+- La page Confidentialité complète reste en anglais.
