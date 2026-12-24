@@ -1056,8 +1056,8 @@ describe('account service', () => {
       const restored = await service.importFile(file, 'pw');
       expect(await readSentNotes(core as unknown as WalletCore, service.engine, restored.id)).toEqual({ 'c0ffee:3': 'Rent for May', 'beef:9': '' });
       expect(await readPlan(core as unknown as WalletCore, service.engine, restored.id)).toEqual(plan);
-      // One that was cashed is not worth carrying over.
-      expect(await readCheques(core as unknown as WalletCore, service.engine, restored.id)).toEqual([cheque]);
+      // All of them: a node that says a cheque was cashed may be wrong, and it is money.
+      expect(await readCheques(core as unknown as WalletCore, service.engine, restored.id)).toEqual([cheque, { ...cheque, id: 'c2', goneAt: 4 }]);
     } finally {
       vault.close();
     }
