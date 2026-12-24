@@ -275,6 +275,10 @@ impl Payee {
             return Ok(Payee::Vault(Box::new(vault.coin())));
         }
         if let Some(rest) = text.strip_prefix(NAME_PREFIX) {
+            // A lookup still rests on one node's word (names.rs), so no name is sold for real money.
+            if network == Network::Main {
+                bail!("Names are for the test networks for now. Nothing was sent.");
+            }
             let (name, address) = rest.split_once(':').ok_or_else(|| anyhow!("this claim of a name is cut short"))?;
             return Ok(Payee::Named(Box::new(parse_recipient(address, network)?), names::claim(name, address, network)?));
         }

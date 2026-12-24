@@ -4,6 +4,14 @@
 
 import type { NameClaim, WalletCore } from '../backend/types';
 import type { NodeClient } from '../node/rpc';
+import type { Network } from '../storage/db';
+
+/**
+ * Names are for the test networks until a lookup no longer rests on one
+ * node's word: it could hide the first claim, or make up a block with another.
+ * The core refuses a claim on the main network too (send.rs).
+ */
+export const namesOn = (network: Network) => network !== 'main';
 
 const NAME = /^[a-z0-9](?:[a-z0-9-]{1,30})[a-z0-9]\.npt$/;
 

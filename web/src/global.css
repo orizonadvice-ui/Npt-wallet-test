@@ -120,12 +120,11 @@
   --v-hue-3-fg: #fda4af;
   --v-hue-4-bg: rgba(129, 140, 248, 0.18);
   --v-hue-4-fg: #a5b4fc;
-  /* Home's balance card: rich for its first third, then a long glide into
-     the surface, turning a little towards indigo so its middle stays clear
-     of grey; a hairline of light along its top, on the dark theme only; and
-     its quiet text and links a step stronger, for the blue under them. */
-  --v-hero: linear-gradient(115deg, #264a80 0%, #223c68 32%, #1f2f4f 66%, #1c2639 100%);
-  --v-hero-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  /* The dive, from the surface's blue down to the dark: Home's balance card,
+     the lock screen and the features' drawings, the same in both themes. In
+     bands with a slow edge. White on its lightest is 5.4:1, and the card's
+     quiet text, which starts under it, 5.3:1 on the next. */
+  --v-depths: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath fill='%232563b5' d='M0 0H100V100H0Z'/%3E%3Cpath fill='%23264a80' d='M0 13Q25 7 50 12T100 11V100H0Z'/%3E%3Cpath fill='%231c3660' d='M0 38Q25 45 50 40T100 42V100H0Z'/%3E%3Cpath fill='%2313233f' d='M0 66Q25 60 50 65T100 63V100H0Z'/%3E%3Cpath fill='%230d1523' d='M0 87Q25 92 50 88T100 90V100H0Z'/%3E%3C/svg%3E");
   --v-hero-muted: #bccada;
   --v-hero-link: #a6cdfb;
   /* The main action on the card: white, as the theme's blue would sink into
@@ -275,13 +274,6 @@
   --v-hue-3-fg: #be123c;
   --v-hue-4-bg: rgba(79, 70, 229, 0.12);
   --v-hue-4-fg: #4338ca;
-  --v-hero: linear-gradient(115deg, #d7e6fc 0%, #e5edfd 34%, #f3f5fe 68%, #fdfdff 100%);
-  --v-hero-shadow: var(--v-card-shadow);
-  --v-hero-muted: #4f5f73;
-  --v-hero-link: #1a5fc4;
-  --v-hero-send: var(--mantine-primary-color-filled);
-  --v-hero-send-hover: var(--mantine-primary-color-filled-hover);
-  --v-hero-send-text: #fff;
   --v-ok-text: #1a7a31;
   --v-warn-text: #8a5a00;
   --v-danger-text: #c62828;
@@ -2956,8 +2948,31 @@ html {
 .vault-lock {
   min-height: calc(100dvh - 2 * (var(--v-header-h) + var(--mantine-spacing-md) + var(--v-safe-top)));
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 24px;
+}
+/* The lock screen is the dive itself, down the whole screen. */
+.vault-lock::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: #0d1523 var(--v-depths) 0 0 / 100% 100% no-repeat;
+}
+.vault-lock-mark {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  color: #f1f5fb;
+  font-size: var(--v-fs-sm);
+  text-align: center;
+}
+.vault-lock-mark .vault-logo,
+.vault-welcome-mark .vault-logo {
+  color: #f1f5fb;
 }
 .vault-lock-card {
   width: 100%;
@@ -3199,8 +3214,120 @@ html {
   --mantine-color-dimmed: var(--v-hero-muted);
   --v-accent: var(--v-hero-link);
   --v-accent-text: var(--v-hero-link);
-  background: var(--v-hero);
-  box-shadow: var(--v-hero-shadow);
+  --v-text: #f1f5fb;
+  --v-text-2: #dfe7f3;
+  --v-ok-text: #5fd070;
+  --v-warn-text: #e3b341;
+  --v-danger-text: #ffaba4;
+  background: #0d1523 var(--v-depths) 0 0 / 100% 100% no-repeat;
+  color: var(--v-text);
+  box-shadow: none;
+}
+/* The label at the card's head lies across the lightest band. */
+.vault-balance-card .vault-eyebrow {
+  color: #f1f5fb;
+}
+.vault-depth {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: -6px;
+  font-size: var(--v-fs-xs);
+  color: var(--v-hero-muted);
+  font-variant-numeric: tabular-nums;
+}
+/* The light in the deep (Scene.tsx). Its rings are the sonar: quiet unless
+   the wallet listens to the chain, green when a payment comes in. */
+.vault-lantern {
+  position: relative;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin: 4px;
+  border-radius: 50%;
+  background: #f1f5fb;
+  box-shadow: 0 0 0 4px rgba(125, 180, 245, 0.28);
+}
+.vault-lantern i {
+  position: absolute;
+  inset: 0;
+  border: 1px solid #7db4f5;
+  border-radius: 50%;
+  opacity: 0;
+}
+.vault-lantern.is-arrived {
+  background: #5fd070;
+  box-shadow: 0 0 0 4px rgba(95, 208, 112, 0.28);
+}
+.vault-lantern.is-arrived i {
+  border-color: #5fd070;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .vault-lantern:not(.is-still) i {
+    animation: vault-sonar 2.4s ease-out infinite;
+  }
+  .vault-lantern:not(.is-still) i + i {
+    animation-delay: 1.2s;
+  }
+  .vault-dive.vault-balance-card {
+    animation: vault-dive 900ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  .vault-lock::before {
+    animation: vault-dive 1100ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+}
+@keyframes vault-sonar {
+  from {
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(6);
+    opacity: 0;
+  }
+}
+@keyframes vault-dive {
+  from {
+    background-size: 100% 260%;
+  }
+}
+/* The band at the head of a feature's card, from edge to edge. */
+.vault-scene {
+  height: 104px;
+  margin: calc(-1 * var(--paper-inset, 20px)) calc(-1 * var(--paper-inset, 20px)) 16px;
+  border-radius: inherit;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+  background: #0d1523 var(--v-depths) 0 0 / 100% 100% no-repeat;
+  overflow: hidden;
+}
+.vault-scene svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* A cheque as a note (Scene.tsx): dark on pale in both themes, 13:1. */
+.vault-banknote {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 104px;
+  padding: 16px 20px;
+  border-radius: var(--v-radius-sm);
+  background: #dfe9f8;
+  color: #12233f;
+  font-size: 1.5rem;
+  font-weight: 600;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.vault-banknote svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.vault-banknote span {
+  position: relative;
 }
 /* On a phone a sheet rises from the bottom (Sheet.tsx): the screen's
    width, rounded on top, at most the screen's height less a strip, with a
@@ -4863,6 +4990,15 @@ html {
   gap: 10px;
   padding-top: 5vh;
   text-align: center;
+}
+.vault-welcome-mark {
+  display: grid;
+  place-items: center;
+  width: 124px;
+  height: 124px;
+  border-radius: 32px;
+  background: #0d1523 var(--v-depths) 0 0 / 100% 100% no-repeat;
+  color: #f1f5fb;
 }
 .vault-welcome-hero h2 {
   margin-top: 10px;

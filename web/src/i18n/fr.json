@@ -1433,5 +1433,9 @@
  "It is yours.": "Il est à vous.",
  "Somebody else was first. Payments to this name go to them: do not give it to anyone.": "Quelqu’un d’autre a été plus rapide. Les paiements à ce nom vont à cette personne : ne le donnez pas.",
  "But the newest of them is over two hours old: the node may be behind, or hiding newer ones.": "Mais le plus récent a plus de deux heures : le nœud est peut-être en retard, ou en cache de plus récents.",
- "Verified on this device in {0} s: blocks {1} to {2} follow every rule of the network.{3}{4}": "Vérifié sur cet appareil en {0} s : les blocs {1} à {2} suivent toutes les règles du réseau.{3}{4}"
+ "Verified on this device in {0} s: blocks {1} to {2} follow every rule of the network.{3}{4}": "Vérifié sur cet appareil en {0} s : les blocs {1} à {2} suivent toutes les règles du réseau.{3}{4}",
+ "Names are only on the test networks for now: one node could still lie about whose a name is. Nothing is paid by name on the main network.": "Les noms ne marchent pour l’instant que sur les réseaux de test : un seul nœud pourrait encore mentir sur leur propriétaire. Rien ne se paie par nom sur le réseau public.",
+ "Names cannot be paid on the main network yet. Ask for the address.": "On ne peut pas encore payer par nom sur le réseau public. Demandez l’adresse.",
+ "Depth: block {0}": "Profondeur : bloc {0}",
+ "What is yours stays in the deep.": "Ce qui est à vous reste au fond."
 }

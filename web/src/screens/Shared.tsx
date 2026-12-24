@@ -16,6 +16,7 @@ import { vaultsOn } from '../app/vaults';
 import { useScreenWakeLock } from '../app/wakeLock';
 import type { SharedShown } from '../backend/types';
 import { ChoiceField } from '../components/ChoiceField';
+import { Scene } from '../components/Scene';
 import { Caution, Done, ErrorLine } from '../components/Notice';
 import { Sheet } from '../components/Sheet';
 import { abbreviateAddress } from '../util/address';
@@ -65,6 +66,7 @@ export function Shared() {
       </UnstyledButton>
       <Title order={2}>Shared vaults</Title>
       <Paper>
+        <Scene of="shared" />
         <Stack>
           <Text size="sm">NPT that several people hold together: a couple, a club, a company. It moves only when enough of them agree, for example two out of three. Nobody gives their seed phrase to anybody.</Text>
           {!vaultsOn(network) && <Caution>Only on the test networks for now. The rule that guards the money is new, and it must be checked by other people before it holds real NPT. To try it, turn on Developer networks in Settings, Advanced.</Caution>}

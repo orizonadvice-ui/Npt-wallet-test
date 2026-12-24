@@ -9,8 +9,9 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useApp } from '../app/AppContext';
 import { addressKey, readGiven } from '../app/addressLabels';
 import { errorText } from '../app/errorText';
-import { cleanName, lookUpName, nameClaim, readNameClaim } from '../app/names';
+import { cleanName, lookUpName, nameClaim, namesOn, readNameClaim } from '../app/names';
 import type { NameClaim, ScanSettings } from '../backend/types';
+import { Scene } from '../components/Scene';
 import { Caution, ErrorLine } from '../components/Notice';
 import { abbreviateAddress } from '../util/address';
 
@@ -18,7 +19,7 @@ import { abbreviateAddress } from '../util/address';
 const TO_SELF = '0.1';
 
 export function Names() {
-  const { services, account, history } = useApp();
+  const { services, account, history, network } = useApp();
   const navigate = useNavigate();
   const [text, setText] = useState('');
   const [found, setFound] = useState<{ name: string; claim: NameClaim | null } | null>(null);
@@ -83,7 +84,9 @@ export function Names() {
       </UnstyledButton>
       <Title order={2}>Names</Title>
       <Paper>
-        <form
+        <Scene of="name" />
+        {!namesOn(network) && <Caution>Names are only on the test networks for now: one node could still lie about whose a name is. Nothing is paid by name on the main network.</Caution>}
+        {namesOn(network) && <form
           onSubmit={(e) => {
             e.preventDefault();
             void look();
@@ -130,7 +133,7 @@ export function Names() {
               </>
             )}
           </Stack>
-        </form>
+        </form>}
       </Paper>
       {mine.length > 0 && (
         <Paper>

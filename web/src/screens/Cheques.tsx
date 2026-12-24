@@ -14,6 +14,7 @@ import { useSecureScreen } from '../app/secureScreen';
 import { RequiresLustrationError, SEND_NOTE_MAX } from '../app/send';
 import { useScreenWakeLock } from '../app/wakeLock';
 import { ChoiceField } from '../components/ChoiceField';
+import { Banknote, Scene } from '../components/Scene';
 import { Caution, Done, ErrorLine } from '../components/Notice';
 import { QrScanner } from '../components/QrScanner';
 import { Sheet } from '../components/Sheet';
@@ -61,6 +62,7 @@ export function Cheques() {
       </UnstyledButton>
       <Title order={2}>Cheques</Title>
       <Paper>
+        <Scene of="cheque" />
         <Stack>
           <Text size="sm">Send NPT by a code, even to someone without a wallet. Whoever has the code can take the money, like a banknote: use small amounts.</Text>
           <Group grow>
@@ -206,6 +208,7 @@ function OwnCheque({ cheque, onChange, onClose }: { cheque: Cheque; onChange: (h
         {STATES[state]} · made {formatDate(cheque.createdAt)}
         {cheque.label ? <> for <bdi>{cheque.label}</bdi></> : ''}
       </Text>
+      {state !== 'gone' && <Banknote amount={cheque.amount} />}
       {(state === 'open' || state === 'waiting') && <ChequeCard code={cheque} waiting={state === 'waiting'} />}
       {state === 'open' && (
         <Button variant="default" onClick={() => setBack(true)}>

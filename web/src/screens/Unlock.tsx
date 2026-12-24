@@ -9,6 +9,8 @@ import { useEffect, useRef, useState } from 'react';
 let promptedThisLoad = false;
 
 import { useApp } from '../app/AppContext';
+import { diveNext } from '../app/dive';
+import { Logo } from '../components/Logo';
 import { errorText } from '../app/errorText';
 import { NewPasswordFields, newPasswordOk } from '../components/NewPasswordFields';
 import { ErrorLine } from '../components/Notice';
@@ -50,6 +52,7 @@ export function Unlock() {
     setPasskeyError(null);
     const asked = Date.now();
     try {
+      diveNext();
       await services.accounts.unlockWithPasskey(account.id);
       // It works again: the sheet may open by itself again.
       const quiet = services.settings.passkeyQuiet ?? [];
@@ -89,6 +92,7 @@ export function Unlock() {
     setBusy(true);
     setError(null);
     try {
+      diveNext();
       await services.accounts.unlock(account.id, password);
       setPassword('');
     } catch (e) {
@@ -106,6 +110,10 @@ export function Unlock() {
 
   return (
     <div className="vault-lock">
+      <div className="vault-lock-mark">
+        <Logo kind="mark" size={72} />
+        <span>What is yours stays in the deep.</span>
+      </div>
       <Paper className="vault-lock-card">
         <form
           onSubmit={(e) => {

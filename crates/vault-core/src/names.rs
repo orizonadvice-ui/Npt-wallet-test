@@ -159,6 +159,17 @@ mod tests {
     }
 
     #[test]
+    fn no_names_for_real_money_yet() {
+        let on = |network: Network| {
+            let address = Account::from_phrase(&Account::generate_phrase(), network).unwrap().address(KeyKind::Viewing, 0).unwrap();
+            assert!(crate::send::is_payable(&address, network));
+            crate::send::is_payable(&format!("{}bob:{address}", crate::send::NAME_PREFIX), network)
+        };
+        assert!(on(Network::RegTest));
+        assert!(!on(Network::Main));
+    }
+
+    #[test]
     fn names_are_plain_and_one_name_has_one_spelling() {
         assert_eq!(clean(" Alice.NPT ").unwrap(), "alice");
         for bad in ["", "ab", "-abc", "abc-", "al ice", "alicé", "аlice", "a.b.c", &"a".repeat(33)] {

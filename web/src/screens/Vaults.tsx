@@ -11,6 +11,7 @@ import { findCheque, type ChequeState } from '../app/cheques';
 import { errorText } from '../app/errorText';
 import { SEND_NOTE_MAX } from '../app/send';
 import { changeVaults, readVaultCode, readVaults, vaultsOn, vaultState, type Vault, type VaultCode } from '../app/vaults';
+import { Scene } from '../components/Scene';
 import { Caution, ErrorLine } from '../components/Notice';
 import { QrScanner } from '../components/QrScanner';
 import { Sheet } from '../components/Sheet';
@@ -67,6 +68,7 @@ export function Vaults() {
       </UnstyledButton>
       <Title order={2}>Vaults with an heir</Title>
       <Paper>
+        <Scene of="heir" />
         <Stack>
           <Text size="sm">Set NPT aside for someone. You can take it back whenever you like. From the date you choose, they can take it with the code you gave them. The network itself applies this rule: no company, no notary.</Text>
           {!on && <Caution>Only on the test networks for now. The rule that guards the money is new, and it must be checked by other people before it holds real NPT. To try it, turn on Developer networks in Settings, Advanced.</Caution>}

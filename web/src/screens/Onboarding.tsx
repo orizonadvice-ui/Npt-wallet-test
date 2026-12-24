@@ -450,12 +450,17 @@ export function Onboarding() {
       {step === 'welcome' && !adding && (
         <div className="vault-welcome">
           <div className="vault-welcome-hero">
-            <Logo kind="stone" size={64} />
+            <span className="vault-welcome-mark">
+              <Logo kind="mark" size={84} />
+            </span>
             <Title order={2} tabIndex={-1} className="vault-step-title">
               Abyss
             </Title>
             <Text c="dimmed" maw={300}>
               A Neptune Cash wallet that keeps your keys on this device.
+            </Text>
+            <Text size="sm" c="var(--v-accent-text)">
+              What is yours stays in the deep.
             </Text>
           </div>
           <ul className="vault-welcome-facts">

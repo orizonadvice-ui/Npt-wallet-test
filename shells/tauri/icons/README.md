@@ -18,7 +18,7 @@ iOS rounds an icon itself.
 one-colour layer for Android's themed icons. The Android build copies it
 into the Android project it generates.
 
-`android-source/` holds what it is made from: the web app icon's black
+`android-source/` holds what it is made from: the web app icon's dive
 without the mark, the mark (`web/public/icons/README.md`) 44 of 108 dp
 across, so its corners stay inside Android's 66 dp safe circle, and the
 mark in pure white. `icon.json` lists the three layers and, for the plain

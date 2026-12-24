@@ -8,6 +8,8 @@ import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type C
 import { useLocation, useNavigate } from 'react-router-dom';
 
 import { Sheet } from '../components/Sheet';
+import { takeDive } from '../app/dive';
+import { Lantern } from '../components/Scene';
 import { formatNau, NAU_PER_COIN, showBlock, showNau, useApp } from '../app/AppContext';
 import { historyView, keepHistoryView } from '../app/historyView';
 import { errorText } from '../app/errorText';
@@ -81,6 +83,7 @@ const MORE = [
 export function Home({ returning }: { returning: boolean }) {
   const { balance, sync, history, utxos, syncNow, lastSyncedAt, online, services, refresh, account, dismissSendJob, loaded, sendFailure: failure, dismissSendFailure, lastSend, dismissLastSend, unanswered, screenAwake, sendJob } = useApp();
   const phone = useLayout(PHONE);
+  const [diving] = useState(takeDive);
   const start = useScanStart(account);
   // A send that failed while the person was elsewhere is easy to miss as a
   // toast; it stays here until dismissed, and survives a reload.
@@ -902,7 +905,7 @@ export function Home({ returning }: { returning: boolean }) {
       )}
       {/* On a phone a card, the actions under the balance; on a wide screen a
           band, the actions to its right. */}
-      <Paper className="vault-balance-card">
+      <Paper className={diving ? 'vault-balance-card vault-dive' : 'vault-balance-card'}>
         <div className="vault-balance-layout">
           <Stack gap="xs">
             {/* The eye keeps its 40 px target but is pulled into the row's
@@ -992,6 +995,13 @@ export function Home({ returning }: { returning: boolean }) {
               Receive
             </Button>
           </div>
+          {/* The chain's height as a depth, with the light that listens to it. */}
+          {tipHeight > 0 && (
+            <div className="vault-depth">
+              <Lantern state={arrived.size > 0 ? 'arrived' : busy ? 'listening' : 'still'} />
+              <span>Depth: block {showBlock(tipHeight)}</span>
+            </div>
+          )}
         </div>
       </Paper>
 
@@ -1297,11 +1307,12 @@ export function Home({ returning }: { returning: boolean }) {
             // wrong word can still make a seed phrase, of an empty wallet.
             <div className="vault-empty">
               <svg className="vault-empty-art" viewBox="0 0 140 104" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
-                <circle cx="70" cy="54" r="24" fill="var(--v-accent-soft)" />
-                <path d="M57 45a14 14 0 0 1 17 -6" strokeOpacity="0.55" />
-                <ellipse cx="70" cy="54" rx="54" ry="15" transform="rotate(-14 70 54)" strokeOpacity="0.75" />
-                <circle cx="121" cy="40" r="4.5" fill="currentColor" stroke="none" />
-                <circle cx="24" cy="72" r="2.5" fill="currentColor" stroke="none" opacity="0.6" />
+                <path d="M14 14q14 -8 28 0t28 0t28 0t28 0" />
+                <path d="M28 30q10.5 -6 21 0t21 0t21 0t21 0" strokeOpacity="0.6" />
+                <path d="M44 45q6.5 -4 13 0t13 0t13 0t13 0" strokeOpacity="0.35" />
+                <circle cx="70" cy="80" r="18" fill="var(--v-accent-soft)" stroke="none" />
+                <circle cx="70" cy="80" r="11" strokeOpacity="0.45" />
+                <circle cx="70" cy="80" r="5" fill="currentColor" stroke="none" />
               </svg>
               {start?.restored ? (
                 <>

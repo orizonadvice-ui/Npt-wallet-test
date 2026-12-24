@@ -12,7 +12,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 
 import { Sheet } from '../components/Sheet';
 import { formatNau, NAU_PER_COIN, showBlock, showNau, useApp } from '../app/AppContext';
-import { lookUpName, nameIn } from '../app/names';
+import { lookUpName, nameIn, namesOn } from '../app/names';
 import { errorText } from '../app/errorText';
 import { clearSendDraft, keepSendDraft, sendDraft, type ExtraPayee, type SendDraft } from '../app/sendDraft';
 import { useGlide } from '../app/glide';
@@ -671,6 +671,10 @@ export function Send() {
   // person goes on from there: a send never starts on a name still unread.
   const takeName = async (name: string, id: number): Promise<boolean> => {
     const problem = (message: string) => (id === 0 ? setRecipientError(message) : updateExtra(id, { recipientError: message }));
+    if (!namesOn(services.settings.network)) {
+      problem('Names cannot be paid on the main network yet. Ask for the address.');
+      return false;
+    }
     try {
       const claim = await lookUpName(services.node(), services.core, name, services.networkName());
       if (!claim) {

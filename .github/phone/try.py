@@ -308,12 +308,10 @@ def home():
     raise RuntimeError("retour a l'accueil impossible")
 
 
-@step("Noms .npt : verifier un nom sur la vraie chaine")
+@step("Noms .npt : coupes sur le reseau public")
 def names():
     tap("^Names", 60, scroll=True)
-    wait("^Look it up$", 30)
-    press(fields()[0]); sh("input text abyss-essai-1"); sh("input keyevent ENTER")
-    hit = wait("is free|is taken|keeps no index", 90)
+    hit = wait("only on the test networks", 30)
     time.sleep(1); shot("21-noms")
     home()
     return hit[0][:80] if hit else ""

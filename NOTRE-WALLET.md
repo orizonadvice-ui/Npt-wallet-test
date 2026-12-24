@@ -58,6 +58,7 @@ d'installer la nouvelle, ce qui **efface le wallet** : note d'abord la phrase de
 - Ton propre nœud doit envoyer des en-têtes CORS. neptune-core ne le fait pas
   seul : il faut un serveur devant, par exemple Caddy.
 - Les liens ouverts depuis l'app passent par ton navigateur, donc sans Tor.
+- Les noms `.npt` sont coupés sur le réseau public : un seul nœud pourrait encore mentir sur leur propriétaire.
 - Un nom `.npt` est public et définitif, et seul Abyss le lit pour l'instant.
 - Le coffre avec héritier refuse le réseau principal : sa règle est nouvelle et
   doit être relue par d'autres développeurs avant de garder de vrais NPT.
