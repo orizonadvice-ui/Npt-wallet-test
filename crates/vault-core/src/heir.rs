@@ -663,8 +663,7 @@ mod tests {
             heir: drawn(Digest::default(), n + 1),
             find: drawn(Digest::default(), n + 2),
         };
-        assert_eq!(same(1).program().hash(), same(1).program().hash());
-        println!("script of the fixed terms: {}", same(1).program().hash().to_hex());
+        assert_eq!(same(1).program().hash().to_hex(), "PIN");
     }
 
     #[test]

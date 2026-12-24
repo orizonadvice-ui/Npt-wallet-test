@@ -3,7 +3,7 @@
 
 import { Button, Paper, Stack, Text, TextInput, Title, UnstyledButton } from '@mantine/core';
 import { IconChevronLeft } from '@tabler/icons-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
 import { useApp } from '../app/AppContext';
@@ -25,8 +25,25 @@ export function Names() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const mine = history.flatMap((h) =>
-    h.kind !== 'sent' || (h.status !== 'confirmed' && h.status !== 'pending') ? [] : (h.payments?.map((p) => p.recipient) ?? [h.recipient ?? '']).flatMap((r) => (readNameClaim(r) ? [{ name: readNameClaim(r)!.name, waiting: h.status === 'pending' }] : [])),
+    h.kind !== 'sent' || (h.status !== 'confirmed' && h.status !== 'pending') ? [] : (h.payments?.map((p) => p.recipient) ?? [h.recipient ?? '']).flatMap((r) => (readNameClaim(r) ? [{ ...readNameClaim(r)!, waiting: h.status === 'pending' }] : [])),
   );
+  // A claim that is in a block may still have come second: the chain says whose the name is.
+  const [owned, setOwned] = useState<Record<string, boolean | null>>({});
+  const settled = mine.filter((m) => !m.waiting).map((m) => `${m.name}|${m.address}`).join(' ');
+  useEffect(() => {
+    let live = true;
+    void (async () => {
+      for (const each of settled.split(' ').filter(Boolean)) {
+        const [name, address] = each.split('|');
+        const claim = await lookUpName(services.node(), services.core, name, services.networkName()).catch(() => null);
+        if (!live) return;
+        setOwned((now) => ({ ...now, [each]: claim && claim.address === address }));
+      }
+    })();
+    return () => {
+      live = false;
+    };
+  }, [services, settled]);
   const look = async () => {
     const name = cleanName(text);
     setFound(null);
@@ -118,12 +135,24 @@ export function Names() {
       {mine.length > 0 && (
         <Paper>
           <Stack gap="sm">
-            <Title order={3}>Yours</Title>
+            <Title order={3}>Names you asked for</Title>
             {mine.map((m) => (
-              <Text key={m.name}>
-                <b>{m.name}.npt</b>
-                {m.waiting ? <> · waiting for a block</> : ''}
-              </Text>
+              <div key={`${m.name}|${m.address}`}>
+                <Text>
+                  <b>{m.name}.npt</b>
+                </Text>
+                {m.waiting ? (
+                  <Text size="sm">Waiting for a block. Do not give the name to anyone yet.</Text>
+                ) : owned[`${m.name}|${m.address}`] === undefined ? (
+                  <Text size="sm">Checking whose it is…</Text>
+                ) : owned[`${m.name}|${m.address}`] === null ? (
+                  <Text size="sm">The node did not say whose it is. Do not give the name to anyone before it does.</Text>
+                ) : owned[`${m.name}|${m.address}`] ? (
+                  <Text size="sm">It is yours.</Text>
+                ) : (
+                  <Caution>Somebody else was first. Payments to this name go to them: do not give it to anyone.</Caution>
+                )}
+              </div>
             ))}
           </Stack>
         </Paper>

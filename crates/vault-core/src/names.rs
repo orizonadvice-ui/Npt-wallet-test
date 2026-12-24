@@ -8,8 +8,9 @@
 //! about names: this is a convention, which other wallets may take up.
 //!
 //! The node that answers could keep the first claim to itself and show a
-//! later one. The blocks it does show are held to their proof of work, but
-//! an omission cannot be seen from here, so the app says which address it
+//! later one. It could also make up a block, for a small part of the work the network
+//! puts into one (chain.rs, MAIN_FLOOR): the block is read by itself, not on
+//! the chain. An omission cannot be seen from here, so the app says which address it
 //! found and lets the person check it once.
 
 use anyhow::bail;

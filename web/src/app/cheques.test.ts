@@ -88,7 +88,7 @@ describe('cashCheque', () => {
     const again = setup(async () => (n++ === 0 ? Promise.reject(refusal()) : true), [100, 101]);
     expect(await again.run()).toBe('tx');
     expect(again.guest.buildSend).toHaveBeenCalledTimes(2);
-    await expect(setup(async () => Promise.reject(refusal())).run()).rejects.toThrow('already been cashed');
+    await expect(setup(async () => Promise.reject(refusal())).run()).rejects.toThrow('probably been taken');
   });
 
   it('refuses one that cannot pay its fee', async () => {

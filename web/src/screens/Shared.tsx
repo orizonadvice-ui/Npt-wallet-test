@@ -11,7 +11,7 @@ import { NAU_PER_COIN, showNau, useApp } from '../app/AppContext';
 import { cashCheque, findCheque, type CashStage, type FoundCheque } from '../app/cheques';
 import { errorText } from '../app/errorText';
 import { RequiresLustrationError, SEND_NOTE_MAX } from '../app/send';
-import { changeShared, findCode, readShared, sharedState, usedKeys, type SharedVault } from '../app/shared';
+import { changeShared, findCode, readShared, sharedState, usedKeys, withoutVault, type SharedVault } from '../app/shared';
 import { vaultsOn } from '../app/vaults';
 import { useScreenWakeLock } from '../app/wakeLock';
 import type { SharedShown } from '../backend/types';
@@ -81,11 +81,11 @@ export function Shared() {
           )}
         </Stack>
       </Paper>
-      {all.length > 0 && (
+      {all.some((v) => !v.hidden) && (
         <Paper>
           <Stack gap="sm">
             <Title order={3}>Your shared vaults</Title>
-            {[...all]
+            {all.filter((v) => !v.hidden)
               .sort((a, b) => b.createdAt - a.createdAt)
               .map((v) => (
                 <UnstyledButton key={v.id} className="vault-stats-link-head" onClick={() => setOpen({ is: 'vault', id: v.id })}>
@@ -240,6 +240,9 @@ function Read({ all, onChange, onOpen }: { all: SharedVault[]; onChange: Change;
         vault = kept(shown);
         const added = vault;
         await onChange((now) => [...now, added]);
+      } else if (vault.hidden) {
+        const { id } = vault;
+        await onChange((now) => now.map(({ hidden, ...v }) => (hidden && v.id !== id ? { ...v, hidden } : v)));
       }
       onOpen(approval ? { is: 'approval', text: approval } : { is: 'vault', id: vault.id });
     } catch (e) {
@@ -332,7 +335,7 @@ function One({ vault, onChange, onOpen }: { vault: SharedVault; onChange: Change
         </Stack>
       )}
       {(gone || (found && !found.everPaid && paid === 'unpaid')) && (
-        <Button variant="default" onClick={() => void onChange((all) => all.filter((v) => v.id !== vault.id)).then(() => onOpen({ is: 'read' }))}>
+        <Button variant="default" onClick={() => void onChange((all) => withoutVault(all, vault.id)).then(() => onOpen({ is: 'read' }))}>
           Remove from the list
         </Button>
       )}
@@ -385,7 +388,7 @@ function Approval({ text: given, all, onChange }: { text: string; all: SharedVau
       if (!vault) throw new Error('Read the vault’s own text first.');
       // Written down before the signature exists: a one-time key must never sign twice.
       const payment = `${to}|${shown.feeNau}`;
-      const { used, before } = usedKeys(vault.signed, payment);
+      const { used, before } = usedKeys(all, vault, payment);
       const one = before ?? (await services.core.sharedChoose!(text, used));
       if (before === null) await onChange((now) => now.map((v) => (v.id === vault.id ? { ...v, signed: [...v.signed, `${one}|${payment}`] } : v)));
       setText(await services.core.sharedApprove!(text, one));

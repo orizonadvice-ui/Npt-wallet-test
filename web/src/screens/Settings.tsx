@@ -1462,7 +1462,7 @@ function WatchSetting() {
 function ChainCheck() {
   const { services, account } = useApp();
   const [busy, setBusy] = useState(false);
-  const [shown, setShown] = useState<{ chain: CheckedChain; seconds: number; linked: boolean } | null>(null);
+  const [shown, setShown] = useState<{ chain: CheckedChain; seconds: number; linked: boolean; old: boolean } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const check = async () => {
     setBusy(true);
@@ -1477,7 +1477,7 @@ function ChainCheck() {
       const own = account ? ((await services.core.storeRead!(account.id, 'blocks')) as { height: number; hash: string }[]) : [];
       const at = own.find((b) => b.height === chain.height) ?? own.find((b) => b.height === chain.height - 1);
       if (at && at.hash !== (at.height === chain.height ? chain.hash : chain.previous)) throw new Error('The node proves a chain that is not the one it gave this wallet. If this stays so after the next sync, choose another node.');
-      setShown({ chain, seconds, linked: at !== undefined });
+      setShown({ chain, seconds, linked: at !== undefined, old: Date.now() - chain.timestampMs > 2 * 3600 * 1000 });
     } catch (e) {
       setError(errorText(e));
     } finally {
@@ -1503,6 +1503,7 @@ function ChainCheck() {
             <Text size="sm">
               Verified on this device in {shown.seconds.toFixed(1)} s: blocks {showBlock(shown.chain.from)} to {showBlock(shown.chain.height - 1)} follow every rule of the network.
               {shown.linked ? ' This wallet’s blocks are on that chain.' : ''}
+              {shown.old ? ' But the newest of them is over two hours old: the node may be behind, or hiding newer ones.' : ''}
             </Text>
           ))}
       </div>

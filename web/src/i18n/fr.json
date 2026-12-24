@@ -1424,5 +1424,14 @@
  "This wallet’s blocks are on that chain.": "Les blocs de ce portefeuille sont sur cette chaîne.",
  "The node proves a chain that is not the one it gave this wallet. If this stays so after the next sync, choose another node.": "Le nœud prouve une chaîne qui n’est pas celle donnée à ce portefeuille. Si cela reste ainsi après la prochaine synchronisation, choisissez un autre nœud.",
  "This would give the name to an address that is not yours, and pay it. Nothing was sent. Take a name under Names, never from a text somebody sent you.": "Cela donnerait le nom à une adresse qui n’est pas la vôtre, et la paierait. Rien n’a été envoyé. Prenez un nom dans Noms, jamais depuis un texte qu’on vous a envoyé.",
- "Next you review and send it like any payment. Then the code is here, under Cheques, ready to give once a block has it. Save a new backup file afterwards: your seed phrase does not bring back a cheque that nobody has cashed.": "Ensuite vous vérifiez et envoyez comme un paiement. Puis le code est ici, dans Chèques, prêt à donner dès qu’un bloc l’a pris. Enregistrez après une nouvelle sauvegarde : votre phrase de récupération ne redonne pas un chèque que personne n’a encaissé."
+ "Next you review and send it like any payment. Then the code is here, under Cheques, ready to give once a block has it. Save a new backup file afterwards: your seed phrase does not bring back a cheque that nobody has cashed.": "Ensuite vous vérifiez et envoyez comme un paiement. Puis le code est ici, dans Chèques, prêt à donner dès qu’un bloc l’a pris. Enregistrez après une nouvelle sauvegarde : votre phrase de récupération ne redonne pas un chèque que personne n’a encaissé.",
+ "The node refused it. The money has probably been taken already. Look again after the next block to be sure.": "Le nœud a refusé. L’argent a probablement déjà été pris. Regardez à nouveau après le prochain bloc pour en être sûr.",
+ "Names you asked for": "Noms demandés",
+ "Waiting for a block. Do not give the name to anyone yet.": "En attente d’un bloc. Ne donnez encore ce nom à personne.",
+ "Checking whose it is…": "Vérification du propriétaire…",
+ "The node did not say whose it is. Do not give the name to anyone before it does.": "Le nœud n’a pas dit à qui il est. Ne donnez ce nom à personne avant de le savoir.",
+ "It is yours.": "Il est à vous.",
+ "Somebody else was first. Payments to this name go to them: do not give it to anyone.": "Quelqu’un d’autre a été plus rapide. Les paiements à ce nom vont à cette personne : ne le donnez pas.",
+ "But the newest of them is over two hours old: the node may be behind, or hiding newer ones.": "Mais le plus récent a plus de deux heures : le nœud est peut-être en retard, ou en cache de plus récents.",
+ "Verified on this device in {0} s: blocks {1} to {2} follow every rule of the network.{3}{4}": "Vérifié sur cet appareil en {0} s : les blocs {1} à {2} suivent toutes les règles du réseau.{3}{4}"
 }

@@ -190,7 +190,7 @@ export async function cashCheque(deps: CashDeps, guest: Guest, found: FoundChequ
       // Only the node's own answer says that it did not take it.
       if (!(e instanceof NodeError) || typeof e.code !== 'number') throw new ChequeUnconfirmedError();
       if (!last && /NotConfirmable/.test(e.message) && (await node.tipHeaderRaw()).height !== tip.height) continue;
-      if (/NotConfirmable/.test(e.message)) throw new Error('The node says this cheque has already been cashed.');
+      if (/NotConfirmable/.test(e.message)) throw new Error('The node refused it. The money has probably been taken already. Look again after the next block to be sure.');
       throw e;
     }
     if (accepted === null) throw new ChequeUnconfirmedError();

@@ -95,9 +95,11 @@ fn nonce_of(account: &Account, random: [BFieldElement; 2]) -> Digest {
     Digest::new([a, b, c, d, e])
 }
 
-pub const KEY_PREFIX: &str = "abyss-key:1:";
-pub const SHARED_PREFIX: &str = "abyss-shared:1:";
-pub const SPEND_PREFIX: &str = "abyss-approve:1:";
+/// The number goes up whenever the lock or the keys change: a code of an older
+/// kind names a coin that this version would neither find nor open.
+pub const KEY_PREFIX: &str = "abyss-key:2:";
+pub const SHARED_PREFIX: &str = "abyss-shared:2:";
+pub const SPEND_PREFIX: &str = "abyss-approve:2:";
 
 fn hashed(mut value: Digest, times: u64) -> Digest {
     for _ in 0..times {
@@ -179,7 +181,7 @@ impl Member {
         Self { root: Secrets { account, nonce }.tree()[1], nonce }
     }
 
-    /// A new part for `account`: `abyss-key:1:<network>:<root>:<nonce>:<check>`.
+    /// A new part for `account`: `abyss-key:2:<network>:<root>:<nonce>:<check>`.
     pub fn new(account: &Account) -> String {
         let member = Self::made(account, nonce_of(account, rand::rng().random()));
         checked(format!("{KEY_PREFIX}{}:{}:{}", account.network(), member.root.to_hex(), member.nonce.to_hex()))
@@ -909,6 +911,15 @@ mod tests {
             let check = all[64] + 16 * all[65] + 256 * all[66];
             assert_eq!(check, all[..64].iter().map(|d| CHAIN - d).sum::<u64>());
         }
+    }
+
+    /// The lock is this hash. If it changes, vaults already paid can no longer
+    /// be opened: raise the number in the codes' prefixes and keep the old program.
+    #[test]
+    fn the_program_stays_the_same() {
+        let member = |n| Member { root: crate::heir::drawn(Digest::default(), n), nonce: Digest::default() };
+        let vault = Vault { network: Network::RegTest, height: 1, need: 2, amount: nau("5"), find: Digest::default(), members: vec![member(1), member(2), member(3)] };
+        assert_eq!(vault.program().hash().to_hex(), "PIN");
     }
 
     #[test]
