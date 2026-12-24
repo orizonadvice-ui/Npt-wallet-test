@@ -47,7 +47,7 @@ export function wholeCore(m: CoreModule, name: string): WalletCore {
   const plan = (made: ReturnType<InstanceType<CoreModule['Account']>['build_send']>) => ({ witness: made.witness(), kernel: made.kernel(), summary: JSON.parse(made.summary()) });
   return {
     generatePhrase: async () => m.generate_phrase(),
-    deriveKey: async (password: Uint8Array, salt: Uint8Array) => m.derive_key(password, salt, 8, 1, 1),
+    deriveKey: async (password: Uint8Array, salt: Uint8Array, m_: number, t: number, p: number) => m.derive_key(password, salt, m_, t, p),
     parseAmount: async (text: string) => m.parse_amount(text),
     formatAmount: async (nau: string) => m.format_amount(nau),
     claimVersion: async (network: string, height: number) => m.claim_version(network, BigInt(height)),

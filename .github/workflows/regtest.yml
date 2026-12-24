@@ -14,21 +14,13 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  regtest:
+  node:
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    timeout-minutes: 90
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version: 22.20.0
-          cache: npm
-          cache-dependency-path: web/package-lock.json
-      - uses: ./.github/actions/wasm-tools
-      - run: cd web && npm ci && npm run wasm:core
       # The 0.21.0 release carries no ready-made program, so the node is built from its tag once and kept.
       - id: node
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ~/npt-node
           key: neptune-core-0.21.0-${{ runner.os }}
@@ -40,6 +32,30 @@ jobs:
           cd "$RUNNER_TEMP/npt"
           cargo build --release --locked -p neptune-cash --bin neptune-core -p neptune-core-cli --bin neptune-cli 2>&1 | tail -n 5
           mkdir -p ~/npt-node && cp target/release/neptune-core target/release/neptune-cli ~/npt-node/
+      - if: steps.node.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/npt-node
+          key: neptune-core-0.21.0-${{ runner.os }}
+
+  regtest:
+    needs: node
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22.20.0
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: ./.github/actions/wasm-tools
+      - run: cd web && npm ci && npm run wasm:core
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/npt-node
+          key: neptune-core-0.21.0-${{ runner.os }}
+          fail-on-cache-miss: true
       - run: |
           echo "NEPTUNE_CORE=$HOME/npt-node/neptune-core" >> "$GITHUB_ENV"
           echo "NEPTUNE_CLI=$HOME/npt-node/neptune-cli" >> "$GITHUB_ENV"
