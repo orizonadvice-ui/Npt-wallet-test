@@ -663,7 +663,7 @@ mod tests {
             heir: drawn(Digest::default(), n + 1),
             find: drawn(Digest::default(), n + 2),
         };
-        assert_eq!(same(1).program().hash().to_hex(), "PIN");
+        assert_eq!(same(1).program().hash().to_hex(), "e4665a9d926635a3ffa709c125b7f198040b60af207859e4718cb41f5120093de06dcfe1b088a206");
     }
 
     #[test]

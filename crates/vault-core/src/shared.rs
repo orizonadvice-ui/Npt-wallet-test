@@ -919,7 +919,7 @@ mod tests {
     fn the_program_stays_the_same() {
         let member = |n| Member { root: crate::heir::drawn(Digest::default(), n), nonce: Digest::default() };
         let vault = Vault { network: Network::RegTest, height: 1, need: 2, amount: nau("5"), find: Digest::default(), members: vec![member(1), member(2), member(3)] };
-        assert_eq!(vault.program().hash().to_hex(), "PIN");
+        assert_eq!(vault.program().hash().to_hex(), "afde792556605905f9386c3c10dfead39f844ad3a125b6d82effe241618447c5254bbd9666509559");
     }
 
     #[test]
