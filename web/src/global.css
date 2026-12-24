@@ -3223,7 +3223,8 @@ html {
   color: var(--v-text);
   box-shadow: none;
 }
-/* The label at the card's head lies across the lightest band. */
+/* The label and the eye at the card's head lie across the lightest band. */
+.vault-balance-card .vault-balance-head .mantine-ActionIcon-root,
 .vault-balance-card .vault-eyebrow {
   color: #f1f5fb;
 }
