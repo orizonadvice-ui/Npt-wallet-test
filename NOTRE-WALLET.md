@@ -21,6 +21,7 @@ Basé sur [Neptune Onyx](https://github.com/codewordneptune/neptune-onyx)
 | Noms `.npt` écrits sur la chaîne | `crates/vault-core/src/names.rs` |
 | Vérification de la chaîne sur le téléphone | `crates/vault-core/src/chainproof.rs` |
 | Avis de paiement sans service de Google | `WatchService.kt`, `web/src/app/watch.ts` |
+| Coffre partagé (multi-signature), **réseaux de test seulement** | `crates/vault-core/src/shared.rs`, `web/src/screens/Shared.tsx` |
 | Coffre avec héritier, **réseaux de test seulement** | `crates/vault-core/src/heir.rs` |
 | Identifiant d'application séparé d'Onyx, pour installer les deux | `shells/tauri/tauri.conf.json` |
 
@@ -60,6 +61,7 @@ d'installer la nouvelle, ce qui **efface le wallet** : note d'abord la phrase de
 - Un nom `.npt` est public et définitif, et seul Abyss le lit pour l'instant.
 - Le coffre avec héritier refuse le réseau principal : sa règle est nouvelle et
   doit être relue par d'autres développeurs avant de garder de vrais NPT.
-- La multi-signature n'est pas faite : il faut une signature à usage unique
-  dans un nouveau programme Triton, à faire concevoir et relire avec Neptune.
+- Le coffre partagé (2 accords sur 3, par exemple) refuse aussi le réseau
+  principal, pour la même raison. N'approuve que depuis un seul téléphone : une
+  clé d'accord ne doit servir qu'une fois.
 - La page Confidentialité complète reste en anglais.

@@ -61,13 +61,43 @@ const DATE_LIMIT: u64 = 1 << 62;
 /// randomness is, at a block height no chain reaches.
 const OWNER_HEIGHT: u64 = 0xabb0_55ab_b055;
 
-fn bfe(value: u64) -> BFieldElement {
+pub(crate) fn bfe(value: u64) -> BFieldElement {
     BFieldElement::new(value)
 }
 
 /// One digest drawn from another, `n` telling the uses apart.
-fn drawn(from: Digest, n: u64) -> Digest {
+pub(crate) fn drawn(from: Digest, n: u64) -> Digest {
     Tip5::hash_varlen(&[from.values().to_vec(), vec![bfe(n)]].concat())
+}
+
+/// The coin of a vault of either kind (shared.rs has the other), as anyone
+/// with its code finds it.
+#[derive(Clone, Debug)]
+pub struct Coin {
+    pub network: Network,
+    pub amount: NativeCurrencyAmount,
+    pub utxo: Utxo,
+    pub sender_randomness: Digest,
+    pub receiver_preimage: Digest,
+    /// Its first two numbers go in the open and let a node's index find the
+    /// block; they say nothing to anyone without the code.
+    pub mark: Digest,
+}
+
+impl Coin {
+    pub fn flag(&self) -> AnnouncementFlag {
+        let marks = self.mark.values();
+        AnnouncementFlag { flag: marks[0], receiver_id: marks[1] }
+    }
+
+    pub fn announcement(&self) -> Announcement {
+        let AnnouncementFlag { flag, receiver_id } = self.flag();
+        Announcement::new(vec![flag, receiver_id])
+    }
+
+    fn addition_record(&self) -> AdditionRecord {
+        commit(Tip5::hash(&self.utxo), self.sender_randomness, self.receiver_preimage.hash())
+    }
 }
 
 /// What a vault is, for whoever pays into it or looks for it. None of this spends.
@@ -116,12 +146,21 @@ fn check_of(text: &str) -> String {
     hex::encode(&Sha256::digest(text.as_bytes())[..4])
 }
 
-fn checked(text: String) -> String {
+/// The last value of a code is a check of all before it, so a slip of the
+/// pen or a cut shows.
+pub(crate) fn split_check(text: &str) -> Result<()> {
+    match text.rsplit_once(':') {
+        Some((before, check)) if check_of(before) == check => Ok(()),
+        _ => bail!("this code is damaged or cut short"),
+    }
+}
+
+pub(crate) fn checked(text: String) -> String {
     let check = check_of(&text);
     format!("{text}:{check}")
 }
 
-fn digest(text: &str) -> Result<Digest> {
+pub(crate) fn digest(text: &str) -> Result<Digest> {
     Digest::try_from_hex(text).map_err(|_| anyhow!("this code is damaged"))
 }
 
@@ -135,13 +174,7 @@ impl Code {
         } else {
             bail!("this is not the code of a vault");
         };
-        // The last value is a check of all before it, so a slip of the pen or a cut shows.
-        let Some((_, check)) = rest.rsplit_once(':') else {
-            bail!("this code is damaged or cut short");
-        };
-        if check_of(&text[..text.len() - check.len() - 1]) != check {
-            bail!("this code is damaged or cut short");
-        }
+        split_check(text)?;
         let fields = rest.split(':').collect_vec();
         let [network, height, date, nau, owner, a, b, _] = fields[..] else {
             bail!("this code is damaged or cut short");
@@ -349,20 +382,15 @@ impl Terms {
         drawn(self.find, 2)
     }
 
-    fn addition_record(&self, utxo: &Utxo) -> AdditionRecord {
-        commit(Tip5::hash(utxo), self.sender_randomness(), self.receiver_preimage().hash())
-    }
-
-    /// Two numbers in the open that let a node's index find the block; they
-    /// say nothing to anyone without the code.
-    pub fn flag(&self) -> AnnouncementFlag {
-        let marks = drawn(self.find, 3).values();
-        AnnouncementFlag { flag: marks[0], receiver_id: marks[1] }
-    }
-
-    pub fn announcement(&self) -> Announcement {
-        let AnnouncementFlag { flag, receiver_id } = self.flag();
-        Announcement::new(vec![flag, receiver_id])
+    pub fn coin(&self) -> Coin {
+        Coin {
+            network: self.network,
+            amount: self.amount,
+            utxo: self.utxo(),
+            sender_randomness: self.sender_randomness(),
+            receiver_preimage: self.receiver_preimage(),
+            mark: drawn(self.find, 3),
+        }
     }
 }
 
@@ -406,11 +434,11 @@ pub fn accepts(lock: &LockScriptAndWitness, kernel: &TransactionKernel) -> bool 
 }
 
 /// Look for the vault's coin in a node's answer. Answers as a wallet's own scan does.
-pub fn scan_blocks(terms: &Terms, blocks: Vec<RpcWalletBlock>, expectation: &chain::Expectation) -> Result<ScanResult> {
+pub fn scan_blocks(coin: &Coin, blocks: Vec<RpcWalletBlock>, expectation: &chain::Expectation) -> Result<ScanResult> {
     let blocks = chain::hashed(blocks);
-    chain::check(terms.network, &blocks, expectation)?;
-    let utxo = terms.utxo();
-    let wanted = terms.addition_record(&utxo);
+    chain::check(coin.network, &blocks, expectation)?;
+    let utxo = &coin.utxo;
+    let wanted = coin.addition_record();
     let mut scanned = Vec::new();
     for (hash, kernel) in blocks {
         let height: u64 = kernel.header.height.into();
@@ -424,16 +452,16 @@ pub fn scan_blocks(terms: &Terms, blocks: Vec<RpcWalletBlock>, expectation: &cha
             .map(|(i, record)| {
                 let aocl_index = before + i as u64;
                 StoredUtxo {
-                    hash: coin_key(Tip5::hash(&utxo), aocl_index),
+                    hash: coin_key(Tip5::hash(utxo), aocl_index),
                     commitment: record.canonical_commitment.to_hex(),
                     recovery: IncomingUtxoRecoveryData {
                         utxo: utxo.clone(),
-                        sender_randomness: terms.sender_randomness(),
-                        receiver_preimage: terms.receiver_preimage(),
+                        sender_randomness: coin.sender_randomness,
+                        receiver_preimage: coin.receiver_preimage,
                         aocl_index,
                     },
-                    amount_nau: amount::to_nau_string(terms.amount),
-                    amount: amount::format(terms.amount),
+                    amount_nau: amount::to_nau_string(coin.amount),
+                    amount: amount::format(coin.amount),
                     key_kind: KeyKind::Generation,
                     key_index: 0,
                     release_date_ms: None,

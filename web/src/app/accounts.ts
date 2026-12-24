@@ -24,6 +24,7 @@ import { givenFromFile, labelsFromFile, readGiven, readLabels, type AddressLabel
 import { keepSendDetails, readSendDetails, sendDetailsForFile, sendDetailsFromFile } from './sendDetails';
 import { keepReceivedNotes, readReceivedNotes, receivedNotesFromFile, type ReceivedNotes } from './receivedNotes';
 import { changeCheques, chequesFromFile, readCheques, type Cheque } from './cheques';
+import { changeShared, readShared, sharedFromFile, type SharedVault } from './shared';
 import { changeVaults, readVaults, vaultsFromFile, type Vault } from './vaults';
 import { keepPlan, NO_PLAN, planFromFile, planIsEmpty, readPlan } from './moneyPlan';
 import { keepSentNotes, readSentNotes, sentNotesFromFile, type SentNotes } from './sentNotes';
@@ -1001,6 +1002,7 @@ export class AccountService {
     const sentNotes = await readSentNotes(this.core, this.engine, accountId).catch(() => ({}));
     const plan = await readPlan(this.core, this.engine, accountId).catch(() => NO_PLAN);
     const cheques = (await readCheques(this.core, this.engine, accountId).catch(() => [])).filter((c) => !c.goneAt);
+    const shared = await readShared(this.core, this.engine, accountId).catch(() => []);
     const vaults = (await readVaults(this.core, this.engine, accountId).catch(() => [])).filter((v) => !v.goneAt);
     // Where scanning starts is the engine's once the chain has moved: the
     // first pass, a fast restore or a rescan move it, and the record keeps
@@ -1009,7 +1011,7 @@ export class AccountService {
     return sealBackup(
       { network: record.network, birthdayHeight: scan?.birthdayHeight ?? record.birthdayHeight, exportedAt: Date.now() },
       record.envelope,
-      { contacts: contacts.map((c) => ({ name: c.name, address: c.address })), ...(record.name ? { name: record.name } : {}), ...(Object.keys(labels).length > 0 ? { labels } : {}), ...(given.length > 0 ? { given } : {}), ...(sends.length > 0 ? { sends } : {}), ...(Object.keys(receivedNotes).length > 0 ? { receivedNotes } : {}), ...(Object.keys(sentNotes).length > 0 ? { sentNotes } : {}), ...(planIsEmpty(plan) ? {} : { plan }), ...(cheques.length > 0 ? { cheques } : {}), ...(vaults.length > 0 ? { vaults } : {}) },
+      { contacts: contacts.map((c) => ({ name: c.name, address: c.address })), ...(record.name ? { name: record.name } : {}), ...(Object.keys(labels).length > 0 ? { labels } : {}), ...(given.length > 0 ? { given } : {}), ...(sends.length > 0 ? { sends } : {}), ...(Object.keys(receivedNotes).length > 0 ? { receivedNotes } : {}), ...(Object.keys(sentNotes).length > 0 ? { sentNotes } : {}), ...(planIsEmpty(plan) ? {} : { plan }), ...(cheques.length > 0 ? { cheques } : {}), ...(vaults.length > 0 ? { vaults } : {}), ...(shared.length > 0 ? { shared } : {}) },
       password,
       this.derive,
     );
@@ -1088,6 +1090,7 @@ export class AccountService {
     let plan = NO_PLAN;
     let cheques: Cheque[] = [];
     let vaults: Vault[] = [];
+    let shared: SharedVault[] = [];
     let namedInFile: string | undefined;
     if (file.version === 3) {
       const opened = await openBackup(file, password, this.derive);
@@ -1102,6 +1105,7 @@ export class AccountService {
       plan = planFromFile(opened.secrets.plan);
       cheques = chequesFromFile(opened.secrets.cheques);
       vaults = vaultsFromFile(opened.secrets.vaults);
+      shared = sharedFromFile(opened.secrets.shared);
     } else {
       envelope = file.envelope;
       fromFile = file.contacts;
@@ -1181,6 +1185,7 @@ export class AccountService {
       await keepSentNotes(this.core, this.engine, record.id, sentNotes);
       await keepPlan(this.core, this.engine, record.id, plan);
       if (cheques.length > 0) await changeCheques(this.core, this.engine, record.id, () => cheques);
+      if (shared.length > 0) await changeShared(this.core, this.engine, record.id, () => shared);
       if (vaults.length > 0) await changeVaults(this.core, this.engine, record.id, () => vaults);
       if (epoch !== this.epoch) throw new UnlockCancelledError();
       this.setUnlocked(record.id);

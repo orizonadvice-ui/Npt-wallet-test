@@ -1,7 +1,7 @@
 // Main-thread proxy for the wallet worker. Implements WalletCore by posting
 // one request per call and resolving on the matching reply.
 
-import type { CheckedChain, NameClaim, NewVault, GuestWallet, InputPlan, KeyKind, LedgerAnswer, LedgerOp, NextKeyIndices, RecoveryPart, ScanExpectation, ScanResult, SendPlan, SendRequest, StoredUtxo, TwinCandidate, WalletChange, WalletCore, WalletPart, WatchAccess, MempoolScan } from '../types';
+import type { CheckedChain, NameClaim, NewVault, SharedShown, GuestWallet, InputPlan, KeyKind, LedgerAnswer, LedgerOp, NextKeyIndices, RecoveryPart, ScanExpectation, ScanResult, SendPlan, SendRequest, StoredUtxo, TwinCandidate, WalletChange, WalletCore, WalletPart, WatchAccess, MempoolScan } from '../types';
 import type { SeedEnvelope, SeedUnlock } from '../../storage/db';
 import { WrongPasswordError } from '../../storage/envelope';
 import type { WorkerRequest, WorkerResponse } from './walletWorker';
@@ -166,6 +166,21 @@ export class WalletWorkerClient implements WalletCore {
   }
   vaultNew(dateMs: number, amountNau: string, height: number) {
     return this.call<NewVault>('vaultNew', [dateMs, amountNau, height]);
+  }
+  sharedKey() {
+    return this.call<string>('sharedKey', []);
+  }
+  sharedNew(need: number, amountNau: string, height: number, keys: string[]) {
+    return this.call<string>('sharedNew', [need, amountNau, height, keys]);
+  }
+  sharedShow(text: string) {
+    return this.call<SharedShown>('sharedShow', [text]);
+  }
+  sharedSpend(vault: string, to: string, feeNau: string) {
+    return this.call<string>('sharedSpend', [vault, to, feeNau]);
+  }
+  sharedApprove(approval: string, one: number) {
+    return this.call<string>('sharedApprove', [approval, one]);
   }
   vault(code: string): Omit<GuestWallet, 'address'> {
     return {

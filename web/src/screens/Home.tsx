@@ -3,7 +3,7 @@
 import { t, YOURSELF } from '../i18n/translate';
 import { ActionIcon, Button, Group, Menu, Paper, Select, Stack, Text, TextInput, Title, Tooltip, UnstyledButton } from '@mantine/core';
 import { useReducedMotion } from '@mantine/hooks';
-import { IconAlertCircle, IconArrowDownLeft, IconArrowUpRight, IconArrowsExchange, IconChartBar, IconCheck, IconAt, IconBuildingBank, IconGift, IconChevronDown, IconChevronRight, IconCircle, IconCircleCheck, IconCircleDot, IconClockPause, IconCopy, IconExternalLink, IconEye, IconEyeOff, IconHourglass, IconInfoCircle, IconRefresh, IconSearch, IconDownload, IconTable, IconWifiOff, IconX } from '@tabler/icons-react';
+import { IconAlertCircle, IconArrowDownLeft, IconArrowUpRight, IconArrowsExchange, IconChartBar, IconCheck, IconAt, IconUsersGroup, IconBuildingBank, IconGift, IconChevronDown, IconChevronRight, IconCircle, IconCircleCheck, IconCircleDot, IconClockPause, IconCopy, IconExternalLink, IconEye, IconEyeOff, IconHourglass, IconInfoCircle, IconRefresh, IconSearch, IconDownload, IconTable, IconWifiOff, IconX } from '@tabler/icons-react';
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 
@@ -74,6 +74,7 @@ const LISTINGS: [Listing, string][] = [
 const MORE = [
   { to: '/cheques', icon: IconGift, name: 'Cheques', what: 'Send or receive NPT by a code' },
   { to: '/names', icon: IconAt, name: 'Names', what: 'Be paid as yourname.npt' },
+  { to: '/shared', icon: IconUsersGroup, name: 'Shared vaults', what: 'NPT that moves only when enough of you agree' },
   { to: '/vaults', icon: IconBuildingBank, name: 'Vaults with an heir', what: 'Pass NPT on at a date you choose' },
 ];
 

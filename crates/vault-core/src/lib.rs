@@ -20,6 +20,7 @@ pub mod names;
 pub mod recovery;
 pub mod scan;
 pub mod send;
+pub mod shared;
 pub mod store;
 
 /// Version of this package, for the diagnostics screen. Read here rather
@@ -46,6 +47,7 @@ mod wasm {
     use crate::recovery;
     use crate::scan;
     use crate::send;
+    use crate::shared;
     use crate::store;
 
     /// A JSON-RPC response as the node sends it; only `result` matters here.
@@ -164,19 +166,19 @@ mod wasm {
     /// What a node's index is asked for to find a vault, by either of its codes, as JSON text.
     #[wasm_bindgen]
     pub fn vault_flags(code: &str) -> Result<String, JsError> {
-        let code = heir::Code::parse(code).map_err(js_err)?;
-        serde_json::to_string(&[code.terms().flag()]).map_err(|e| JsError::new(&e.to_string()))
+        let code = send::VaultCode::parse(code).map_err(js_err)?;
+        serde_json::to_string(&[code.coin().flag()]).map_err(|e| JsError::new(&e.to_string()))
     }
 
     /// The vault's coin in a `wallet_getBlocks` answer: a `ScanResult` as JSON.
     #[wasm_bindgen]
     pub fn vault_scan(code: &str, blocks_response: &str, expectation_json: &str) -> Result<String, JsError> {
-        let code = heir::Code::parse(code).map_err(js_err)?;
+        let code = send::VaultCode::parse(code).map_err(js_err)?;
         let expectation: chain::Expectation = serde_json::from_str(expectation_json)
             .map_err(|e| JsError::new(&format!("cannot decode the expectation: {e}")))?;
         let envelope: Envelope<neptune_rpc_api::model::message::GetBlocksResponse> =
             serde_json::from_str(blocks_response).map_err(|e| JsError::new(&format!("cannot decode blocks: {e}")))?;
-        let result = heir::scan_blocks(code.terms(), envelope.result.blocks, &expectation).map_err(js_err)?;
+        let result = heir::scan_blocks(&code.coin(), envelope.result.blocks, &expectation).map_err(js_err)?;
         serde_json::to_string(&result).map_err(|e| JsError::new(&e.to_string()))
     }
 
@@ -350,6 +352,36 @@ mod wasm {
                 .map_err(js_err)
         }
 
+        /// A new key of this wallet's for a shared vault, for the others.
+        pub fn shared_key(&self) -> String {
+            shared::Member::new(&self.0)
+        }
+
+        /// The code of a new shared vault of these members (`keys`), of whom `need` must agree.
+        pub fn shared_new(&self, need: usize, amount_nau: &str, height: f64, keys: Vec<String>) -> Result<String, JsError> {
+            let amount = amount::from_nau_string(amount_nau).map_err(js_err)?;
+            shared::Vault::new(self.0.network(), need, amount, height as u64, &keys).map(|v| v.to_string()).map_err(js_err)
+        }
+
+        /// What a shared vault's code or an approval says: a `shared::Shown` as JSON.
+        pub fn shared_show(&self, text: &str) -> Result<String, JsError> {
+            let shown = shared::show(text, &self.0).map_err(js_err)?;
+            serde_json::to_string(&shown).map_err(|e| JsError::new(&e.to_string()))
+        }
+
+        /// An approval of paying a vault's money to `to`, that nobody has signed yet.
+        pub fn shared_spend(&self, vault: &str, to: &str, fee_nau: &str) -> Result<String, JsError> {
+            let fee = amount::from_nau_string(fee_nau).map_err(js_err)?;
+            let vault = shared::Vault::parse(vault).map_err(js_err)?;
+            shared::Spend::new(vault, to, fee).map(|s| s.to_string()).map_err(js_err)
+        }
+
+        /// The approval with this wallet's signature, by its one-time key number `one`.
+        pub fn shared_approve(&self, approval: &str, one: u32) -> Result<String, JsError> {
+            let spend = shared::Spend::parse(approval).map_err(js_err)?;
+            spend.approve(&self.0, one.into()).map(|s| s.to_string()).map_err(js_err)
+        }
+
         /// Make up a vault with an heir: a `heir::NewVault` as JSON. Nothing is paid yet.
         pub fn vault_new(&self, date_ms: f64, amount_nau: &str, height: f64) -> Result<String, JsError> {
             let amount = amount::from_nau_string(amount_nau).map_err(js_err)?;
@@ -369,7 +401,7 @@ mod wasm {
             request_json: &str,
             now_ms: f64,
         ) -> Result<SendPlan, JsError> {
-            let code = heir::Code::parse(code).map_err(js_err)?;
+            let code = send::VaultCode::parse(code).map_err(js_err)?;
             let inputs: Vec<scan::StoredUtxo> = serde_json::from_str(inputs_json)
                 .map_err(|e| JsError::new(&format!("cannot decode inputs: {e}")))?;
             let snapshot: Envelope<neptune_rpc_api::model::message::RestoreMembershipProofResponse> =

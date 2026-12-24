@@ -81,6 +81,11 @@ export function wholeCore(m: CoreModule, name: string): WalletCore {
     nameFlags: async (name: string) => m.name_flags(name),
     findName: async (blocks: string, name: string, network: string, expectation: unknown) => JSON.parse(m.find_name(blocks, name, network, JSON.stringify(expectation))),
     vaultNew: async (date: number, nau: string, height: number) => JSON.parse(open().vault_new(date, nau, height)),
+    sharedKey: async () => open().shared_key(),
+    sharedNew: async (need: number, amount: string, height: number, keys: string[]) => open().shared_new(need, amount, height, keys),
+    sharedShow: async (text: string) => JSON.parse(open().shared_show(text)),
+    sharedSpend: async (vault: string, to: string, fee: string) => open().shared_spend(vault, to, fee),
+    sharedApprove: async (approval: string, one: number) => open().shared_approve(approval, one),
     vault: (code: string) => ({
       announcementFlags: async () => m.vault_flags(code),
       scanBlocks: async (blocks: string, _next: unknown, expectation: unknown) => JSON.parse(m.vault_scan(code, blocks, JSON.stringify(expectation))),
@@ -215,6 +220,31 @@ describe.skipIf(!url)('on a real node', () => {
     await cashCheque({ ...deps, core: ann.core }, ann.core.vault!(toKeep.vault), await inside(toKeep.vault, ann), await ann.core.address('generation', 0), fee, () => undefined, true);
     await mineUntil('the owner paid back', async () => (await ann.held()) === before + NPT - fee);
     console.log('E2E owner took the other back');
+
+    // A vault two of three must open: made and paid by ann, asked for by cyd, agreed to by ben, built by cyd.
+    const keys = [await ann.core.sharedKey!(), await ben.core.sharedKey!(), await cyd.core.sharedKey!()];
+    const from = (await node.tipHeader()).height;
+    const shared = await ann.core.sharedNew!(2, NPT.toString(), from, keys);
+    await pay(shared, '1');
+    const held = () => findCheque(node, cyd.core, cyd.core.vault!(shared), from);
+    await mineUntil('money in the shared vault', async () => {
+      await ann.held();
+      return (await held()).totalNau === NPT;
+    });
+    const back = await cyd.core.address('viewing', 0);
+    const asked = await cyd.core.sharedApprove!(await cyd.core.sharedSpend!(shared, back, fee.toString()), 0);
+    const cydHad = await cyd.held();
+    await expect(cashCheque(bens, cyd.core.vault!(asked), await held(), back, fee, () => undefined, true)).rejects.toThrow('one more person');
+    await expect(cyd.core.sharedApprove!(asked, 1)).rejects.toThrow('already approved');
+    // The chain moves on while they agree: the approval stays good.
+    cli('mine-blocks-to-wallet', '1');
+    const agreed = await ben.core.sharedApprove!(asked, 0);
+    expect(await ann.core.sharedShow!(agreed)).toMatchObject({ need: 2, of: 3, signed: [1, 2], mine: 0, to: back });
+    await expect(cashCheque(bens, cyd.core.vault!(agreed), await held(), await cyd.core.address('viewing', 1), fee, () => undefined, true)).rejects.toThrow('not the payment');
+    await cashCheque(bens, cyd.core.vault!(agreed), await held(), back, fee, () => undefined, true);
+    await mineUntil('the shared vault emptied', async () => (await cyd.held()) === cydHad + NPT - fee);
+    expect(await held()).toMatchObject({ totalNau: 0n, everPaid: true });
+    console.log('E2E two of three opened a shared vault');
 
     const checked = await ann.core.checkChain!(await node.tipBlockRaw(), 'regtest', Date.now());
     expect(checked).toMatchObject({ mock: true, height: (await node.tipHeader()).height });

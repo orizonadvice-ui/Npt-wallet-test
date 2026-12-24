@@ -217,16 +217,16 @@ pub fn find_name(blocks_response: &str, name: &str, network: &str, expectation: 
 
 /// What a node's index is asked for to find a vault with an heir, as JSON text.
 pub fn vault_flags(code: &str) -> Result<String> {
-    let code = vault_core::heir::Code::parse(code)?;
-    serde_json::to_string(&[code.terms().flag()]).map_err(encoding)
+    let code = send::VaultCode::parse(code)?;
+    serde_json::to_string(&[code.coin().flag()]).map_err(encoding)
 }
 
 /// The vault's coin in a `wallet_getBlocks` answer.
 pub fn vault_scan(code: &str, blocks_response: &str, expectation: Value) -> Result<Value> {
-    let code = vault_core::heir::Code::parse(code)?;
+    let code = send::VaultCode::parse(code)?;
     let expectation: chain::Expectation = from_value("the expectation", expectation)?;
     let blocks = result_of::<neptune_rpc_api::model::message::GetBlocksResponse>("blocks", blocks_response)?.blocks;
-    to_value(&vault_core::heir::scan_blocks(code.terms(), blocks, &expectation)?)
+    to_value(&vault_core::heir::scan_blocks(&code.coin(), blocks, &expectation)?)
 }
 
 /// Mock ProofCollection for mock-proof networks (regtest), bincode.
@@ -607,6 +607,34 @@ impl Vault {
         })
     }
 
+    /// A new key of this wallet's for a shared vault, for the others.
+    pub fn shared_key(&self) -> Result<String> {
+        self.with(|account| Ok(vault_core::shared::Member::new(account)))
+    }
+
+    /// The code of a new shared vault of these members, of whom `need` must agree.
+    pub fn shared_new(&self, need: usize, amount_nau: &str, height: u64, keys: &[String]) -> Result<String> {
+        let amount = amount::from_nau_string(amount_nau)?;
+        self.with(|account| Ok(vault_core::shared::Vault::new(account.network(), need, amount, height, keys)?.to_string()))
+    }
+
+    /// What a shared vault's code or an approval says.
+    pub fn shared_show(&self, text: &str) -> Result<Value> {
+        self.with(|account| to_value(&vault_core::shared::show(text, account)?))
+    }
+
+    /// An approval of paying a vault's money to `to`, that nobody has signed yet.
+    pub fn shared_spend(&self, vault: &str, to: &str, fee_nau: &str) -> Result<String> {
+        let fee = amount::from_nau_string(fee_nau)?;
+        Ok(vault_core::shared::Spend::new(vault_core::shared::Vault::parse(vault)?, to, fee)?.to_string())
+    }
+
+    /// The approval with this wallet's signature, by its one-time key number `one`.
+    pub fn shared_approve(&self, approval: &str, one: u64) -> Result<String> {
+        let spend = vault_core::shared::Spend::parse(approval)?;
+        self.with(|account| Ok(spend.approve(account, one)?.to_string()))
+    }
+
     /// Make up a vault with an heir. Nothing is paid yet.
     pub fn vault_new(&self, date_ms: u64, amount_nau: &str, height: u64) -> Result<Value> {
         let amount = amount::from_nau_string(amount_nau)?;
@@ -623,7 +651,7 @@ impl Vault {
         request: Value,
         now_ms: u64,
     ) -> Result<SendPlan> {
-        let code = vault_core::heir::Code::parse(code)?;
+        let code = send::VaultCode::parse(code)?;
         let inputs: Vec<scan::StoredUtxo> = from_value("the inputs", inputs)?;
         let snapshot =
             result_of::<neptune_rpc_api::model::message::RestoreMembershipProofResponse>(

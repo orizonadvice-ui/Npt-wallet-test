@@ -520,6 +520,8 @@ export interface BackupSecrets {
   cheques?: object[];
   /** Vaults with an heir not yet opened (app/vaults.ts). Absent in files from before they were kept. */
   vaults?: object[];
+  /** Shared vaults, with which one-time keys were used (app/shared.ts). Absent in files from before they were kept. */
+  shared?: object[];
   /** The wallet's name, which a restore takes when it is free. Absent in files from before it was kept. */
   name?: string;
 }
@@ -632,6 +634,7 @@ export async function openBackup(file: SealedExportFile, password: string, deriv
         plan: typeof parsed.plan === 'object' && parsed.plan !== null ? parsed.plan : undefined,
         cheques: Array.isArray(parsed.cheques) ? parsed.cheques : undefined,
         vaults: Array.isArray(parsed.vaults) ? parsed.vaults : undefined,
+        shared: Array.isArray(parsed.shared) ? parsed.shared : undefined,
         name: typeof parsed.name === 'string' ? parsed.name : undefined,
       },
       envelope: { version: 1, kdf: e.kdf, wrappedContentKey, seed: e.seed },

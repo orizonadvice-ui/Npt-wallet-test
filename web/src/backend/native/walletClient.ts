@@ -7,7 +7,7 @@
 
 import type { SeedEnvelope, SeedUnlock } from '../../storage/db';
 import type {
-  CheckedChain, NameClaim, NewVault, GuestWallet,
+  CheckedChain, NameClaim, NewVault, SharedShown, GuestWallet,
   InputPlan,
   RecoveryPart,
   KeyKind,
@@ -115,6 +115,26 @@ export class NativeWalletClient implements WalletCore {
 
   vaultNew(dateMs: number, amountNau: string, height: number): Promise<NewVault> {
     return call('wallet_vault_new', { dateMs, amountNau, height });
+  }
+
+  sharedKey(): Promise<string> {
+    return call('wallet_shared_key');
+  }
+
+  sharedNew(need: number, amountNau: string, height: number, keys: string[]): Promise<string> {
+    return call('wallet_shared_new', { need, amountNau, height, keys });
+  }
+
+  sharedShow(text: string): Promise<SharedShown> {
+    return call('wallet_shared_show', { text });
+  }
+
+  sharedSpend(vault: string, to: string, feeNau: string): Promise<string> {
+    return call('wallet_shared_spend', { vault, to, feeNau });
+  }
+
+  sharedApprove(approval: string, one: number): Promise<string> {
+    return call('wallet_shared_approve', { approval, one });
   }
 
   vault(code: string): Omit<GuestWallet, 'address'> {

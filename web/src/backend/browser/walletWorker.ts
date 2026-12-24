@@ -114,6 +114,16 @@ async function handle(op: string, args: unknown[]): Promise<{ result: unknown; t
       return { result: JSON.parse(m.find_name(args[0] as string, args[1] as string, args[2] as string, JSON.stringify(args[3]))) };
     case 'vaultNew':
       return { result: JSON.parse(requireAccount().vault_new(args[0] as number, args[1] as string, args[2] as number)) };
+    case 'sharedKey':
+      return { result: requireAccount().shared_key() };
+    case 'sharedNew':
+      return { result: requireAccount().shared_new(args[0] as number, args[1] as string, args[2] as number, args[3] as string[]) };
+    case 'sharedShow':
+      return { result: JSON.parse(requireAccount().shared_show(args[0] as string)) };
+    case 'sharedSpend':
+      return { result: requireAccount().shared_spend(args[0] as string, args[1] as string, args[2] as string) };
+    case 'sharedApprove':
+      return { result: requireAccount().shared_approve(args[0] as string, args[1] as number) };
     case 'vaultFlags':
       return { result: m.vault_flags(args[0] as string) };
     case 'vaultScan':

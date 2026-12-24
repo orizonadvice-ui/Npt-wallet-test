@@ -24,6 +24,10 @@ What Abyss adds:
   every block since the epsilon fork, without trusting the node.
 - Notifications that a payment may have arrived, without Google's services or
   any push server: the phone looks through new blocks itself.
+- Shared vaults, **on the test networks only**: a coin that moves when enough
+  of its members agree, such as two of three, with hash-based one-time
+  signatures checked in the lock script (`crates/vault-core/src/shared.rs`).
+  New cryptographic code, which needs reviewers.
 - Vaults with an heir, **on the test networks only**: a coin its owner can take
   back at any time and an heir can take from a chosen date on. The lock script
   (`crates/vault-core/src/heir.rs`) is new and needs reviewers.

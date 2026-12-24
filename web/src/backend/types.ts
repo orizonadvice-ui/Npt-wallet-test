@@ -346,6 +346,22 @@ export interface NewVault {
   heir: string;
 }
 
+/** What a shared vault's code or an approval says (shared.rs). */
+export interface SharedShown {
+  vault: string;
+  network: string;
+  height: number;
+  need: number;
+  of: number;
+  amountNau: string;
+  /** Where an approval sends the money, and the fee; null for a vault's own code. */
+  to: string | null;
+  feeNau: string | null;
+  /** Who signed, by their place among the members, from 0. */
+  signed: number[];
+  mine: number | null;
+}
+
 /** Everything the app asks of the wallet core, unlocked or not. */
 export interface WalletCore {
   /** Version of the wasm wallet core package. */
@@ -371,7 +387,17 @@ export interface WalletCore {
   findName?(blocksResponse: string, name: string, network: string, expectation: ScanExpectation): Promise<NameClaim | null>;
   /** Make up a vault with an heir for the unlocked wallet. Nothing is paid yet. */
   vaultNew?(dateMs: number, amountNau: string, height: number): Promise<NewVault>;
-  /** The coin of a vault with an heir, by either of its codes; the owner's opens only with the owner's wallet unlocked. */
+  /** Shared vaults (shared.rs), for the unlocked wallet: a new key of its own to give the other members. */
+  sharedKey?(): Promise<string>;
+  /** The code of a new shared vault of these members' keys, of whom `need` must agree. */
+  sharedNew?(need: number, amountNau: string, height: number, keys: string[]): Promise<string>;
+  /** Reads a vault's code or an approval, and checks every signature in it. */
+  sharedShow?(text: string): Promise<SharedShown>;
+  /** An approval of paying a vault's money to `to`, that nobody has signed yet. */
+  sharedSpend?(vault: string, to: string, feeNau: string): Promise<string>;
+  /** The approval with this wallet's signature. `one` is its one-time key: write down that it is used before calling. */
+  sharedApprove?(approval: string, one: number): Promise<string>;
+  /** The coin of a vault: shared, by its code or an approval, or with an heir, by either of its codes; the owner's opens only with the owner's wallet unlocked. */
   vault?(code: string): Omit<GuestWallet, 'address'>;
 
   /**

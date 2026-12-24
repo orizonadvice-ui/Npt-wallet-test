@@ -26,6 +26,7 @@ import { Send } from './screens/Send';
 import { Settings, settingsPageTitle } from './screens/Settings';
 import { LANG, t } from './i18n/translate';
 import { Cheques } from './screens/Cheques';
+import { Shared } from './screens/Shared';
 import { Names } from './screens/Names';
 import { Vaults } from './screens/Vaults';
 import { Stats } from './screens/Stats';
@@ -47,6 +48,7 @@ const SCREEN_NAMES: Record<string, string> = {
   '/cheques': 'Cheques',
   '/vaults': 'Vaults with an heir',
   '/names': 'Names',
+  '/shared': 'Shared vaults',
   '/diagnostics': 'Report a problem',
   '/privacy': 'Privacy statement',
   '/onboarding': 'Set up',
@@ -344,6 +346,7 @@ export function App() {
           <Route path="/send" element={gate(<Send />)} />
           <Route path="/cheques" element={gate(<Cheques />)} />
           <Route path="/vaults" element={gate(<Vaults />)} />
+          <Route path="/shared" element={gate(<Shared />)} />
           <Route path="/names" element={gate(<Names />)} />
           <Route path="/stats" element={gate(<Stats />)} />
           {/* Contacts is a page of Settings; the old address still leads there. */}

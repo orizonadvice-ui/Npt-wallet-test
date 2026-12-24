@@ -9,6 +9,7 @@ import { t } from '../i18n/translate';
  */
 function ownCode(text: string): string | null {
   if (/^\s*abyss-vault:/i.test(text)) return t('Vault with an heir');
+  if (/^\s*abyss-shared:/i.test(text)) return t('Shared vault');
   const name = /^\s*abyss-name:1:([a-z0-9-]+):/i.exec(text);
   return name ? t(`Yourself, taking the name ${name[1].toLowerCase()}.npt`) : null;
 }

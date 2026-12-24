@@ -148,6 +148,31 @@ fn wallet_vault_new(app: State<'_, App>, date_ms: u64, amount_nau: String, heigh
     app.vault.vault_new(date_ms, &amount_nau, height)
 }
 
+#[tauri::command(async)]
+fn wallet_shared_key(app: State<'_, App>) -> Result<String> {
+    app.vault.shared_key()
+}
+
+#[tauri::command(async)]
+fn wallet_shared_new(app: State<'_, App>, need: usize, amount_nau: String, height: u64, keys: Vec<String>) -> Result<String> {
+    app.vault.shared_new(need, &amount_nau, height, &keys)
+}
+
+#[tauri::command(async)]
+fn wallet_shared_show(app: State<'_, App>, text: String) -> Result<Value> {
+    app.vault.shared_show(&text)
+}
+
+#[tauri::command(async)]
+fn wallet_shared_spend(app: State<'_, App>, vault: String, to: String, fee_nau: String) -> Result<String> {
+    app.vault.shared_spend(&vault, &to, &fee_nau)
+}
+
+#[tauri::command(async)]
+fn wallet_shared_approve(app: State<'_, App>, approval: String, one: u64) -> Result<String> {
+    app.vault.shared_approve(&approval, one)
+}
+
 #[tauri::command]
 fn wallet_vault_flags(code: String) -> Result<String> {
     vault_bridge::vault_flags(&code)
@@ -704,6 +729,11 @@ pub fn run() {
             wallet_name_flags,
             wallet_find_name,
             wallet_vault_new,
+            wallet_shared_key,
+            wallet_shared_new,
+            wallet_shared_show,
+            wallet_shared_spend,
+            wallet_shared_approve,
             wallet_vault_flags,
             wallet_vault_scan,
             wallet_vault_build_send,
