@@ -63,3 +63,21 @@ jobs:
               for i in range(0, len(text), 4000):
                   print(f"@@{p.name}@@{text[i:i+4000]}")
           PY
+
+  # The wallet engine's own tests, and the published flaws in what it is built from.
+  engine:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Engine tests
+        run: cargo test --release --locked -p vault-core -p vault-qr -p vault-bridge 2>&1 | grep -vE "Compiling|Download" | tail -n 120; exit ${PIPESTATUS[0]}
+      - name: Known flaws in the Rust packages
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP" && cargo install --locked cargo-audit > audit-install.txt 2>&1 || { tail -5 audit-install.txt; exit 1; }
+          cargo audit --file "$GITHUB_WORKSPACE/Cargo.lock" 2>&1 | tail -n 90 || true
+          find "$GITHUB_WORKSPACE/shells" -name Cargo.lock -exec sh -c 'echo "== $1"; cargo audit --file "$1" 2>&1 | tail -n 110' _ {} \;
+      - name: Known flaws in the interface's packages
+        if: always()
+        run: cd web && npm audit --omit=dev || true
