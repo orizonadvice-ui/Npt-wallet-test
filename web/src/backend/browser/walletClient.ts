@@ -179,6 +179,9 @@ export class WalletWorkerClient implements WalletCore {
   sharedSpend(vault: string, to: string, feeNau: string) {
     return this.call<string>('sharedSpend', [vault, to, feeNau]);
   }
+  sharedChoose(approval: string, used: number[]) {
+    return this.call<number>('sharedChoose', [approval, used]);
+  }
   sharedApprove(approval: string, one: number) {
     return this.call<string>('sharedApprove', [approval, one]);
   }

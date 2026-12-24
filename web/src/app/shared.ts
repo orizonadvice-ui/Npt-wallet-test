@@ -5,9 +5,9 @@
 //   abyss-shared:1:…   the vault, given to every member; pays it, opens nothing
 //   abyss-approve:1:…  a payment from it, with the signatures so far
 //
-// Each member's key holds four one-time keys. Signing two different payments
+// Each member's key holds 1,024 one-time keys. Signing two different payments
 // with one of them would let someone forge a third, so which are used is
-// written down here before a signature is made.
+// written down here before a signature is made; the core draws the next.
 
 import type { WalletCore } from '../backend/types';
 import type { HistoryRecord } from '../storage/db';
@@ -16,8 +16,6 @@ import type { EngineParts } from './engineParts';
 import { cleanNote } from './send';
 
 const SHARED = 'shared';
-/** One-time keys a member has in one vault; the core's TRIES. */
-export const TRIES = 4;
 
 type Kind = 'key' | 'shared' | 'approve';
 
@@ -39,7 +37,7 @@ export interface SharedVault {
   label: string;
   createdAt: number;
   goneAt?: number;
-  /** What this wallet signed: the payment (its address and fee), by the one-time key used. */
+  /** What this wallet signed, each as `<one-time key>|<address>|<fee>`. */
   signed: string[];
 }
 
@@ -50,7 +48,7 @@ export function sharedFromFile(value: unknown): SharedVault[] {
     if (!v || typeof v !== 'object' || typeof v.id !== 'string' || typeof v.code !== 'string' || findCode(v.code, 'shared') !== v.code) return [];
     if (typeof v.amount !== 'string' || typeof v.need !== 'number' || typeof v.of !== 'number' || typeof v.height !== 'number' || typeof v.createdAt !== 'number') return [];
     if (!Array.isArray(v.signed) || !v.signed.every((s) => typeof s === 'string')) return [];
-    return [{ id: v.id, code: v.code, amount: v.amount, need: v.need, of: v.of, height: v.height, label: typeof v.label === 'string' ? cleanNote(v.label) : '', createdAt: v.createdAt, signed: v.signed.slice(0, TRIES), ...(typeof v.goneAt === 'number' ? { goneAt: v.goneAt } : {}) }];
+    return [{ id: v.id, code: v.code, amount: v.amount, need: v.need, of: v.of, height: v.height, label: typeof v.label === 'string' ? cleanNote(v.label) : '', createdAt: v.createdAt, signed: v.signed, ...(typeof v.goneAt === 'number' ? { goneAt: v.goneAt } : {}) }];
   });
 }
 
@@ -68,15 +66,10 @@ export async function changeShared(core: WalletCore, engine: EngineParts, accoun
   return all;
 }
 
-/**
- * The one-time key for signing `payment`, and the keys used once it has
- * signed: the same key for the same payment, else the next unused one.
- */
-export function keyFor(signed: string[], payment: string): { one: number; signed: string[] } {
-  const before = signed.indexOf(payment);
-  if (before >= 0) return { one: before, signed };
-  if (signed.length >= TRIES) throw new Error('You have already approved four different payments from this vault, and can approve no more. The other members still can.');
-  return { one: signed.length, signed: [...signed, payment] };
+/** The one-time keys a vault's notes say are used, and the one that signed `payment` before, if any. */
+export function usedKeys(signed: string[], payment: string): { used: number[]; before: number | null } {
+  const at = signed.find((s) => s.slice(s.indexOf('|') + 1) === payment);
+  return { used: signed.map((s) => Number.parseInt(s, 10)).filter(Number.isInteger), before: at === undefined ? null : Number.parseInt(at, 10) };
 }
 
 /** Where a shared vault stands, for the wallet that paid it; the others learn it from the chain. */

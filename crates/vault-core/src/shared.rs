@@ -12,8 +12,9 @@
 //! check digits fall when any digit rises.
 //!
 //! One key must sign one message only. So a member's public key is the root
-//! of a tree over four such keys, and the app counts which it has used; it
-//! will not sign with a used one again.
+//! of a tree over 1,024 such keys. The app writes down which it has used and
+//! passes those over, and draws the next so that even without the notes a
+//! second use is unlikely.
 //!
 //! What is signed is the outputs and the fee, not the whole transaction: the
 //! rest changes with every block, and people take longer than a block to
@@ -44,6 +45,7 @@ use neptune_wallet::tasm_lib::prelude::Digest;
 use neptune_wallet::tasm_lib::prelude::Tip5;
 use neptune_wallet::tasm_lib::triton_vm::prelude::triton_asm;
 use neptune_wallet::tasm_lib::triton_vm::prelude::triton_instr;
+use neptune_wallet::tasm_lib::triton_vm::prelude::BFieldElement;
 use neptune_wallet::tasm_lib::triton_vm::prelude::LabelledInstruction;
 use neptune_wallet::tasm_lib::triton_vm::prelude::NonDeterminism;
 use neptune_wallet::tasm_lib::triton_vm::prelude::Program;
@@ -70,13 +72,28 @@ const CHECK_DIGITS: usize = 3;
 const DIGITS: usize = MESSAGE_DIGITS + CHECK_DIGITS;
 /// Hashes in a whole chain: the largest digit.
 const CHAIN: u64 = 15;
-/// One-time keys under each member's root.
-pub const TRIES: u64 = 4;
+/// One-time keys under each member's root: 2 to this power. Which one signs
+/// is drawn from the payment by a secret of the member's, so that a wallet
+/// that lost its notes (restored from its words, say) still hardly ever
+/// uses one twice: 1 in 1,024 for two payments.
+const TREE_HEIGHT: u32 = 10;
+pub const KEYS: u64 = 1 << TREE_HEIGHT;
 pub const MAX_MEMBERS: usize = 8;
 
 /// The members' secrets are drawn from the seed phrase the way sender
 /// randomness is, from a block height no chain reaches on.
 const MEMBER_HEIGHT: u64 = 0xabb0_5500_0000;
+const NONCE_HEIGHT: u64 = MEMBER_HEIGHT - 1;
+const CHOICE_HEIGHT: u64 = MEMBER_HEIGHT - 100_000;
+
+/// A nonce its own wallet knows again: two random numbers, and three drawn
+/// from them by the seed phrase.
+fn nonce_of(account: &Account, random: [BFieldElement; 2]) -> Digest {
+    let [a, b] = random;
+    let seed = Digest::new([a, b, bfe(0), bfe(0), bfe(0)]);
+    let [c, d, e, ..] = account.entropy().generate_sender_randomness(NONCE_HEIGHT.into(), seed).values();
+    Digest::new([a, b, c, d, e])
+}
 
 pub const KEY_PREFIX: &str = "abyss-key:1:";
 pub const SHARED_PREFIX: &str = "abyss-shared:1:";
@@ -125,7 +142,7 @@ fn message_of(outputs: Digest, fee: Digest) -> Digest {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Member {
     root: Digest,
-    /// Says to this member's wallet which secrets it was made from. Public.
+    /// Says to this member's wallet which secrets it was made from (nonce_of). Public.
     nonce: Digest,
 }
 
@@ -144,13 +161,13 @@ impl Secrets<'_> {
         folded((0..DIGITS).map(|i| hashed(self.part(one, i), CHAIN)))
     }
 
-    /// The tree over the one-time keys, from its root at 1 to its leaves at 4 to 7.
+    /// The tree over the one-time keys, from its root at 1; its leaves are the second half.
     fn tree(&self) -> Vec<Digest> {
-        let mut nodes = vec![Digest::default(); 8];
-        for one in 0..TRIES {
-            nodes[4 + one as usize] = self.one_time_key(one);
+        let mut nodes = vec![Digest::default(); 2 * KEYS as usize];
+        for one in 0..KEYS {
+            nodes[(KEYS + one) as usize] = self.one_time_key(one);
         }
-        for i in (1..4).rev() {
+        for i in (1..KEYS as usize).rev() {
             nodes[i] = Tip5::hash_pair(nodes[2 * i], nodes[2 * i + 1]);
         }
         nodes
@@ -164,7 +181,7 @@ impl Member {
 
     /// A new part for `account`: `abyss-key:1:<network>:<root>:<nonce>:<check>`.
     pub fn new(account: &Account) -> String {
-        let member = Self::made(account, rand::rng().random());
+        let member = Self::made(account, nonce_of(account, rand::rng().random()));
         checked(format!("{KEY_PREFIX}{}:{}:{}", account.network(), member.root.to_hex(), member.nonce.to_hex()))
     }
 
@@ -261,9 +278,20 @@ impl Vault {
         Ok(())
     }
 
-    /// Which member `account` is, or None.
-    pub fn place(&self, account: &Account) -> Option<usize> {
-        self.members.iter().position(|m| Member::made(account, m.nonce) == *m)
+    /// Which member `account` is, or None. Whoever made the vault could have
+    /// put a member's name on a lock of their own: that is an error.
+    pub fn place(&self, account: &Account) -> Result<Option<usize>> {
+        let known = |nonce: Digest| {
+            let [a, b, ..] = nonce.values();
+            nonce_of(account, [a, b]) == nonce
+        };
+        let Some(place) = self.members.iter().position(|m| known(m.nonce)) else {
+            return Ok(None);
+        };
+        if Member::made(account, self.members[place].nonce) != self.members[place] {
+            bail!("This vault carries your key with another lock behind it, so you could not open it. Do not trust whoever made it.");
+        }
+        Ok(Some(place))
     }
 
     /// The rule, as the network runs it.
@@ -379,6 +407,8 @@ impl Vault {
             })
             .collect_vec();
 
+        let climb = (0..TREE_HEIGHT).flat_map(|_| triton_asm!(merkle_step)).collect_vec();
+
         Program::new(&triton_asm!(
                 read_io 5
                 {&outputs}
@@ -415,8 +445,7 @@ impl Vault {
                 push 0 push 0 push 0 push 0 push 0
                 {&chains}
                 // _ count [root] place [key]
-                merkle_step
-                merkle_step
+                {&climb}
                 pick 5
                 push 1
                 eq
@@ -473,7 +502,7 @@ struct Signature {
 impl Signature {
     fn values(&self) -> Result<Vec<Digest>> {
         let bytes = URL_SAFE_NO_PAD.decode(&self.parts).context("this approval is damaged")?;
-        if bytes.len() != DIGITS * 40 || self.path.len() != 2 || self.one >= TRIES {
+        if bytes.len() != DIGITS * 40 || self.path.len() != TREE_HEIGHT as usize || self.one >= KEYS {
             bail!("this approval is damaged");
         }
         bytes.chunks(40).map(|chunk| digest(&hex::encode(chunk))).collect()
@@ -482,7 +511,7 @@ impl Signature {
     fn holds(&self, root: Digest, message: Digest) -> bool {
         let Ok(values) = self.values() else { return false };
         let key = folded(values.into_iter().zip(digits(message)).map(|(value, d)| hashed(value, CHAIN - d)));
-        let mut place = 4 + self.one;
+        let mut place = KEYS + self.one;
         let mut node = key;
         for beside in &self.path {
             node = if place % 2 == 0 { Tip5::hash_pair(node, *beside) } else { Tip5::hash_pair(*beside, node) };
@@ -589,13 +618,23 @@ impl Spend {
         Ok(message_of(outputs, Tip5::hash_varlen(&self.fee.encode())))
     }
 
+    /// Which of this wallet's one-time keys signs this payment: drawn by a
+    /// secret, so nobody can look for a payment that hits a used one.
+    pub fn choose(&self, account: &Account, used: &[u64]) -> Result<u64> {
+        let message = self.message()?;
+        (0..10_000)
+            .map(|n| account.entropy().generate_sender_randomness((CHOICE_HEIGHT + n).into(), message).values()[0].value() % KEYS)
+            .find(|one| !used.contains(one))
+            .context("This wallet can approve no more payments from this vault.")
+    }
+
     /// Add this wallet's signature, by its one-time key number `one`. The
     /// caller has written down that this key is now used.
     pub fn approve(mut self, account: &Account, one: u64) -> Result<Self> {
-        if one >= TRIES {
-            bail!("This wallet has already approved {TRIES} different payments from this vault, and can approve no more.");
+        if one >= KEYS {
+            bail!("no such one-time key");
         }
-        let Some(member) = self.vault.place(account) else {
+        let Some(member) = self.vault.place(account)? else {
             bail!("This wallet is not a member of this vault.");
         };
         if self.signed.iter().any(|s| s.member == member) {
@@ -608,8 +647,9 @@ impl Spend {
             bytes.extend(hex::decode(hashed(secrets.part(one, i), d).to_hex()).context("signature")?);
         }
         let tree = secrets.tree();
-        let place = 4 + one as usize;
-        let signature = Signature { member, one, parts: URL_SAFE_NO_PAD.encode(bytes), path: vec![tree[place ^ 1], tree[(place / 2) ^ 1]] };
+        let place = (KEYS + one) as usize;
+        let path = (0..TREE_HEIGHT).map(|up| tree[(place >> up) ^ 1]).collect();
+        let signature = Signature { member, one, parts: URL_SAFE_NO_PAD.encode(bytes), path };
         if !signature.holds(self.vault.members[member].root, message) {
             bail!("the signature did not come out right");
         }
@@ -632,7 +672,7 @@ impl Spend {
                 continue;
             };
             tokens.push(bfe(1));
-            tokens.push(bfe(4 + signature.one));
+            tokens.push(bfe(KEYS + signature.one));
             for value in signature.values()? {
                 tokens.extend(value.reversed().values());
             }
@@ -672,7 +712,7 @@ pub fn show(text: &str, account: &Account) -> Result<Shown> {
         to: spend.as_ref().map(|s| s.to.clone()),
         fee_nau: spend.as_ref().map(|s| amount::to_nau_string(s.fee)),
         signed: spend.map(|s| s.signed.iter().map(|s| s.member).collect()).unwrap_or_default(),
-        mine: vault.place(account),
+        mine: vault.place(account)?,
     })
 }
 
@@ -733,7 +773,7 @@ mod tests {
             let one = Spend::parse(&spend.approve(&members[a], 0).unwrap().to_string()).unwrap();
             assert!(!opens(&one, &for_spend(&one)));
             assert!(one.opened(&for_spend(&one)).is_err());
-            let two = Spend::parse(&one.approve(&members[b], 3).unwrap().to_string()).unwrap();
+            let two = Spend::parse(&one.approve(&members[b], KEYS - 1).unwrap().to_string()).unwrap();
             // On any block: the time and the state of the chain are not signed.
             for _ in 0..3 {
                 assert!(opens(&two, &for_spend(&two)));
@@ -791,7 +831,7 @@ mod tests {
         let once = spend.clone().approve(&members[0], 0).unwrap();
         assert!(once.clone().approve(&members[0], 1).is_err());
         assert!(spend.clone().approve(&wallet(), 0).is_err());
-        assert!(spend.clone().approve(&members[0], TRIES).is_err());
+        assert!(spend.clone().approve(&members[0], KEYS).is_err());
         // Another's place with one's own signature.
         let mut doubled = once.clone();
         doubled.signed.push(Signature { member: 1, ..once.signed[0].clone() });
@@ -824,6 +864,41 @@ mod tests {
         }
     }
 
+    #[test]
+    fn a_used_key_is_passed_over_and_the_choice_is_the_members_own() {
+        let members = [wallet(), wallet()];
+        let vault = vault(2, &members);
+        let spend = Spend::new(vault.clone(), &to(), nau("0.1")).unwrap();
+        let one = spend.choose(&members[0], &[]).unwrap();
+        assert_eq!(spend.choose(&members[0], &[]).unwrap(), one);
+        let next = spend.choose(&members[0], &[one]).unwrap();
+        assert_ne!(next, one);
+        let drawn: Vec<u64> = (1..40).map(|n| Spend::new(vault.clone(), &spend.to, NativeCurrencyAmount::from_nau(n)).unwrap().choose(&members[0], &[]).unwrap()).collect();
+        assert!(drawn.iter().unique().count() > 30);
+    }
+
+    /// The real prover, not only a run: what a phone would have to do.
+    #[test]
+    fn both_kinds_of_lock_can_be_proved() {
+        use neptune_wallet::tasm_lib::triton_vm;
+        use neptune_wallet::tasm_lib::triton_vm::proof::Claim;
+        use neptune_wallet::tasm_lib::triton_vm::stark::Stark;
+        let members = [wallet(), wallet(), wallet()];
+        let spend = Spend::new(vault(2, &members), &to(), nau("0.1")).unwrap().approve(&members[0], 7).unwrap().approve(&members[2], 9).unwrap();
+        let kernel = for_spend(&spend);
+        let shared = spend.opened(&kernel).unwrap();
+        let new = crate::heir::new_vault(&members[0], 1_000, nau("1"), 1).unwrap();
+        let heir = crate::heir::Code::parse(&new.heir).unwrap();
+        let heir = heir.opener(&members[1]).unwrap().opened(heir.terms(), &kernel).unwrap();
+        for (name, lock) in [("shared, 2 of 3", shared), ("heir", heir)] {
+            let started = std::time::Instant::now();
+            let claim = Claim::about_program(&lock.program).with_input(kernel.mast_hash().reversed().values().to_vec());
+            let proof = triton_vm::prove(Stark::default(), &claim, lock.program.clone(), lock.nondeterminism()).unwrap();
+            assert!(triton_vm::verify(Stark::default(), &claim, &proof));
+            println!("proved {name} in {:?}, padded height {:?}", started.elapsed(), proof.padded_height());
+        }
+    }
+
     /// The program's own reading of digits agrees with `digits`, at the edges too.
     #[test]
     fn digits_add_up() {
@@ -846,6 +921,10 @@ mod tests {
         assert_eq!(Vault::parse(&text).unwrap(), vault);
         assert_eq!(text, text.to_lowercase());
         assert!(Vault::parse(&text.replacen(":2:", ":3:", 1)).is_err());
-        assert_eq!((vault.place(&members[1]), vault.place(&wallet())), (Some(1), None));
+        assert_eq!((vault.place(&members[1]).unwrap(), vault.place(&wallet()).unwrap()), (Some(1), None));
+        // A member's nonce on somebody else's lock is found out.
+        let mut fake = vault.clone();
+        fake.members[1].root = fake.members[0].root.hash();
+        assert!(fake.place(&members[1]).is_err());
     }
 }

@@ -1418,5 +1418,10 @@
  "Send it anyway": "L’envoyer quand même",
  "You have already approved four different payments from this vault, and can approve no more. The other members still can.": "Vous avez déjà approuvé quatre paiements différents de ce coffre, et ne pouvez plus en approuver. Les autres membres le peuvent encore.",
  "This wallet has already approved this payment.": "Ce portefeuille a déjà approuvé ce paiement.",
- "One of the approvals in this text is wrong. Do not trust it.": "Un des accords de ce texte est faux. Ne lui faites pas confiance."
+ "One of the approvals in this text is wrong. Do not trust it.": "Un des accords de ce texte est faux. Ne lui faites pas confiance.",
+ "Taking the name {0}.npt for {1}": "Prendre le nom {0}.npt pour {1}",
+ "Verified on this device in {0} s: blocks {1} to {2} follow every rule of the network.{3}": "Vérifié sur cet appareil en {0} s : les blocs {1} à {2} suivent toutes les règles du réseau.{3}",
+ "This wallet’s blocks are on that chain.": "Les blocs de ce portefeuille sont sur cette chaîne.",
+ "The node proves a chain that is not the one it gave this wallet. If this stays so after the next sync, choose another node.": "Le nœud prouve une chaîne qui n’est pas celle donnée à ce portefeuille. Si cela reste ainsi après la prochaine synchronisation, choisissez un autre nœud.",
+ "This would give the name to an address that is not yours, and pay it. Nothing was sent. Take a name under Names, never from a text somebody sent you.": "Cela donnerait le nom à une adresse qui n’est pas la vôtre, et la paierait. Rien n’a été envoyé. Prenez un nom dans Noms, jamais depuis un texte qu’on vous a envoyé."
 }

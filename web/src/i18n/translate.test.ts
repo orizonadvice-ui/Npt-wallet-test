@@ -27,6 +27,8 @@ describe('French', () => {
   it('keeps the elements inside a sentence', () => {
     const element = { type: 'b' };
     expect(children(['You receive: ', element, ' NPT'], say)).toEqual(['Vous recevez : ', element, ' NPT']);
+    const trick = ['You receive: ', element, ' \ue000'];
+    expect(children(trick, say)).toBe(trick);
     const kids = [element, false, 'Later'];
     expect(children(kids, say)).toBe(kids);
   });

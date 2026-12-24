@@ -15,6 +15,7 @@ use neptune_consensus::transaction::transaction_kernel::TransactionKernel;
 use neptune_primitives::mast_hash::MastHash;
 use neptune_primitives::network::Network;
 use num_traits::CheckedAdd;
+use rand::RngExt;
 use num_traits::CheckedSub;
 use num_traits::Zero;
 use neptune_consensus::transaction::transaction_proof::TransactionProof;
@@ -467,6 +468,11 @@ fn build(
         let recipient = match payee {
             Payee::Address(recipient) => recipient,
             Payee::Named(recipient, claim) => {
+                // A name is claimed for an address of one's own. A code from
+                // somebody else would pay them and give them the name.
+                if account.key_for_lock_script_hash(recipient.lock_script_hash()).is_none() {
+                    bail!("This would give the name to an address that is not yours, and pay it. Nothing was sent. Take a name under Names, never from a text somebody sent you.");
+                }
                 extra.push(claim.clone());
                 recipient
             }
@@ -489,7 +495,17 @@ fn build(
         let sender_randomness = vault
             .as_ref()
             .and_then(|from| from.randomness)
-            .unwrap_or_else(|| account.entropy().generate_sender_randomness(tip_header.height, recipient.privacy_digest()));
+            .unwrap_or_else(|| {
+                // Our own outputs are known again by this rule (scan.rs). For
+                // anyone else's a fresh number: by the rule, the same amount
+                // to the same address twice between two blocks would be two
+                // identical outputs, which exchanges have taken for one.
+                if owned {
+                    account.entropy().generate_sender_randomness(tip_header.height, recipient.privacy_digest())
+                } else {
+                    rand::rng().random()
+                }
+            });
         outputs.push(TxOutput::new(
             utxo,
             sender_randomness,

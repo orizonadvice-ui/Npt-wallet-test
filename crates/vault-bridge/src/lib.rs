@@ -629,6 +629,12 @@ impl Vault {
         Ok(vault_core::shared::Spend::new(vault_core::shared::Vault::parse(vault)?, to, fee)?.to_string())
     }
 
+    /// Which one-time key signs this approval, passing over those in `used`.
+    pub fn shared_choose(&self, approval: &str, used: &[u64]) -> Result<u64> {
+        let spend = vault_core::shared::Spend::parse(approval)?;
+        self.with(|account| spend.choose(account, used).map_err(Into::into))
+    }
+
     /// The approval with this wallet's signature, by its one-time key number `one`.
     pub fn shared_approve(&self, approval: &str, one: u64) -> Result<String> {
         let spend = vault_core::shared::Spend::parse(approval)?;

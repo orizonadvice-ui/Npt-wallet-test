@@ -14,6 +14,8 @@ import android.content.Context
 import android.content.Intent
 import android.net.TrafficStats
 import android.util.Log
+import java.io.ByteArrayOutputStream
+import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.InetSocketAddress
 import java.net.Proxy
@@ -60,6 +62,7 @@ class WatchService : JobService() {
         private const val CHANNEL = "payments"
         private const val EVERY_MS = 30 * 60 * 1000L
         private const val AT_ONCE = 40
+        private const val MOST = 32 shl 20
         private const val NODE = "node"
         private const val MARKS = "marks"
         private const val HEIGHT = "height"
@@ -122,13 +125,25 @@ class WatchService : JobService() {
             try {
                 connection.connectTimeout = 30_000
                 connection.readTimeout = 60_000
+                connection.instanceFollowRedirects = false
                 connection.requestMethod = "POST"
                 connection.doOutput = true
                 connection.setRequestProperty("content-type", "application/json")
                 connection.outputStream.use {
                     it.write("""{"jsonrpc":"2.0","id":1,"method":"$method","params":[$params]}""".toByteArray())
                 }
-                return connection.inputStream.use { it.readBytes() }.toString(Charsets.UTF_8)
+                return connection.inputStream.use { stream ->
+                    // A node cannot fill the phone's memory: past this, the answer is no answer.
+                    val answer = ByteArrayOutputStream()
+                    val piece = ByteArray(1 shl 16)
+                    while (true) {
+                        val n = stream.read(piece)
+                        if (n < 0) break
+                        answer.write(piece, 0, n)
+                        if (answer.size() > MOST) throw IOException("answer too long")
+                    }
+                    answer.toString("UTF-8")
+                }
             } finally {
                 connection.disconnect()
             }

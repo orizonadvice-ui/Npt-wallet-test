@@ -11,7 +11,7 @@ import { NAU_PER_COIN, showNau, useApp } from '../app/AppContext';
 import { cashCheque, findCheque, type CashStage, type FoundCheque } from '../app/cheques';
 import { errorText } from '../app/errorText';
 import { RequiresLustrationError, SEND_NOTE_MAX } from '../app/send';
-import { changeShared, findCode, keyFor, readShared, sharedState, type SharedVault } from '../app/shared';
+import { changeShared, findCode, readShared, sharedState, usedKeys, type SharedVault } from '../app/shared';
 import { vaultsOn } from '../app/vaults';
 import { useScreenWakeLock } from '../app/wakeLock';
 import type { SharedShown } from '../backend/types';
@@ -384,8 +384,10 @@ function Approval({ text: given, all, onChange }: { text: string; all: SharedVau
       const vault = all.find((v) => v.code === shown.vault);
       if (!vault) throw new Error('Read the vault’s own text first.');
       // Written down before the signature exists: a one-time key must never sign twice.
-      const { one, signed } = keyFor(vault.signed, `${to}|${shown.feeNau}`);
-      await onChange((now) => now.map((v) => (v.id === vault.id ? { ...v, signed } : v)));
+      const payment = `${to}|${shown.feeNau}`;
+      const { used, before } = usedKeys(vault.signed, payment);
+      const one = before ?? (await services.core.sharedChoose!(text, used));
+      if (before === null) await onChange((now) => now.map((v) => (v.id === vault.id ? { ...v, signed: [...v.signed, `${one}|${payment}`] } : v)));
       setText(await services.core.sharedApprove!(text, one));
     } catch (e) {
       setError(errorText(e));

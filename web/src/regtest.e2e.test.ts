@@ -85,6 +85,7 @@ export function wholeCore(m: CoreModule, name: string): WalletCore {
     sharedNew: async (need: number, amount: string, height: number, keys: string[]) => open().shared_new(need, amount, height, keys),
     sharedShow: async (text: string) => JSON.parse(open().shared_show(text)),
     sharedSpend: async (vault: string, to: string, fee: string) => open().shared_spend(vault, to, fee),
+    sharedChoose: async (approval: string, used: number[]) => open().shared_choose(approval, new Uint32Array(used)),
     sharedApprove: async (approval: string, one: number) => open().shared_approve(approval, one),
     vault: (code: string) => ({
       announcementFlags: async () => m.vault_flags(code),
@@ -172,6 +173,7 @@ describe.skipIf(!url)('on a real node', () => {
     // A name on the chain, then somebody else's later claim of it, which counts for nothing.
     const mine = await ann.core.address('viewing', 0);
     expect(await lookUpName(node, ben.core, 'ann', 'regtest')).toBeNull();
+    await expect(pay(nameClaim('trap', await ben.core.address('viewing', 0)), '0.5')).rejects.toThrow('not yours');
     await pay(nameClaim('ann', mine), '0.5');
     await mineUntil('the name', async () => {
       await ann.held();
@@ -232,7 +234,7 @@ describe.skipIf(!url)('on a real node', () => {
       return (await held()).totalNau === NPT;
     });
     const back = await cyd.core.address('viewing', 0);
-    const asked = await cyd.core.sharedApprove!(await cyd.core.sharedSpend!(shared, back, fee.toString()), 0);
+    const asked = await cyd.core.sharedApprove!(await cyd.core.sharedSpend!(shared, back, fee.toString()), await cyd.core.sharedChoose!(await cyd.core.sharedSpend!(shared, back, fee.toString()), []));
     const cydHad = await cyd.held();
     await expect(cashCheque(bens, cyd.core.vault!(asked), await held(), back, fee, () => undefined, true)).rejects.toThrow('one more person');
     await expect(cyd.core.sharedApprove!(asked, 1)).rejects.toThrow('already approved');

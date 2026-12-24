@@ -376,6 +376,13 @@ mod wasm {
             shared::Spend::new(vault, to, fee).map(|s| s.to_string()).map_err(js_err)
         }
 
+        /// Which one-time key signs this approval, passing over those in `used`.
+        pub fn shared_choose(&self, approval: &str, used: Vec<u32>) -> Result<u32, JsError> {
+            let spend = shared::Spend::parse(approval).map_err(js_err)?;
+            let used: Vec<u64> = used.into_iter().map(u64::from).collect();
+            spend.choose(&self.0, &used).map(|one| one as u32).map_err(js_err)
+        }
+
         /// The approval with this wallet's signature, by its one-time key number `one`.
         pub fn shared_approve(&self, approval: &str, one: u32) -> Result<String, JsError> {
             let spend = shared::Spend::parse(approval).map_err(js_err)?;

@@ -1,20 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { findCode, keyFor, sharedFromFile, TRIES } from './shared';
+import { findCode, sharedFromFile, usedKeys } from './shared';
 
 describe('shared vaults', () => {
-  it('never uses a one-time key for two payments', () => {
-    let signed: string[] = [];
-    const used = new Map<number, string>();
-    for (const payment of ['a', 'b', 'a', 'c', 'b', 'd', 'a']) {
-      const next = keyFor(signed, payment);
-      expect(used.get(next.one) ?? payment).toBe(payment);
-      used.set(next.one, payment);
-      signed = next.signed;
-    }
-    expect(signed).toHaveLength(TRIES);
-    expect(() => keyFor(signed, 'e')).toThrow('no more');
-    expect(keyFor(signed, 'd').one).toBe(3);
+  it('knows which one-time keys are used, and which signed a payment', () => {
+    const signed = ['12|nolga1x|300', '7|nolga1y|300'];
+    expect(usedKeys(signed, 'nolga1y|300')).toEqual({ used: [12, 7], before: 7 });
+    expect(usedKeys(signed, 'nolga1x|301')).toEqual({ used: [12, 7], before: null });
   });
 
   it('finds a code in a message, also one a messenger broke into lines', () => {

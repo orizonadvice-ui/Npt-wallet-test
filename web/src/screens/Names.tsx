@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
 import { useApp } from '../app/AppContext';
+import { addressKey, readGiven } from '../app/addressLabels';
 import { errorText } from '../app/errorText';
 import { cleanName, lookUpName, nameClaim, readNameClaim } from '../app/names';
 import type { NameClaim, ScanSettings } from '../backend/types';
@@ -46,7 +47,10 @@ export function Names() {
     try {
       // An address nobody has yet: the name makes it public.
       const scan = (await services.core.storeRead?.(account.id, 'scan')) as ScanSettings[] | undefined;
-      const address = await services.core.address('generation', scan?.[0]?.nextKeyIndices.generation ?? 0);
+      const given = await readGiven(services.core, services.accounts.engine, account.id).catch(() => new Set<string>());
+      let index = scan?.[0]?.nextKeyIndices.generation ?? 0;
+      while (given.has(addressKey('generation', index))) index += 1;
+      const address = await services.core.address('generation', index);
       navigate('/send', { state: { again: { payments: [{ recipient: nameClaim(name, address), amount: TO_SELF }], fee: '0.3', note: `The name ${name}.npt` } } });
     } catch (e) {
       setError(errorText(e));

@@ -122,6 +122,8 @@ async function handle(op: string, args: unknown[]): Promise<{ result: unknown; t
       return { result: JSON.parse(requireAccount().shared_show(args[0] as string)) };
     case 'sharedSpend':
       return { result: requireAccount().shared_spend(args[0] as string, args[1] as string, args[2] as string) };
+    case 'sharedChoose':
+      return { result: requireAccount().shared_choose(args[0] as string, new Uint32Array(args[1] as number[])) };
     case 'sharedApprove':
       return { result: requireAccount().shared_approve(args[0] as string, args[1] as number) };
     case 'vaultFlags':

@@ -1460,9 +1460,9 @@ function WatchSetting() {
 // stands for every block since the rule that made blocks prove their
 // predecessors. Asked for by the person: it is a few megabytes.
 function ChainCheck() {
-  const { services } = useApp();
+  const { services, account } = useApp();
   const [busy, setBusy] = useState(false);
-  const [shown, setShown] = useState<{ chain: CheckedChain; seconds: number } | null>(null);
+  const [shown, setShown] = useState<{ chain: CheckedChain; seconds: number; linked: boolean } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const check = async () => {
     setBusy(true);
@@ -1472,7 +1472,12 @@ function ChainCheck() {
       const block = await services.node().tipBlockRaw();
       const started = performance.now();
       const chain = await services.core.checkChain!(block, services.networkName(), Date.now());
-      setShown({ chain, seconds: (performance.now() - started) / 1000 });
+      const seconds = (performance.now() - started) / 1000;
+      // The proof is about the node's newest block: it says something of this wallet only if they are on one chain.
+      const own = account ? ((await services.core.storeRead!(account.id, 'blocks')) as { height: number; hash: string }[]) : [];
+      const at = own.find((b) => b.height === chain.height) ?? own.find((b) => b.height === chain.height - 1);
+      if (at && at.hash !== (at.height === chain.height ? chain.hash : chain.previous)) throw new Error('The node proves a chain that is not the one it gave this wallet. If this stays so after the next sync, choose another node.');
+      setShown({ chain, seconds, linked: at !== undefined });
     } catch (e) {
       setError(errorText(e));
     } finally {
@@ -1497,6 +1502,7 @@ function ChainCheck() {
           ) : (
             <Text size="sm">
               Verified on this device in {shown.seconds.toFixed(1)} s: blocks {showBlock(shown.chain.from)} to {showBlock(shown.chain.height - 1)} follow every rule of the network.
+              {shown.linked ? ' This wallet’s blocks are on that chain.' : ''}
             </Text>
           ))}
       </div>

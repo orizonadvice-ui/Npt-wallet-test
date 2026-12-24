@@ -169,6 +169,11 @@ fn wallet_shared_spend(app: State<'_, App>, vault: String, to: String, fee_nau: 
 }
 
 #[tauri::command(async)]
+fn wallet_shared_choose(app: State<'_, App>, approval: String, used: Vec<u64>) -> Result<u64> {
+    app.vault.shared_choose(&approval, &used)
+}
+
+#[tauri::command(async)]
 fn wallet_shared_approve(app: State<'_, App>, approval: String, one: u64) -> Result<String> {
     app.vault.shared_approve(&approval, one)
 }
@@ -733,6 +738,7 @@ pub fn run() {
             wallet_shared_new,
             wallet_shared_show,
             wallet_shared_spend,
+            wallet_shared_choose,
             wallet_shared_approve,
             wallet_vault_flags,
             wallet_vault_scan,

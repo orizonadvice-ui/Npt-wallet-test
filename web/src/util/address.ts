@@ -11,7 +11,8 @@ function ownCode(text: string): string | null {
   if (/^\s*abyss-vault:/i.test(text)) return t('Vault with an heir');
   if (/^\s*abyss-shared:/i.test(text)) return t('Shared vault');
   const name = /^\s*abyss-name:1:([a-z0-9-]+):/i.exec(text);
-  return name ? t(`Yourself, taking the name ${name[1].toLowerCase()}.npt`) : null;
+  // Which address gets the name is said too: only the core can tell whether it is one's own, and it refuses one that is not.
+  return name ? t(`Taking the name ${name[1].toLowerCase()}.npt for ${abbreviateAddress(text.trim().split(':')[3] ?? '')}`) : null;
 }
 
 /**

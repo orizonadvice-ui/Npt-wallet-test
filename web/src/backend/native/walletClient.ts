@@ -133,6 +133,10 @@ export class NativeWalletClient implements WalletCore {
     return call('wallet_shared_spend', { vault, to, feeNau });
   }
 
+  sharedChoose(approval: string, used: number[]): Promise<number> {
+    return call('wallet_shared_choose', { approval, used });
+  }
+
   sharedApprove(approval: string, one: number): Promise<string> {
     return call('wallet_shared_approve', { approval, one });
   }

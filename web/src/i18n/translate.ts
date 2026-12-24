@@ -106,7 +106,8 @@ const MARKS = /[\ue000-\uf8ff]/;
 /** The children of an element, in the language showing. */
 export function children(kids: unknown, say: (text: string) => string = t): unknown {
   if (typeof kids === 'string') return say(kids);
-  if (!Array.isArray(kids) || kids.length > 200 || !kids.some((k) => typeof k === 'string')) return kids;
+  // A text with one of those characters in it is somebody's trick: left as it is.
+  if (!Array.isArray(kids) || kids.some((k) => typeof k === 'string' && MARKS.test(k)) || kids.length > 200 || !kids.some((k) => typeof k === 'string')) return kids;
   const text = kids.map((k, i) => (typeof k === 'string' ? k : typeof k === 'number' ? String(k) : String.fromCharCode(FIRST + i))).join('');
   const said = say(text);
   if (said === text) {

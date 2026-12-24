@@ -395,6 +395,8 @@ export interface WalletCore {
   sharedShow?(text: string): Promise<SharedShown>;
   /** An approval of paying a vault's money to `to`, that nobody has signed yet. */
   sharedSpend?(vault: string, to: string, feeNau: string): Promise<string>;
+  /** Which of this wallet's one-time keys signs this approval, passing over the `used` ones. */
+  sharedChoose?(approval: string, used: number[]): Promise<number>;
   /** The approval with this wallet's signature. `one` is its one-time key: write down that it is used before calling. */
   sharedApprove?(approval: string, one: number): Promise<string>;
   /** The coin of a vault: shared, by its code or an approval, or with an heir, by either of its codes; the owner's opens only with the owner's wallet unlocked. */
